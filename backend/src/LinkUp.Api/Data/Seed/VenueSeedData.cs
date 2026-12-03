@@ -40,6 +40,13 @@ public static partial class VenueSeedData
         ["UNVERIFIED"] = EntranceType.Unverified,
     };
 
+    private static readonly Dictionary<string, VenueSetting> Settings = new()
+    {
+        ["indoor"] = VenueSetting.Indoor,
+        ["outdoor"] = VenueSetting.Outdoor,
+        ["indoor and outdoor"] = VenueSetting.IndoorAndOutdoor,
+    };
+
     // "€10–20" or "€5". Generated at compile time; the timeout guards against pathological input.
     [GeneratedRegex(@"^€(\d+(?:\.\d+)?)(?:–(\d+(?:\.\d+)?))?$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex SpendPattern();
@@ -128,7 +135,13 @@ public static partial class VenueSeedData
                 MinSpend = minSpend,
                 MaxSpend = maxSpend,
                 PriceLevel = minSpend is { } min && maxSpend is { } max ? PriceLevelFor(min, max) : null,
+                Setting = record.Setting is { } setting ? Lookup(Settings, setting, "setting") : null,
+                VegetarianOptions = record.VegetarianOptions,
+                VeganOptions = record.VeganOptions,
+                GlutenFreeOptions = record.GlutenFreeOptions,
+                WheelchairAccessible = record.WheelchairAccessible,
                 Notes = record.Notes,
+                IsActive = record.IsActive,
                 OpeningHours = ParseOpeningHours(record.OpeningHours).ToList(),
             };
         }
@@ -181,5 +194,13 @@ public static partial class VenueSeedData
         double Latitude,
         double Longitude,
         string OpeningHours,
-        string? Notes);
+        string? Notes,
+        // Absent or null = no source states it. `details_sources` in the JSON lists where the values come from.
+        string? Setting = null,
+        bool? VegetarianOptions = null,
+        bool? VeganOptions = null,
+        bool? GlutenFreeOptions = null,
+        bool? WheelchairAccessible = null,
+        // False keeps a closed venue (old plans may use it) but hides it from new plans.
+        bool IsActive = true);
 }

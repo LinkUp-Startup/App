@@ -39,6 +39,52 @@ public sealed class VenueSeedDataTests
     }
 
     [Fact]
+    public void Teresa_carles_has_every_new_detail()
+    {
+        var venue = Venues.Single(v => v.Name == "Teresa Carles"); // a vegetarian restaurant with a terrace
+
+        Assert.Equal(VenueSetting.IndoorAndOutdoor, venue.Setting);
+        Assert.True(venue.VegetarianOptions);
+        Assert.True(venue.VeganOptions);
+        Assert.True(venue.GlutenFreeOptions);
+        Assert.True(venue.WheelchairAccessible);
+    }
+
+    [Fact]
+    public void A_detail_no_source_states_stays_unknown()
+    {
+        var venue = Venues.Single(v => v.Name == "Kimo"); // its listings mention no vegan dishes
+
+        Assert.Equal(VenueSetting.Indoor, venue.Setting);
+        Assert.True(venue.VegetarianOptions);
+        Assert.Null(venue.VeganOptions);
+    }
+
+    [Fact]
+    public void Closed_venues_are_kept_but_hidden()
+    {
+        Assert.False(Venues.Single(v => v.Name == "Una Bola de Farggi").IsActive);
+        Assert.False(Venues.Single(v => v.Name == "G-Bar Lleida").IsActive);
+        Assert.True(Venues.Single(v => v.Name == "Kimo").IsActive);
+    }
+
+    [Fact]
+    public void Every_venue_with_details_says_where_they_come_from()
+    {
+        using var stream = typeof(VenueSeedData).Assembly.GetManifestResourceStream(VenueSeedData.ResourceName)!;
+        using var json = System.Text.Json.JsonDocument.Parse(stream);
+        string[] details = ["setting", "vegetarian_options", "vegan_options", "gluten_free_options", "wheelchair_accessible"];
+
+        Assert.All(json.RootElement.EnumerateArray(), venue =>
+        {
+            var hasDetails = details.Any(d => venue.TryGetProperty(d, out var value)
+                                              && value.ValueKind != System.Text.Json.JsonValueKind.Null);
+            var sources = venue.TryGetProperty("details_sources", out var list) ? list.GetArrayLength() : 0;
+            Assert.True(!hasDetails || sources > 0, $"Venue {venue.GetProperty("id")} has details but no details_sources");
+        });
+    }
+
+    [Fact]
     public void Manolita_is_also_open_on_thursday_night()
     {
         var venue = Venues.Single(v => v.Name == "Manolita");
