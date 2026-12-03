@@ -52,20 +52,11 @@ public sealed class MigrationOnStartupTests
     [Fact]
     public async Task A_database_that_already_has_manolita_gets_its_thursday_night()
     {
-        // Seeded before the Thursday-night slot existed: one migration behind, slot missing.
+        // Seeded before the Thursday-night slot existed: slot missing, rolled back to before that migration.
         using var factory = new AuthApiFactory();
-        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(factory.TestConnectionString).Options;
-        await using (var outdated = new AppDbContext(options))
-        {
-            await outdated.GetService<IMigrator>().MigrateAsync(
-                outdated.Database.GetMigrations().Single(m => m.EndsWith("_AddManolitaThursdayNight")) is var target
-                    ? outdated.Database.GetMigrations().TakeWhile(m => m != target).Last()
-                    : null);
-            await VenueSeeder.SeedAsync(outdated, CancellationToken.None);
-            await outdated.Set<VenueOpeningHours>()
-                .Where(h => h.VenueId == 67 && h.Day == DayOfWeek.Friday && h.Opens == new TimeOnly(0, 0))
-                .ExecuteDeleteAsync();
-        }
+        await SeedThenRollBackAsync(factory, "_AddManolitaThursdayNight", db => db.Set<VenueOpeningHours>()
+            .Where(h => h.VenueId == 67 && h.Day == DayOfWeek.Friday && h.Opens == new TimeOnly(0, 0))
+            .ExecuteDeleteAsync());
 
         _ = factory.Services; // the deploy
 
@@ -73,6 +64,46 @@ public sealed class MigrationOnStartupTests
             .CountAsync(h => h.VenueId == 67 && h.Day == DayOfWeek.Friday && h.Opens == new TimeOnly(0, 0)
                              && h.Closes == new TimeOnly(5, 0)));
         Assert.Equal(1, slots);
+    }
+
+    [Fact]
+    public async Task A_database_that_already_has_the_venues_gets_their_new_details()
+    {
+        // Seeded before #303: the venues exist, the detail columns don't, and every venue was still active.
+        using var factory = new AuthApiFactory();
+        await SeedThenRollBackAsync(factory, "_AddVenueDetails",
+            db => db.Venues.ExecuteUpdateAsync(s => s.SetProperty(v => v.IsActive, true)));
+
+        _ = factory.Services; // the deploy
+
+        var venues = await factory.WithDbAsync(db => db.Venues.AsNoTracking().OrderBy(v => v.Id).ToListAsync());
+        var expected = VenueSeedData.Load().OrderBy(v => v.Id).ToList();
+        Assert.Equal(
+            expected.Select(Details),
+            venues.Select(Details));
+        // The dataset really has details, so the comparison above isn't only nulls.
+        Assert.Contains(venues, v => v.Setting is not null);
+        Assert.Contains(venues, v => !v.IsActive);
+    }
+
+    private static (int, VenueSetting?, bool?, bool?, bool?, bool?, bool) Details(Venue v) =>
+        (v.Id, v.Setting, v.VegetarianOptions, v.VeganOptions, v.GlutenFreeOptions, v.WheelchairAccessible, v.IsActive);
+
+    // Seeds the venues on the latest schema, optionally changes them, then rolls the schema back to just before
+    // `migration`, as if the venues had been seeded by an older deploy. Seeding on the old schema itself isn't
+    // possible: the seeder writes today's columns.
+    private static async Task SeedThenRollBackAsync(
+        AuthApiFactory factory, string migration, Func<AppDbContext, Task>? change = null)
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(factory.TestConnectionString).Options;
+        await using var db = new AppDbContext(options);
+        var migrations = db.Database.GetMigrations().ToList();
+        var target = migrations[migrations.FindIndex(m => m.EndsWith(migration)) - 1];
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync();
+        await VenueSeeder.SeedAsync(db, CancellationToken.None);
+        if (change is not null) await change(db);
+        await migrator.MigrateAsync(target);
     }
 
     [Fact]

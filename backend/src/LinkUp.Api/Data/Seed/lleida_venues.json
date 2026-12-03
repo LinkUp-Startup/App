@@ -12,7 +12,15 @@
     "opening_hours": "Mon–Thu 07:00–02:00; Fri 07:00–03:00; Sat 08:00–03:00; Sun 08:00–02:00",
     "notes": "Free entry; pay for drinks/food.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Lousiana-Lleida"
+    ]
   },
   {
     "id": 2,
@@ -27,7 +35,16 @@
     "opening_hours": "Mon–Fri 08:00–01:00; Sat 12:00–01:00; Sun 10:00–01:00",
     "notes": "Free entry; pay for drinks/food.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": false,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/On-The-Rocks-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 3,
@@ -42,7 +59,16 @@
     "opening_hours": "Mon 13:00–00:00; Tue closed; Wed–Sun 13:00–00:00",
     "notes": "Free entry; pay for drinks/food.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": false,
+    "vegan_options": false,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/UAI-Brasil-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 4,
@@ -57,7 +83,16 @@
     "opening_hours": "Mon–Thu 19:00–23:30; Fri 13:00–16:00, 18:30–03:00; Sat 13:00–16:00, 18:30–03:00; Sun 13:00–15:30, 20:00–23:30",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/FLOW-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 5,
@@ -72,7 +107,15 @@
     "opening_hours": "Mon–Fri 12:00–00:00; Sat 12:00–16:00, 20:00–00:00; Sun 12:00–16:00, 20:00–00:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/glassgo-23310923"
+    ]
   },
   {
     "id": 6,
@@ -87,7 +130,16 @@
     "opening_hours": "Daily 18:00–03:00",
     "notes": "Free entry; pay for drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Legend-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 7,
@@ -102,7 +154,16 @@
     "opening_hours": "Mon–Sat 12:45–17:00, 19:45–00:00; Sun closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Zeke-Lleida",
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/zeke-2319292"
+    ]
   },
   {
     "id": 8,
@@ -117,7 +178,16 @@
     "opening_hours": "Daily 12:00–01:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": false,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/El-Rincon-de-la-Plaza-Lleida-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 9,
@@ -132,7 +202,16 @@
     "opening_hours": "Mon–Sat 12:45–17:00, 19:45–00:00; Sun closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Kimo-Lleida",
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/kimo-3683276"
+    ]
   },
   {
     "id": 10,
@@ -147,7 +226,16 @@
     "opening_hours": "Mon–Wed 09:00–23:00; Thu–Sat 09:00–23:30; Sun closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": false,
+    "gluten_free_options": false,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/bar-roma-4789057",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 11,
@@ -162,7 +250,16 @@
     "opening_hours": "Tue–Fri 18:00–00:00; Sat–Sun 12:00–00:00; Mon closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Bar-Tremola-Lleida#gallery",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 12,
@@ -177,7 +274,16 @@
     "opening_hours": "Mon–Sun 13:00–16:00, 20:30–23:30",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Nonna-Nap-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 13,
@@ -192,7 +298,16 @@
     "opening_hours": "Mon–Thu 13:00–15:45, 20:30–23:30; Fri 13:00–15:45, 20:30–00:00; Sat 13:30–15:45, 20:30–00:00; Sun 13:30–15:45, 20:30–23:30",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/macao-lleida-8642653",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 14,
@@ -207,7 +322,16 @@
     "opening_hours": "Tue–Thu 12:30–16:00, 19:00–23:00; Fri–Sat 12:30–16:00, 19:00–00:00; Sun–Mon closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Appelwoi-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 15,
@@ -222,7 +346,16 @@
     "opening_hours": "Mon–Sat 13:00–16:00; Sun closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/summum-lleida-5877758",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 16,
@@ -237,7 +370,16 @@
     "opening_hours": "Daily 08:00–21:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Alma-and-Co-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 17,
@@ -252,7 +394,15 @@
     "opening_hours": "Mon 16:00–20:30; Tue 16:00–20:30; Wed closed; Thu 16:00–20:30; Fri–Sun 12:00–20:30",
     "notes": "Free entry; pay for ice cream/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 18,
@@ -267,7 +417,16 @@
     "opening_hours": "Tue 19:00–01:30; Wed 19:00–02:00; Thu 18:00–02:00; Fri–Sat 18:00–03:00; Sun 18:00–00:30; Mon closed",
     "notes": "Free entry; pay for drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": false,
+    "details_sources": [
+      "https://restaurantguru.com/Blackberry-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 19,
@@ -282,7 +441,16 @@
     "opening_hours": "Tue–Sat 10:00–14:00, 17:00–20:30; Sun–Mon closed",
     "notes": "Free entry; pay for drinks/food.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Vinicia-Lleida-2",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 20,
@@ -297,7 +465,16 @@
     "opening_hours": "Mon–Sat 21:30–03:00; Sun closed",
     "notes": "Free entry; pay for drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Lo-Santi-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 21,
@@ -312,7 +489,16 @@
     "opening_hours": "Tue–Fri 19:30–23:00; Sat–Sun 13:30–16:00, 19:30–23:00; Mon closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/El-Agave-Azul-Lleida-2",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 22,
@@ -327,7 +513,16 @@
     "opening_hours": "Daily 13:00–17:00, 20:00–00:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://www.happycow.net/reviews/teresa-carles-lleida-70394",
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/teresa-carles-cuina-vegetariana-9729086"
+    ]
   },
   {
     "id": 23,
@@ -342,7 +537,16 @@
     "opening_hours": "Mon–Thu 13:00–15:30; Fri–Sat 13:00–15:30, 20:45–22:30; Sun closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/ferreruela-cuina-de-la-terra-2520465",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 24,
@@ -357,7 +561,15 @@
     "opening_hours": "Tue–Fri 08:30–13:00, 16:00–19:30; Sat–Sun 09:00–13:00; Mon closed",
     "notes": "Free entry; pay for coffee/food.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": null,
+    "details_sources": [
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 25,
@@ -372,7 +584,16 @@
     "opening_hours": "Mon–Fri 07:30–20:30; Sat–Sun 07:30–14:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://centralpa.es/es/inicio/",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 26,
@@ -387,7 +608,16 @@
     "opening_hours": "Tue–Wed 18:00–00:00; Thu 18:00–01:00; Fri–Sat 17:00–02:00; Sun 12:00–23:00; Mon closed",
     "notes": "Free entry; pay for drinks/food.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://hoppers.cat/",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 27,
@@ -402,7 +632,16 @@
     "opening_hours": "Mon 13:00–15:30; Tue closed; Wed 13:00–15:30; Thu–Sat 13:00–15:30, 20:30–22:30; Sun 13:00–15:30",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/la-huerta-995394",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 28,
@@ -417,7 +656,16 @@
     "opening_hours": "Mon–Sat 08:30–20:30; Sun closed",
     "notes": "Free entry; pay for coffee/food.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/delsams-de-cafe-lleida-13668683",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 29,
@@ -432,7 +680,16 @@
     "opening_hours": "Mon–Fri 07:00–23:00; Sat–Sun 08:00–23:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Siena-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 30,
@@ -447,7 +704,16 @@
     "opening_hours": "Mon–Sat 08:00–21:00; Sun 08:00–14:30",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://pastisseriacarme.com/esp/index.html",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 31,
@@ -462,7 +728,13 @@
     "opening_hours": "Daily 18:00–23:30",
     "notes": "Free entry; pay for ice cream/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "is_active": false,
+    "setting": null,
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": null
   },
   {
     "id": 32,
@@ -477,7 +749,16 @@
     "opening_hours": "Tue–Sun 12:00–23:00; Mon closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Bar-2-plats-la-placa-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 33,
@@ -492,7 +773,15 @@
     "opening_hours": "Tue–Sat 09:00–21:00; Sun–Mon closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 34,
@@ -507,7 +796,15 @@
     "opening_hours": "Daily 09:00–00:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/la-casa-del-vermut-6883543"
+    ]
   },
   {
     "id": 35,
@@ -522,7 +819,15 @@
     "opening_hours": "Mon–Fri 08:00–20:00; Sat 08:00–14:00; Sun 09:00–14:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": null,
+    "details_sources": [
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 36,
@@ -537,7 +842,16 @@
     "opening_hours": "Daily 13:00–15:45, 19:45–23:30",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://www.grupmacao.com/xiribiri",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 37,
@@ -552,7 +866,15 @@
     "opening_hours": "Daily 07:00–22:00",
     "notes": "Free entry; pay for drinks/food.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 38,
@@ -567,7 +889,16 @@
     "opening_hours": "Mon–Sat 08:00–20:00; Sun 09:00–14:00",
     "notes": "Free entry; pay for coffee/food.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Cafe-and-Te-Lleida-9",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 39,
@@ -582,7 +913,16 @@
     "opening_hours": "Mon–Fri 07:00–15:30; Sat–Sun closed",
     "notes": "Free entry; pay for coffee/food.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Coffee-Spoon-La-Seu-dUrgell",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 40,
@@ -597,7 +937,15 @@
     "opening_hours": "Daily 13:00–16:00, 20:00–23:30",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/la-piemontesa-lleida-2023367"
+    ]
   },
   {
     "id": 41,
@@ -612,7 +960,16 @@
     "opening_hours": "Mon–Sat 09:00–16:00; Sun closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://detapas-restaurant.es/",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 42,
@@ -627,7 +984,19 @@
     "opening_hours": "Mon 19:00–23:30; Wed–Thu 19:00–23:30; Fri–Sun 13:00–16:00, 20:00–00:00; Tue closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/DeLocos-Restaurant-Lleida-Lleida",
+      "https://delocosrestaurant.com/lleida",
+      "https://delocosrestaurant.com/lleida/carta",
+      "https://delocosrestaurant.com/wp-content/uploads/2026/09/menu-dalergens.pdf",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 43,
@@ -642,7 +1011,16 @@
     "opening_hours": "Daily 13:30–16:00; Sun–Thu 20:00–23:00; Fri–Sat 20:00–23:30",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://es.restaurantguru.com/Sibuya-Urban-Sushi-Bar-Lleida-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 44,
@@ -657,7 +1035,16 @@
     "opening_hours": "Mon–Thu 13:00–17:00, 20:00–00:00; Fri–Sat 13:00–17:00, 20:00–00:30; Sun 13:00–17:00, 20:00–00:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/bokoto-sushi-club-lleida-4167679",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 45,
@@ -672,7 +1059,16 @@
     "opening_hours": "Daily 12:00–16:30, 20:00–00:00",
     "notes": "Free entry; food is paid. Day/night buffet varies.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/Kyoka-Lleida-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 46,
@@ -687,7 +1083,16 @@
     "opening_hours": "Daily 09:00–00:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/cantamanyanes-14015792",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 47,
@@ -702,7 +1107,16 @@
     "opening_hours": "Wed–Sat 13:30–15:30, 20:30–23:00; Sun 13:30–15:30; Mon–Tue closed",
     "notes": "Free entry; pay for food/drinks. Hours are winter hours. Summer: Tue–Wed 13:30–15:30; Thu–Sat 13:30–15:30, 20:30–23:00.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/aimia-3516222",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 48,
@@ -717,7 +1131,15 @@
     "opening_hours": "Daily 12:30–16:30, 19:30–23:30",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/la-tagliatella-rovira-roure-lleida-3507183"
+    ]
   },
   {
     "id": 49,
@@ -732,7 +1154,16 @@
     "opening_hours": "Tue–Fri 13:00–17:00; Thu–Sat 19:30–23:30; Sun 13:00–17:00; Mon closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/l-arrosseria-x-no-rules-5111112",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 50,
@@ -747,7 +1178,15 @@
     "opening_hours": "Mon–Thu 06:30–16:00; Fri–Sat 06:30–16:00, 20:00–23:00; Sun closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/brasa-d-or-restaurant-4441842"
+    ]
   },
   {
     "id": 51,
@@ -762,7 +1201,13 @@
     "opening_hours": "Tue–Wed 19:00–01:00; Thu 19:00–02:30; Fri–Sat 19:00–03:00; Sun 19:00–01:00; Mon closed",
     "notes": "Free entry; pay for drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "is_active": false,
+    "setting": null,
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": null
   },
   {
     "id": 52,
@@ -777,7 +1222,15 @@
     "opening_hours": "Tue–Thu 23:00–03:00; Fri–Sat 23:30–03:30; Sun–Mon closed",
     "notes": "Free entry; pay for drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": false,
+    "details_sources": [
+      "https://restaurantguru.com/TRAGANITS-MUSIC-CLUB-Lleida"
+    ]
   },
   {
     "id": 53,
@@ -792,7 +1245,16 @@
     "opening_hours": "Mon–Tue 13:00–15:30; Wed closed; Thu–Sat 13:00–15:30, 20:45–22:30; Sun 13:00–15:30",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": false,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/saroa-restaurant-20921215",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 54,
@@ -807,7 +1269,16 @@
     "opening_hours": "Tue–Sat 11:00–14:00, 17:00–20:00; Sun 11:00–14:00",
     "notes": "General admission is free. Also open on public holidays with Sunday hours.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": false,
+    "vegan_options": false,
+    "gluten_free_options": false,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://transportmuseums.com/museum/museu-de-lautomocio-roda-roda/",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 55,
@@ -822,7 +1293,16 @@
     "opening_hours": "Tue–Fri 10:00–14:00, 17:00–20:00; Sat 11:00–13:30, 17:00–20:00; Sun 11:00–13:30",
     "notes": "Permanent free cultural visit. Also open on public holidays with Sunday hours.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": false,
+    "vegan_options": false,
+    "gluten_free_options": false,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://www.lleidaturisme.cat/ca/visitar/museus/la-casa-dels-gegants",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 56,
@@ -837,7 +1317,16 @@
     "opening_hours": "Mon 15:00–20:00; Tue–Fri 10:00–20:00; Sat 10:00–14:00; Sun closed",
     "notes": "Free public access; services/events may vary.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": false,
+    "vegan_options": false,
+    "gluten_free_options": false,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://www.lleida.com/node/43940/qui-som",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 57,
@@ -852,7 +1341,16 @@
     "opening_hours": "Mon 13:30–15:00; Thu–Sun 13:30–15:00, 20:00–23:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/sise-26866853",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 58,
@@ -867,7 +1365,16 @@
     "opening_hours": "Mon–Sat 10:30–14:30, 17:00–21:00; Sun closed",
     "notes": "Free entry; purchases are paid.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": false,
+    "vegan_options": false,
+    "gluten_free_options": false,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://seu.paeria.cat/documentPublic/download/25097",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 59,
@@ -882,7 +1389,15 @@
     "opening_hours": "Mon–Fri 09:00–17:00; Sat–Sun closed",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 60,
@@ -897,7 +1412,16 @@
     "opening_hours": "Mon–Thu 09:00–16:00, 18:00–22:30; Fri–Sat 09:00–16:00, 18:00–23:00; Sun 09:00–17:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://www.thefork.es/restaurante/cattleya-taberna-r871101/menu",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 61,
@@ -912,7 +1436,16 @@
     "opening_hours": "Mon–Wed 18:00–02:00; Thu–Sat 18:00–03:00; Sun 18:00–02:30",
     "notes": "No cover charge found; pay for drinks/shisha. Not independently confirmed.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://paradiseshishas.com/menu.html",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 62,
@@ -927,7 +1460,16 @@
     "opening_hours": "Daily 12:00–16:00, 20:00–00:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurante.covermanager.com/divino/",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 63,
@@ -942,7 +1484,15 @@
     "opening_hours": "Thu 21:00–02:30; Fri 21:00–03:30; Sat 20:00–03:30; Sun 18:00–03:00",
     "notes": "No cover charge found; pay for drinks. Karaoke pub; not independently confirmed.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 64,
@@ -957,7 +1507,17 @@
     "opening_hours": "Mon–Thu 08:00–00:30; Fri 09:00–02:00; Sat 10:00–02:00; Sun 12:00–00:30",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": true,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://tripaligner.com/countries/spain-39/destinations/lleida-10310/places/pecaditos-lleida-8462348",
+      "https://pecaditos.bar/",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 65,
@@ -972,7 +1532,16 @@
     "opening_hours": "Thu 23:00–03:00; Fri–Sat 23:00–05:00",
     "notes": "Nightclub: cover charge could not be confirmed online; check venue/social media before going.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": null,
+    "details_sources": [
+      "https://www.barrotheclub.com/",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 66,
@@ -987,7 +1556,16 @@
     "opening_hours": "Thu–Sat 00:00–06:00",
     "notes": "Nightclub/concert hall (Sala Boite): cover charge could not be confirmed online; check before going.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": false,
+    "details_sources": [
+      "https://restaurantguru.com/La-Boite-Lleida",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 67,
@@ -1002,7 +1580,16 @@
     "opening_hours": "Fri 00:00–05:00, 23:00–06:00; Sat 23:00–06:00; Sun 20:00–00:00",
     "notes": "Nightclub/concert hall (capacity 391); tickets listed from about €12 (Fourvenues), price varies by event. Also open Thursday nights from midnight (Q de Festa). Address on ticket site: Carrer de Guillem de Béziers, 2.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "http://salamanolita.com/",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 68,
@@ -1017,7 +1604,16 @@
     "opening_hours": "Fri 00:00–05:00; Sat 00:00–06:30, 20:00–06:30",
     "notes": "Nightclub: cover charge could not be confirmed online; check venue/social media before going.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "outdoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://biloballeida.com/",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 69,
@@ -1032,7 +1628,15 @@
     "opening_hours": "Mon–Sat 10:00–14:00, 16:00–18:00; Sun 10:00–14:00",
     "notes": "General admission €5, reduced €2.50. Free: first Tuesday of each month, under-16s, unemployed, and 11 May, 18 May, Nit dels Museus, 11 Sept, 29 Sept. Hours verified (winter 1 Oct–31 May).",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": false,
+    "vegan_options": false,
+    "gluten_free_options": false,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://morera.paeria.cat/en/accessibility/"
+    ]
   },
   {
     "id": 70,
@@ -1047,7 +1651,18 @@
     "opening_hours": "Mon–Thu 08:00–23:00; Fri 08:00–00:00; Sat 09:00–16:00, 18:45–00:00; Sun 09:00–16:00, 18:45–23:00",
     "notes": "Free entry; pay for food/drinks.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor and outdoor",
+    "vegetarian_options": true,
+    "vegan_options": null,
+    "gluten_free_options": true,
+    "wheelchair_accessible": true,
+    "details_sources": [
+      "https://restaurantguru.com/ABAT-COFFEEandSANDWICH-Spain",
+      "https://abat.cat/es/",
+      "https://abat.cat/wp-content/uploads/2025/09/Carta-Alergens-17.9.25.pdf",
+      "Google Maps (venue photos and listing), checked December 2026"
+    ]
   },
   {
     "id": 71,
@@ -1062,6 +1677,14 @@
     "opening_hours": "Fri 00:00–02:30; Sat–Sun 00:00–03:00",
     "notes": "Music bar/club (capacity 182): commercial, dance, hip-hop, house, pop, rock and rumba. Open Thursday to Saturday nights from midnight; entry and drink prices could not be confirmed online, so check before going. Source: Q de Festa.",
     "city": "Lleida",
-    "country": "Spain"
+    "country": "Spain",
+    "setting": "indoor",
+    "vegetarian_options": null,
+    "vegan_options": null,
+    "gluten_free_options": null,
+    "wheelchair_accessible": false,
+    "details_sources": [
+      "https://es.restaurantguru.com/Maracas-Lleida-2"
+    ]
   }
 ]

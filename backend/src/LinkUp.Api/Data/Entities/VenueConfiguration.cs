@@ -29,6 +29,7 @@ public sealed class VenueConfiguration : IEntityTypeConfiguration<Venue>
         // Stored as text ("Restaurant"), so the database is readable and reordering the enum is safe
         builder.Property(v => v.Category).HasConversion<string>().HasMaxLength(32);
         builder.Property(v => v.EntranceType).HasConversion<string>().HasMaxLength(32);
+        builder.Property(v => v.Setting).HasConversion<string>().HasMaxLength(32);
 
         builder.Property(v => v.EntranceFee).HasPrecision(8, 2);
         builder.Property(v => v.MinSpend).HasPrecision(8, 2);

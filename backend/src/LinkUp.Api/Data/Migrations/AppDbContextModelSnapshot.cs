@@ -431,6 +431,9 @@ namespace LinkUp.Api.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<bool?>("GlutenFreeOptions")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -460,9 +463,22 @@ namespace LinkUp.Api.Data.Migrations
                     b.Property<int?>("PriceLevel")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Setting")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.PrimitiveCollection<List<string>>("Tags")
                         .IsRequired()
                         .HasColumnType("text[]");
+
+                    b.Property<bool?>("VeganOptions")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("VegetarianOptions")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("WheelchairAccessible")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 

@@ -31,6 +31,15 @@ public sealed class Venue
         ? decimal.Round((min + max) / 2m, 2, MidpointRounding.AwayFromZero)
         : null;
 
+    // Details for filtering (#303). Null means no source states it, never a guess (docs/venue-details.md).
+    public VenueSetting? Setting { get; set; }
+    // Whether the menu has dishes for each diet. Null also for venues that serve no food (museums, clubs…).
+    public bool? VegetarianOptions { get; set; }
+    public bool? VeganOptions { get; set; }
+    public bool? GlutenFreeOptions { get; set; }
+    // A wheelchair can get in (step-free entrance or ramp).
+    public bool? WheelchairAccessible { get; set; }
+
     public string? Notes { get; set; }
     public List<string> Tags { get; set; } = [];
 
