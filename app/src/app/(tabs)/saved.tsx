@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { listReceivedPlans } from '@/api/received-plans';
@@ -11,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-context';
 import { formatEuros, formatNightDate } from '@/features/plans/format';
+import { splitByNight } from '@/features/plans/nights';
 import { SummaryStrip } from '@/features/plans/plan-card';
 import { syncSavedPlans } from '@/features/plans/saved-plans-sync';
 import { isTonight } from '@/features/tonight/night';
@@ -30,6 +31,8 @@ export default function SavedPlansScreen() {
   const [receivedCount, setReceivedCount] = useState(0);
   const now = useNow(60_000);
   const tonight = plans?.find((plan) => isTonight(plan, now));
+  // Coming nights first, then the ones that are over (#309)
+  const nights = useMemo(() => plans && splitByNight(plans, now), [plans, now]);
 
   // Reload whenever the tab is shown, so plans saved or deleted elsewhere appear.
   useFocusEffect(
@@ -127,9 +130,25 @@ export default function SavedPlansScreen() {
           />
         </Card>
       )}
-      {plans?.map((plan) => (
-        <SavedPlanRow key={plan.id} plan={plan} />
-      ))}
+      {nights && nights.coming.length > 0 && (
+        <Section title="Coming up" count={nights.coming.length}>
+          {nights.coming.map((plan) => (
+            <SavedPlanRow key={plan.id} plan={plan} />
+          ))}
+        </Section>
+      )}
+      {nights && nights.coming.length === 0 && nights.past.length > 0 && (
+        <Notice icon="calendar-outline" tone="highlight">
+          No nights coming up. Plan one and save it to find it here.
+        </Notice>
+      )}
+      {nights && nights.past.length > 0 && (
+        <Section title="Past nights" count={nights.past.length}>
+          {nights.past.map((plan) => (
+            <SavedPlanRow key={plan.id} plan={plan} past />
+          ))}
+        </Section>
+      )}
       {plans !== undefined && !accessToken && (
         <Card style={styles.login}>
           <View style={styles.loginText}>
@@ -160,6 +179,31 @@ function CountBadge({ count }: { count: number }) {
       <ThemedText type="label" style={{ color: theme.onTint }}>
         {count}
       </ThemedText>
+    </View>
+  );
+}
+
+/** A heading with how many plans it holds, above that group's plans. */
+function Section({
+  title,
+  count,
+  children,
+}: {
+  title: string;
+  count: number;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionTitle}>
+        <ThemedText type="heading" accessibilityRole="header">
+          {title}
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {count}
+        </ThemedText>
+      </View>
+      {children}
     </View>
   );
 }
@@ -198,7 +242,8 @@ function Notice({
   );
 }
 
-function SavedPlanRow({ plan }: { plan: SavedPlan }) {
+/** `past` dims the card a little, so nights that are over sit back behind the coming ones. */
+function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean }) {
   const theme = useTheme();
   const night = plan.items[0] ? formatNightDate(plan.items[0].startTime) : undefined;
   const route = plan.items.map((item) => item.venue.name).join('  →  ');
@@ -208,10 +253,10 @@ function SavedPlanRow({ plan }: { plan: SavedPlan }) {
       accessibilityRole="button"
       accessibilityLabel={`Open ${plan.title}`}
       onPress={() => router.push({ pathname: '/saved-plan/[id]', params: { id: plan.id } })}
-      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+      style={({ pressed }) => ({ opacity: (pressed ? 0.85 : 1) * (past ? 0.75 : 1) })}>
       <Card style={styles.row}>
         {/* The same coral edge as on the results, so a saved plan looks like the plan it was. */}
-        <View style={[styles.accent, { backgroundColor: theme.tint }]} />
+        {!past && <View style={[styles.accent, { backgroundColor: theme.tint }]} />}
         <View style={styles.rowTop}>
           {night ? (
             <View style={[styles.datePill, { backgroundColor: theme.inputFill }]}>
@@ -264,6 +309,14 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  section: {
+    gap: Spacing.three,
+  },
+  sectionTitle: {
+    alignItems: 'baseline',
+    flexDirection: 'row',
+    gap: Spacing.two,
   },
   centered: {
     textAlign: 'center',
