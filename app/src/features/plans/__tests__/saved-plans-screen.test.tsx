@@ -75,6 +75,72 @@ describe('SavedPlansScreen', () => {
     });
   });
 
+  describe('coming and past nights', () => {
+    afterEach(() => jest.useRealTimers());
+
+    const novemberPlan = {
+      ...tapasPlan,
+      id: 'p2',
+      title: 'Cocktails in November',
+      items: tapasPlan.items.map((item) => ({
+        ...item,
+        startTime: item.startTime.replace('2026-10-30', '2026-11-20'),
+        endTime: item.endTime.replace('2026-10-30', '2026-11-20'),
+      })),
+    };
+
+    it('puts nights still to come above the ones that are over', async () => {
+      // Between the two nights: 30 October is over, 20 November is coming.
+      jest.useFakeTimers({
+        now: new Date('2026-11-05T18:00:00Z'),
+        doNotFake: ['nextTick', 'setImmediate'],
+      });
+      await savePlan(tapasPlan);
+      await savePlan(novemberPlan);
+      await render(<SavedPlansScreen />);
+
+      const coming = await screen.findByRole('header', { name: 'Coming up' });
+      const past = screen.getByRole('header', { name: 'Past nights' });
+      const order = screen
+        .getAllByRole(/header|button/)
+        .filter(
+          (el) =>
+            [coming, past].includes(el) ||
+            /^Open (Tapas and drinks|Cocktails in November)$/.test(
+              el.props.accessibilityLabel ?? '',
+            ),
+        )
+        .map((el) => el.props.accessibilityLabel ?? el.props.children);
+
+      expect(order).toEqual([
+        'Coming up',
+        'Open Cocktails in November',
+        'Past nights',
+        'Open Tapas and drinks',
+      ]);
+    });
+
+    it('says when nothing is coming up but past nights are kept', async () => {
+      jest.useFakeTimers({
+        now: new Date('2026-12-04T18:00:00Z'),
+        doNotFake: ['nextTick', 'setImmediate'],
+      });
+      await savePlan(tapasPlan);
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await render(<SavedPlansScreen />);
+
+      expect(await screen.findByRole('header', { name: 'Past nights' })).toBeOnTheScreen();
+      expect(screen.queryByRole('header', { name: 'Coming up' })).not.toBeOnTheScreen();
+      expect(screen.getByText(/No nights coming up/)).toBeOnTheScreen();
+      // A past night still opens like any saved plan.
+      await user.press(screen.getByRole('button', { name: 'Open Tapas and drinks' }));
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/saved-plan/[id]',
+        params: { id: 'p1' },
+      });
+    });
+  });
+
   it('explains how to save a plan when there are none', async () => {
     const user = userEvent.setup();
     await render(<SavedPlansScreen />);
