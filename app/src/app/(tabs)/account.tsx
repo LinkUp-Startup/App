@@ -12,6 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { DarkModeSwitch } from '@/features/appearance/dark-mode-switch';
 import { useAuth } from '@/features/auth/auth-context';
+import { PremiumCard } from '@/features/premium/premium-card';
 
 export default function AccountScreen() {
   const { user, signOut } = useAuth();
@@ -48,6 +49,8 @@ export default function AccountScreen() {
           />
         </Card>
       )}
+
+      {user && <PremiumCard />}
 
       <View style={styles.links}>
         <LinkRow

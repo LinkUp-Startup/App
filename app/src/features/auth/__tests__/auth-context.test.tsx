@@ -24,7 +24,7 @@ function sessionFor(overrides: Partial<AuthResponse> = {}): AuthResponse {
   return {
     accessToken: 'token-1',
     expiresAt: inMs(60 * MINUTE),
-    user: { id: 'u1', email: 'ann@example.com', displayName: 'Ann' },
+    user: { id: 'u1', email: 'ann@example.com', displayName: 'Ann', isPremium: false, premiumUntil: null },
     ...overrides,
   };
 }
@@ -297,7 +297,7 @@ describe('signing in and out', () => {
     await act(async () => result.current.signIn(sessionFor()));
     const second = sessionFor({
       accessToken: 'token-2',
-      user: { id: 'u2', email: 'bea@example.com', displayName: 'Bea' },
+      user: { id: 'u2', email: 'bea@example.com', displayName: 'Bea', isPremium: false, premiumUntil: null },
     });
 
     await act(async () => result.current.signIn(second));
@@ -337,6 +337,47 @@ describe('signing in and out', () => {
 
     expect(result.current.accessToken).toBe('fresh-token');
     expect(JSON.parse(savedValue() ?? 'null')).toEqual(fresh);
+  });
+});
+
+describe('refreshing the account', () => {
+  const premium = { ...sessionFor().user, isPremium: true, premiumUntil: '2027-01-06T12:00:00Z' };
+
+  it('restoring a session takes the newest account details from the server', async () => {
+    await saveSession(sessionFor());
+    jest.mocked(getMe).mockResolvedValue(premium);
+
+    const { result } = await renderAuth();
+
+    await waitFor(() => expect(result.current.user).toEqual(premium));
+    await waitFor(() => expect(JSON.parse(savedValue() ?? 'null').user).toEqual(premium));
+  });
+
+  it('refreshUser shows a change made elsewhere, such as buying premium', async () => {
+    const { result } = await renderAuth();
+    await untilReady(result);
+    await act(async () => result.current.signIn(sessionFor()));
+    jest.mocked(getMe).mockResolvedValue(premium);
+
+    await act(() => result.current.refreshUser());
+
+    expect(getMe).toHaveBeenLastCalledWith('token-1');
+    expect(result.current.user).toEqual(premium);
+    expect(JSON.parse(savedValue() ?? 'null').user).toEqual(premium);
+  });
+
+  it('refreshUser keeps the account when offline and signs out on 401', async () => {
+    const { result } = await renderAuth();
+    await untilReady(result);
+    await act(async () => result.current.signIn(sessionFor()));
+
+    jest.mocked(getMe).mockRejectedValue(new NetworkError('offline'));
+    await act(() => result.current.refreshUser());
+    expect(result.current.user).toEqual(sessionFor().user);
+
+    jest.mocked(getMe).mockRejectedValue(new ApiError(401, 'Unauthorized'));
+    await act(() => result.current.refreshUser());
+    expect(result.current.user).toBeNull();
   });
 });
 

@@ -9,7 +9,7 @@ const KEY = 'linkup.session.v1';
 const session: StoredSession = {
   accessToken: 'token-1',
   expiresAt: '2026-10-30T20:00:00.000Z',
-  user: { id: 'u1', email: 'ann@example.com', displayName: 'Ann' },
+  user: { id: 'u1', email: 'ann@example.com', displayName: 'Ann', isPremium: false, premiumUntil: null },
 };
 
 const secureStore = jest.mocked(SecureStore);

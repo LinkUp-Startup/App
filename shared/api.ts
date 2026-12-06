@@ -182,6 +182,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CheckoutResponse"];
+                        "application/json": components["schemas"]["CheckoutResponse"];
+                        "text/json": components["schemas"]["CheckoutResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/friends": {
         parameters: {
             query?: never;
@@ -2325,6 +2384,10 @@ export interface components {
             /** Format: uuid */
             planId: string;
         };
+        CheckoutResponse: {
+            /** Format: uri */
+            url: string;
+        };
         CreateGroupRequest: {
             name: string;
             memberIds?: null | string[];
@@ -2575,6 +2638,9 @@ export interface components {
             id: string;
             email: string;
             displayName: string;
+            isPremium: boolean;
+            /** Format: date-time */
+            premiumUntil: null | string;
         };
         UserPreferencesDto: {
             /** Format: double */

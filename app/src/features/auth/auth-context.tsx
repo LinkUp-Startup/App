@@ -25,6 +25,8 @@ type AuthState = {
   accessToken: string | null;
   signIn: (response: AuthResponse) => void;
   signOut: () => void;
+  /** Fetch the account again, for changes made elsewhere such as buying premium. */
+  refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -83,6 +85,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  // Keep the newest account details, in memory and on the device, unless the session changed meanwhile.
+  const updateUser = useCallback((accessToken: string, user: User) => {
+    setSession((current) => {
+      if (current?.accessToken !== accessToken) return current;
+      const next = { ...current, user };
+      saveSession(next).catch((error: unknown) => console.warn('Could not save the session', error));
+      return next;
+    });
+  }, []);
+
+  const accessToken = session?.accessToken;
+  const refreshUser = useCallback(async () => {
+    if (!accessToken) return;
+    try {
+      updateUser(accessToken, await getMe(accessToken));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) signOut();
+      // Offline or a server error: keep what we have.
+    }
+  }, [accessToken, updateUser, signOut]);
+
   // Restore the saved session on launch.
   useEffect(() => {
     const controller = new AbortController();
@@ -103,7 +126,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus('ready');
 
       try {
-        await getMe(stored.accessToken, controller.signal);
+        const user = await getMe(stored.accessToken, controller.signal);
+        if (!controller.signal.aborted && changes.current === startedAt) updateUser(stored.accessToken, user);
       } catch (error) {
         if (controller.signal.aborted || changes.current !== startedAt) return;
         if (error instanceof ApiError && error.status === 401) signOut();
@@ -112,7 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
 
     return () => controller.abort();
-  }, [signOut]);
+  }, [signOut, updateUser]);
 
   // End the session when its token expires.
   const expiresAt = session?.expiresAt;
@@ -145,8 +169,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       accessToken: session?.accessToken ?? null,
       signIn,
       signOut,
+      refreshUser,
     }),
-    [status, session, signIn, signOut],
+    [status, session, signIn, signOut, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

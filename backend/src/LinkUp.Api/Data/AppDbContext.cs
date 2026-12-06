@@ -14,6 +14,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<GroupPlanRound> GroupPlanRounds => Set<GroupPlanRound>();
     public DbSet<GroupPlanVote> GroupPlanVotes => Set<GroupPlanVote>();
     public DbSet<SentPlan> SentPlans => Set<SentPlan>();
+    public DbSet<PremiumPurchase> PremiumPurchases => Set<PremiumPurchase>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

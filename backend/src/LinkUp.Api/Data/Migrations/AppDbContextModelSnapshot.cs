@@ -324,6 +324,36 @@ namespace LinkUp.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LinkUp.Api.Data.Entities.PremiumPurchase", b =>
+                {
+                    b.Property<string>("CheckoutSessionId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<long>("AmountTotal")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<DateTimeOffset>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("PremiumUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("CheckoutSessionId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PremiumPurchases", (string)null);
+                });
+
             modelBuilder.Entity("LinkUp.Api.Data.Entities.SentPlan", b =>
                 {
                     b.Property<Guid>("Id")
@@ -391,6 +421,9 @@ namespace LinkUp.Api.Data.Migrations
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("PremiumUntil")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -625,6 +658,15 @@ namespace LinkUp.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Venue");
+                });
+
+            modelBuilder.Entity("LinkUp.Api.Data.Entities.PremiumPurchase", b =>
+                {
+                    b.HasOne("LinkUp.Api.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LinkUp.Api.Data.Entities.SentPlan", b =>
