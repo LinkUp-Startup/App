@@ -24,7 +24,7 @@ beforeEach(() => {
   mockAuth.accessToken = 'token-1';
   mockAuth.refreshUser.mockClear();
   jest.mocked(startCheckout).mockReset();
-  jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
     appStateListener = listener as (state: string) => void;
     return { remove: jest.fn() };
