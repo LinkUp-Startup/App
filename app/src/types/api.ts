@@ -31,6 +31,7 @@ export type RegisterRequest = Schemas['RegisterRequest'];
 export type LoginRequest = Schemas['LoginRequest'];
 export type User = Schemas['UserDto'];
 export type AuthResponse = Schemas['AuthResponse'];
+export type CheckoutResponse = Schemas['CheckoutResponse'];
 export type Friend = Schemas['FriendDto'];
 export type FriendRequest = Schemas['FriendRequestDto'];
 export type FriendsResponse = Schemas['FriendsResponse'];

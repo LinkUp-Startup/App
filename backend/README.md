@@ -298,3 +298,30 @@ Conventions: constructor injection, one interface per service, controllers never
     dotnet user-secrets clear --project backend/src/LinkUp.Api   # back to the local database
     ```
   - **Server** (Dokploy): set the environment variable `ConnectionStrings__Default`.
+
+## Premium (Stripe, test mode)
+
+Premium is bought in 30-day periods through Stripe Checkout, **in test mode only**: a live key (`sk_live_…`) stops the API at startup.
+
+- `POST /api/billing/checkout` (logged in): returns `{ url }`, a Checkout page for one period. `503` when the server has no Stripe keys.
+- `POST /api/billing/webhook`: Stripe calls this on `checkout.session.completed`. The `Stripe-Signature` header is checked against the webhook secret, and old timestamps are refused. Each paid session is stored once in `PremiumPurchases`, so a repeated event changes nothing. Paying extends premium from its current end, or from now.
+- `GET /api/auth/me` (and login/register) return `isPremium` and `premiumUntil`.
+
+Keys stay out of the repo. Locally:
+
+```bash
+dotnet user-secrets set "Stripe:SecretKey" "sk_test_..." --project backend/src/LinkUp.Api
+dotnet user-secrets set "Stripe:WebhookSecret" "whsec_..." --project backend/src/LinkUp.Api
+stripe listen --forward-to localhost:5000/api/billing/webhook   # prints the whsec_ for local testing
+```
+
+On the server (Dokploy) set `Stripe__SecretKey` and `Stripe__WebhookSecret`. In the Stripe dashboard (test mode) add a webhook endpoint `https://linkup-api.th7bo.dev/api/billing/webhook` for the `checkout.session.completed` event; its signing secret is `Stripe__WebhookSecret`.
+
+| Setting (env var) | Default | |
+| --- | --- | --- |
+| `Stripe__PriceCents` | `399` | Price of one period |
+| `Stripe__Currency` | `eur` | |
+| `Stripe__PremiumDays` | `30` | Length of one period |
+| `Stripe__ReturnUrl` | `https://linkup.th7bo.dev/premium` | Checkout returns here with `?status=paid` or `?status=cancelled` |
+
+Pay with test card `4242 4242 4242 4242`, any future date and any CVC.

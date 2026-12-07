@@ -29,4 +29,7 @@ public sealed class User
 
     /// <summary>Planning activities, mapped to venue categories by VenueFilteringService.</summary>
     public Activity[]? DefaultActivities { get; set; }
+
+    /// <summary>Premium until this moment; null or in the past means the free plan.</summary>
+    public DateTimeOffset? PremiumUntil { get; set; }
 }

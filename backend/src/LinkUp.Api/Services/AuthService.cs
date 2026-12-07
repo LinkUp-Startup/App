@@ -7,7 +7,7 @@ using Npgsql;
 
 namespace LinkUp.Api.Services;
 
-public sealed class AuthService(AppDbContext db, IPasswordHasher<User> passwordHasher) : IAuthService
+public sealed class AuthService(AppDbContext db, IPasswordHasher<User> passwordHasher, TimeProvider time) : IAuthService
 {
     private const string UniqueViolation = "23505";
 
@@ -74,5 +74,5 @@ public sealed class AuthService(AppDbContext db, IPasswordHasher<User> passwordH
     /// <summary>Emails are stored trimmed and lowercase so "Ann@x.com" and "ann@x.com" are one account.</summary>
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 
-    private static UserDto ToDto(User user) => new(user.Id, user.Email, user.DisplayName);
+    private UserDto ToDto(User user) => UserDto.From(user, time.GetUtcNow());
 }

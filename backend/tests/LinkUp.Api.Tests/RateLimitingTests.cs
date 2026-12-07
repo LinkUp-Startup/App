@@ -62,7 +62,7 @@ public sealed class RateLimitingTests
 
     private static string TokenFor(WebApplicationFactory<Program> api) =>
         api.Services.GetRequiredService<ITokenService>()
-            .Create(new UserDto(Guid.NewGuid(), $"{Guid.NewGuid():N}@example.com", "Ann")).Value;
+            .Create(new UserDto(Guid.NewGuid(), $"{Guid.NewGuid():N}@example.com", "Ann", false, null)).Value;
 
     [Fact]
     public async Task Generation_is_limited_per_minute_with_a_clear_429()

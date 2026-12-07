@@ -59,7 +59,7 @@ async function loaded() {
 const refocus = () =>
   act(() => jest.requireMock<{ __refocus: () => void }>('expo-router').__refocus());
 function signIn(id = 'a') {
-  mockAuth.user = { id, email: `${id}@example.com`, displayName: id };
+  mockAuth.user = { id, email: `${id}@example.com`, displayName: id, isPremium: false, premiumUntil: null };
   mockAuth.accessToken = `token-${id}`;
 }
 function submitted(): NightPreferences {

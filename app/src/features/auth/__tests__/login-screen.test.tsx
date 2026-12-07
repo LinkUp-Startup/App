@@ -16,7 +16,7 @@ jest.mock('@/api/auth', () => ({ login: jest.fn(), register: jest.fn() }));
 const response: AuthResponse = {
   accessToken: 'token-1',
   expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(), // always in the future
-  user: { id: 'u1', email: 'ann@example.com', displayName: 'Ann' },
+  user: { id: 'u1', email: 'ann@example.com', displayName: 'Ann', isPremium: false, premiumUntil: null },
 };
 
 /** Shows who the app thinks is signed in, so tests can see the effect of a login. */

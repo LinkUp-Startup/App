@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LinkUp.Api.Ai;
+using LinkUp.Api.Billing;
 using LinkUp.Api.Data;
 using LinkUp.Api.Data.Entities;
 using LinkUp.Api.Middleware;
@@ -95,6 +96,7 @@ builder.Services.AddScoped<PlanGenerator>();
 builder.Services.AddSingleton<IPlanCostService, PlanCostService>();
 builder.Services.AddScoped<IPlanSwapService, PlanSwapService>();
 builder.Services.AddScoped<IGroupPlanSwapService, GroupPlanSwapService>();
+builder.Services.AddBilling(builder.Configuration);
 
 // JWT access tokens (#84). The signing key comes from configuration (Jwt__SigningKey on the server) and is
 // validated at startup, so a deploy without it fails loudly instead of running with no or a weak key.
@@ -155,6 +157,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapControllers();
+app.MapStripeWebhook();
 
 // Not during build-time OpenAPI generation, which runs this file without a database.
 if (!isOpenApiGeneration)
