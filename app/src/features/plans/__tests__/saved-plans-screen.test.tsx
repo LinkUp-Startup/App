@@ -32,17 +32,46 @@ const refocus = () => jest.requireMock<{ __refocus: () => void }>('expo-router')
 jest.mock('@/api/saved-plans');
 jest.mock('@/api/received-plans');
 // Guest by default; the signed-in tests set a token.
-const mockAuth = { accessToken: null as string | null };
+const mockAuth = { accessToken: null as string | null, isPremium: false };
 jest.mock('@/features/auth/auth-context', () => ({
-  useAuth: () => ({ accessToken: mockAuth.accessToken }),
+  useAuth: () => ({
+    accessToken: mockAuth.accessToken,
+    user: mockAuth.isPremium ? { isPremium: true } : null,
+  }),
 }));
 
 afterEach(() => {
   jest.clearAllMocks();
   mockAuth.accessToken = null;
+  mockAuth.isPremium = false;
 });
 
 describe('SavedPlansScreen', () => {
+  describe('ad placeholder', () => {
+    const ads = () => screen.queryAllByLabelText('Advertisement placeholder: ads go here');
+
+    it('shows one in the saved list for a free user, and none when nothing is saved', async () => {
+      const { unmount } = await render(<SavedPlansScreen />);
+      expect(await screen.findByText('Nothing saved yet')).toBeOnTheScreen();
+      expect(ads()).toHaveLength(0);
+      unmount();
+
+      await savePlan(tapasPlan);
+      await render(<SavedPlansScreen />);
+      expect(await screen.findByRole('button', { name: /Tapas and drinks/ })).toBeOnTheScreen();
+      expect(ads()).toHaveLength(1);
+    });
+
+    it('is not shown to a premium account', async () => {
+      mockAuth.isPremium = true;
+      await savePlan(tapasPlan);
+      await render(<SavedPlansScreen />);
+
+      expect(await screen.findByRole('button', { name: /Tapas and drinks/ })).toBeOnTheScreen();
+      expect(ads()).toHaveLength(0);
+    });
+  });
+
   describe('Tonight mode', () => {
     afterEach(() => jest.useRealTimers());
 

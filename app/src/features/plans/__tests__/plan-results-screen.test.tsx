@@ -17,9 +17,12 @@ jest.mock('expo-router', () => ({
 jest.mock('@/api/plans', () => ({ generatePlans: jest.fn(), swapOptions: jest.fn() }));
 jest.mock('@/api/saved-plans');
 // Guest by default; the signed-in tests set a token.
-const mockAuth = { accessToken: null as string | null };
+const mockAuth = { accessToken: null as string | null, isPremium: false };
 jest.mock('@/features/auth/auth-context', () => ({
-  useAuth: () => ({ accessToken: mockAuth.accessToken }),
+  useAuth: () => ({
+    accessToken: mockAuth.accessToken,
+    user: mockAuth.isPremium ? { isPremium: true } : null,
+  }),
 }));
 
 const generatePlansMock = jest.mocked(generatePlans);
@@ -53,6 +56,40 @@ function withParams(params: { preferences?: string }) {
 afterEach(() => {
   jest.clearAllMocks();
   mockAuth.accessToken = null;
+  mockAuth.isPremium = false;
+});
+
+const ads = () => screen.queryAllByLabelText('Advertisement placeholder: ads go here');
+
+describe('ad placeholders', () => {
+  it('fill the wait while the plans are generated', async () => {
+    withParams({ preferences: JSON.stringify(preferences) });
+    generatePlansMock.mockReturnValue(new Promise(() => {}));
+    await render(<PlanResultsScreen />);
+
+    expect(ads()).toHaveLength(1);
+  });
+
+  it('sit between plans, never after the last one', async () => {
+    withParams({ preferences: JSON.stringify(preferences) });
+    generatePlansMock.mockResolvedValue({
+      plans: [plan, { ...plan, id: 'p2' }, { ...plan, id: 'p3' }],
+    });
+    await render(<PlanResultsScreen />);
+
+    expect(await screen.findAllByText('Tapas and drinks')).toHaveLength(3);
+    expect(ads()).toHaveLength(1);
+  });
+
+  it('are not shown to premium accounts', async () => {
+    mockAuth.isPremium = true;
+    withParams({ preferences: JSON.stringify(preferences) });
+    generatePlansMock.mockResolvedValue({ plans: [plan, { ...plan, id: 'p2' }] });
+    await render(<PlanResultsScreen />);
+
+    expect(await screen.findAllByText('Tapas and drinks')).toHaveLength(2);
+    expect(ads()).toHaveLength(0);
+  });
 });
 
 describe('PlanResultsScreen', () => {
