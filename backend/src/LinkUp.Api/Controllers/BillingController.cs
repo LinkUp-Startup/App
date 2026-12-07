@@ -2,7 +2,6 @@ using System.IdentityModel.Tokens.Jwt;
 using LinkUp.Api.Billing;
 using LinkUp.Api.Dtos;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LinkUp.Api.Controllers;
@@ -27,24 +26,6 @@ public sealed class BillingController(IPremiumService premium) : ControllerBase
             CheckoutResult.Started started => Ok(new CheckoutResponse(started.Url)),
             CheckoutResult.UserNotFound => Unauthorized(),
             _ => Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Payments are not available right now."),
-        };
-    }
-
-    /// <summary>Stripe's webhook. Only requests signed with the endpoint's secret are acted on.</summary>
-    [AllowAnonymous]
-    [HttpPost("webhook")]
-    [ApiExplorerSettings(IgnoreApi = true)]
-    [HttpLogging(HttpLoggingFields.RequestMethod | HttpLoggingFields.RequestPath | HttpLoggingFields.ResponseStatusCode)]
-    public async Task<IActionResult> Webhook(CancellationToken cancellationToken)
-    {
-        using var reader = new StreamReader(Request.Body);
-        var payload = await reader.ReadToEndAsync(cancellationToken);
-
-        return await premium.HandleWebhookAsync(payload, Request.Headers["Stripe-Signature"], cancellationToken) switch
-        {
-            WebhookResult.Handled => Ok(),
-            WebhookResult.InvalidSignature => BadRequest(),
-            _ => StatusCode(StatusCodes.Status503ServiceUnavailable),
         };
     }
 }

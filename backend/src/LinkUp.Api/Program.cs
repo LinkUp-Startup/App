@@ -157,6 +157,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapControllers();
+app.MapStripeWebhook();
 
 // Not during build-time OpenAPI generation, which runs this file without a database.
 if (!isOpenApiGeneration)
