@@ -9,6 +9,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
+import { AdBox } from '@/features/ads/ad-box';
 import { useAuth } from '@/features/auth/auth-context';
 import { formatEuros, formatNightDate } from '@/features/plans/format';
 import { splitByNight } from '@/features/plans/nights';
@@ -137,6 +138,7 @@ export default function SavedPlansScreen() {
           ))}
         </Section>
       )}
+      {plans !== undefined && plans.length > 0 && <AdBox />}
       {nights && nights.coming.length === 0 && nights.past.length > 0 && (
         <Notice icon="calendar-outline" tone="highlight">
           No nights coming up. Plan one and save it to find it here.

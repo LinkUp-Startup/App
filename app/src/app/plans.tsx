@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
+import { AdBox } from '@/features/ads/ad-box';
 import { useAuth } from '@/features/auth/auth-context';
 import { PlanCard } from '@/features/plans/plan-card';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
@@ -53,13 +54,16 @@ function Results({ preferences }: { preferences: NightPreferences }) {
   switch (state.status) {
     case 'loading':
       return (
-        <View style={styles.loading} accessibilityLiveRegion="polite">
-          <ActivityIndicator size="large" color={theme.tint} />
-          <ThemedText type="smallBold">Putting your night together…</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            This can take a few seconds.
-          </ThemedText>
-        </View>
+        <>
+          <View style={styles.loading} accessibilityLiveRegion="polite">
+            <ActivityIndicator size="large" color={theme.tint} />
+            <ThemedText type="smallBold">Putting your night together…</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              This can take a few seconds.
+            </ThemedText>
+          </View>
+          <AdBox size="tall" />
+        </>
       );
     case 'error':
       return (
@@ -135,38 +139,45 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
     }
   }
 
-  const cards = plans.map((generated) => {
+  const cards = plans.map((generated, position) => {
     const plan = swapped[generated.id] ?? generated;
     const isSaved = saved.has(plan.id);
+    // An ad box after every second plan, never after the last one.
+    const adAfter = position % 2 === 0 && position < plans.length - 1;
     return (
-      <PlanCard
-        key={plan.id}
-        plan={plan}
-        onSwapStop={(index) => setSwapping({ plan, index })}
-        footer={
-          <>
-            <Button
-              title={isSaved ? 'Saved' : 'Save plan'}
-              icon={isSaved ? 'heart' : 'heart-outline'}
-              accessibilityLabel={isSaved ? `${plan.title} saved` : `Save ${plan.title}`}
-              accessibilityState={{ disabled: isSaved }}
-              variant={isSaved ? 'secondary' : 'primary'}
-              disabled={isSaved}
-              onPress={() => save(plan)}
-            />
-            {deviceOnly.has(plan.id) && (
-              <ThemedText type="small" themeColor="textSecondary" accessibilityLiveRegion="polite">
-                Saved on this device. It will be added to your account when we can reach it.
-              </ThemedText>
-            )}
-            {failed === plan.id && (
-              <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
-                Couldn&apos;t save this plan. Try again.
-              </ThemedText>
-            )}
-          </>
-        }
-      />
+      <Fragment key={plan.id}>
+        <PlanCard
+          plan={plan}
+          onSwapStop={(index) => setSwapping({ plan, index })}
+          footer={
+            <>
+              <Button
+                title={isSaved ? 'Saved' : 'Save plan'}
+                icon={isSaved ? 'heart' : 'heart-outline'}
+                accessibilityLabel={isSaved ? `${plan.title} saved` : `Save ${plan.title}`}
+                accessibilityState={{ disabled: isSaved }}
+                variant={isSaved ? 'secondary' : 'primary'}
+                disabled={isSaved}
+                onPress={() => save(plan)}
+              />
+              {deviceOnly.has(plan.id) && (
+                <ThemedText
+                  type="small"
+                  themeColor="textSecondary"
+                  accessibilityLiveRegion="polite">
+                  Saved on this device. It will be added to your account when we can reach it.
+                </ThemedText>
+              )}
+              {failed === plan.id && (
+                <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
+                  Couldn&apos;t save this plan. Try again.
+                </ThemedText>
+              )}
+            </>
+          }
+        />
+        {adAfter && <AdBox />}
+      </Fragment>
     );
   });
 
