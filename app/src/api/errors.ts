@@ -13,6 +13,9 @@ export function describeApiError(error: unknown): string {
   }
 
   if (error instanceof ApiError) {
+    if ((error.status === 401 || error.status === 403) && isPremiumRequired(error.message)) {
+      return 'Advanced filters are part of premium. Go premium on the Account tab, or turn the filters off and try again.';
+    }
     if (error.status === 422) {
       const message = candidateAvailabilityMessage(error.message);
       if (message) return message;
@@ -32,6 +35,15 @@ export function describeApiError(error: unknown): string {
   }
 
   return 'Something unexpected went wrong. Try again.';
+}
+
+/** The API's answer to advanced filters from an account that isn't premium (#304). */
+function isPremiumRequired(body: string): boolean {
+  try {
+    return (JSON.parse(body) as { code?: unknown } | null)?.code === 'premium_required';
+  } catch {
+    return false;
+  }
 }
 
 /** Expected filtering outcomes use a structured problem, not a server-error message. */

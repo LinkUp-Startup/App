@@ -6,6 +6,21 @@ describe('describeApiError', () => {
     expect(describeApiError(new NetworkError('down'))).toMatch(/Can't reach LinkUp/);
   });
 
+  it('explains that advanced filters need premium', () => {
+    const body = JSON.stringify({
+      status: 403,
+      title: 'Advanced filters are a premium feature.',
+      code: 'premium_required',
+    });
+
+    expect(describeApiError(new ApiError(403, body))).toMatch(
+      /^Advanced filters are part of premium\./,
+    );
+    expect(describeApiError(new ApiError(401, body))).toMatch(/turn the filters off/);
+    // Any other 403 isn't about premium.
+    expect(describeApiError(new ApiError(403, '{}'))).not.toMatch(/premium/);
+  });
+
   it('lists validation messages from a 400 response', () => {
     const body = JSON.stringify({
       title: 'One or more validation errors occurred.',

@@ -9,10 +9,16 @@ import type {
 /** Plan generation calls an AI model on the server, so allow more time than other requests. */
 export const GeneratePlansTimeoutMs = 60_000;
 
-export function generatePlans(preferences: NightPreferences, signal?: AbortSignal) {
+/** Works without an account; advanced filters need a premium account's token (#304), or the API answers 401/403. */
+export function generatePlans(
+  preferences: NightPreferences,
+  signal?: AbortSignal,
+  accessToken?: string | null,
+) {
   return apiRequest<GeneratePlansResponse>('/api/plans/generate', {
     method: 'POST',
     body: { preferences },
+    ...(accessToken && { headers: { Authorization: `Bearer ${accessToken}` } }),
     signal,
     timeoutMs: GeneratePlansTimeoutMs,
   });
