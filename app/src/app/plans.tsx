@@ -49,7 +49,8 @@ export default function PlanResultsScreen() {
 
 function Results({ preferences }: { preferences: NightPreferences }) {
   const theme = useTheme();
-  const { state, retry } = useGeneratePlans(preferences);
+  const { accessToken } = useAuth();
+  const { state, retry } = useGeneratePlans(preferences, accessToken);
 
   switch (state.status) {
     case 'loading':

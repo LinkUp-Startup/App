@@ -19,6 +19,8 @@ import {
   resolveEndTime,
   TransportLabels,
 } from '@/features/preferences/form';
+import { useAuth } from '@/features/auth/auth-context';
+import { AdvancedFiltersField } from '@/features/preferences/advanced-filters-field';
 import { StartLocationField } from '@/features/preferences/start-location-field';
 import { toggle, usePreferencesForm } from '@/features/preferences/use-preferences-form';
 import { usePlanPrefill } from '@/features/preferences/use-plan-prefill';
@@ -108,10 +110,18 @@ export function PlanForm({
   const [notesOpen, setNotesOpen] = useState(form.notes !== '');
   const showNotes = notesOpen || !!errors.notes || form.notes !== '';
 
-  // A group's size is its member count, whatever the form or the saved defaults say.
+  const { user } = useAuth();
+  const isPremium = user?.isPremium === true;
+
+  // A group's size is its member count, whatever the form or the saved defaults say. Filters are only sent for
+  // premium accounts, in case premium ran out while some were on.
   const onPress = () =>
-    submit((preferences) =>
-      onSubmit(groupSize === undefined ? preferences : { ...preferences, groupSize }),
+    submit(({ filters, ...preferences }) =>
+      onSubmit({
+        ...preferences,
+        ...(groupSize !== undefined && { groupSize }),
+        ...(isPremium && filters && { filters }),
+      }),
     );
 
   return (
@@ -269,17 +279,24 @@ export function PlanForm({
         <FieldError message={errors.transport} />
       </Card>
 
+      <AdvancedFiltersField
+        value={form.filters}
+        onChange={(filters) => setField('filters', filters)}
+        isPremium={isPremium}
+        signedIn={!!user}
+      />
+
       <Card>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Special vibe and dietary preferences"
+          accessibilityLabel="Vibe and other wishes"
           accessibilityState={{ expanded: showNotes }}
           onPress={() => setNotesOpen(!showNotes)}
           style={styles.collapsible}>
           <View style={styles.collapsibleTitle}>
-            <Icon name="options-outline" size={18} color="tint" />
+            <Icon name="chatbubble-ellipses-outline" size={18} color="tint" />
             <ThemedText type="smallBold" style={styles.collapsibleText}>
-              Special vibe & dietary preferences
+              Vibe & other wishes
             </ThemedText>
             <View style={[styles.optional, { backgroundColor: theme.inputFill }]}>
               <ThemedText type="micro" themeColor="textSecondary">
@@ -292,13 +309,14 @@ export function PlanForm({
         {showNotes && (
           <>
             <ThemedText type="caption" themeColor="textSecondary">
-              {`Dietary needs, accessibility, vibe… (max ${Limits.notesMaxLength} characters)`}
+              {/* Free text goes to the AI as a hint; the advanced filters above are the strict ones (#305). */}
+              {`A hint for the planner, not a strict filter (max ${Limits.notesMaxLength} characters).`}
             </ThemedText>
             <TextField
               accessibilityLabel="Additional preferences"
               value={form.notes}
               onChangeText={(notes) => setField('notes', notes)}
-              placeholder="e.g. vegetarian, quiet places, step-free access"
+              placeholder="e.g. quiet places, live music, it's a birthday"
               multiline
               maxLength={Limits.notesMaxLength + 50}
               invalid={!!errors.notes}

@@ -99,7 +99,21 @@ describe('PlanResultsScreen', () => {
     await render(<PlanResultsScreen />);
 
     expect(screen.getByText('Putting your night together…')).toBeOnTheScreen();
-    expect(generatePlansMock).toHaveBeenCalledWith(preferences, expect.any(AbortSignal));
+    // A guest sends no token.
+    expect(generatePlansMock).toHaveBeenCalledWith(preferences, expect.any(AbortSignal), null);
+  });
+
+  it("sends the account's token, so a premium user's filters are accepted", async () => {
+    mockAuth.accessToken = 'token-1';
+    const filtered = {
+      ...preferences,
+      filters: { vegetarian: true, vegan: false, glutenFree: false, wheelchairAccessible: false },
+    };
+    withParams({ preferences: JSON.stringify(filtered) });
+    generatePlansMock.mockReturnValue(new Promise(() => {}));
+    await render(<PlanResultsScreen />);
+
+    expect(generatePlansMock).toHaveBeenCalledWith(filtered, expect.any(AbortSignal), 'token-1');
   });
 
   it('shows the generated plans', async () => {

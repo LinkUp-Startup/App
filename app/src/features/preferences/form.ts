@@ -1,4 +1,11 @@
-import type { Activity, GeoPoint, NightPreferences, Transport } from '@/types/api';
+import type {
+  Activity,
+  AdvancedFilters,
+  GeoPoint,
+  NightPreferences,
+  SettingFilter,
+  Transport,
+} from '@/types/api';
 
 /**
  * Limits for the preference form. The API enforces the same limits (backend/src/LinkUp.Api/Dtos/NightPreferencesDto.cs),
@@ -31,6 +38,54 @@ export const TransportLabels: Record<Transport, string> = {
   taxi: 'Taxi',
 };
 
+/** Premium advanced filters (#305): 1 (cheap) to 4 (expensive), shown as € to €€€€. */
+export type PriceLevel = 1 | 2 | 3 | 4;
+
+export const PriceLevelLabels: Record<`${PriceLevel}`, string> = {
+  '1': '€',
+  '2': '€€',
+  '3': '€€€',
+  '4': '€€€€',
+};
+
+export const SettingLabels: Record<SettingFilter, string> = {
+  indoor: 'Indoor',
+  outdoor: 'Outdoor',
+};
+
+export type Diet = 'vegetarian' | 'vegan' | 'glutenFree';
+
+export const DietLabels: Record<Diet, string> = {
+  vegetarian: 'Vegetarian',
+  vegan: 'Vegan',
+  glutenFree: 'Gluten-free',
+};
+
+/** The advanced filters as the API takes them. All off means no filters. */
+export type FormFilters = Required<Omit<AdvancedFilters, 'maxPriceLevel' | 'setting'>> & {
+  maxPriceLevel?: PriceLevel;
+  setting?: SettingFilter;
+};
+
+export const NoFilters: FormFilters = {
+  vegetarian: false,
+  vegan: false,
+  glutenFree: false,
+  wheelchairAccessible: false,
+};
+
+/** Whether any advanced filter is on; the API needs premium only then. */
+export function hasFilters(filters: FormFilters): boolean {
+  return (
+    filters.maxPriceLevel !== undefined ||
+    filters.setting !== undefined ||
+    filters.vegetarian ||
+    filters.vegan ||
+    filters.glutenFree ||
+    filters.wheelchairAccessible
+  );
+}
+
 /** Form state. Budget stays a string while typing so partial input like "12." isn't lost. */
 export type PreferencesForm = {
   budget: string;
@@ -43,6 +98,8 @@ export type PreferencesForm = {
   notes: string;
   /** Where the group starts, picked on the map. Unset means distance isn't used. */
   startLocation?: GeoPoint;
+  /** Premium only; the form only lets premium users change them. */
+  filters: FormFilters;
 };
 
 export type FormErrors = Partial<Record<keyof PreferencesForm, string>>;
@@ -68,6 +125,7 @@ export function defaultForm(now: Date = new Date()): PreferencesForm {
     maxDistanceKm: 3,
     transport: ['walking'],
     notes: '',
+    filters: NoFilters,
   };
 }
 
@@ -145,5 +203,7 @@ export function toNightPreferences(form: PreferencesForm): NightPreferences {
     transport: form.transport,
     ...(notes && { notes }),
     ...(form.startLocation && { startLocation: form.startLocation }),
+    // Left out when all off, so free accounts never send them and never need premium.
+    ...(hasFilters(form.filters) && { filters: form.filters }),
   };
 }

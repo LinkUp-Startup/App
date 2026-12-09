@@ -1,5 +1,7 @@
 import {
   defaultForm,
+  hasFilters,
+  NoFilters,
   parseAmount,
   resolveEndTime,
   toNightPreferences,
@@ -21,6 +23,7 @@ function validForm(overrides: Partial<PreferencesForm> = {}): PreferencesForm {
     maxDistanceKm: 3,
     transport: ['walking'],
     notes: '',
+    filters: NoFilters,
     ...overrides,
   };
 }
@@ -98,6 +101,32 @@ describe('validate', () => {
 
   it('accepts a budget of 0 and a night across midnight', () => {
     expect(validate(validForm({ budget: '0', startTime: at(22), endTime: at(3) }))).toEqual({});
+  });
+});
+
+describe('advanced filters', () => {
+  it('are left out of the request while all off, so no premium is needed', () => {
+    expect(hasFilters(NoFilters)).toBe(false);
+    expect(toNightPreferences(validForm())).not.toHaveProperty('filters');
+  });
+
+  it('are sent once one is on', () => {
+    const filters = {
+      ...NoFilters,
+      maxPriceLevel: 2 as const,
+      setting: 'outdoor' as const,
+      vegan: true,
+    };
+
+    expect(hasFilters(filters)).toBe(true);
+    expect(toNightPreferences(validForm({ filters })).filters).toEqual({
+      maxPriceLevel: 2,
+      setting: 'outdoor',
+      vegetarian: false,
+      vegan: true,
+      glutenFree: false,
+      wheelchairAccessible: false,
+    });
   });
 });
 
