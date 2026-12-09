@@ -36,7 +36,9 @@ public sealed class VenueFilteringService(AppDbContext db) : IVenueFilteringServ
             .Where(v => v.IsActive && hasTransport)
             .OpenDuring(preferences.StartTime, preferences.EndTime)
             .Where(v => categories.Contains(v.Category))
-            .WithinBudget(preferences.BudgetPerPerson);
+            .WithinBudget(preferences.BudgetPerPerson)
+            // Premium only; the controllers have already checked the account (#304).
+            .MatchingFilters(preferences.Filters);
 
         if (startPoint is { } origin)
             query = query.WithinDistance(origin.Latitude, origin.Longitude, preferences.MaxDistanceKm);

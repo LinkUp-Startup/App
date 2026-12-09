@@ -1,3 +1,4 @@
+using LinkUp.Api.Billing;
 using LinkUp.Api.Dtos;
 using LinkUp.Api.Services;
 using LinkUp.Api.RateLimiting;
@@ -16,15 +17,23 @@ public sealed class PlansController(PlanGenerator generator) : ControllerBase
     [EndpointDescription(
         "Validates the preferences (400), filters the venue database (422 when too few venues match), lets the AI " +
         "combine the remaining venues into plans, and checks every plan against the database before returning " +
-        "2 or 3 distinct plans. 502 when the AI is unavailable or returns fewer than 2 usable plans.")]
+        "2 or 3 distinct plans. 502 when the AI is unavailable or returns fewer than 2 usable plans. Advanced " +
+        "filters (preferences.filters) are premium only: 401 without a login, 403 for a free account, both with " +
+        "code \"premium_required\".")]
     [ProducesResponseType<GeneratePlansResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     [ProducesResponseType<CandidateAvailabilityProblem>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
     public async Task<ActionResult<GeneratePlansResponse>> Generate(
-        GeneratePlansRequest request, CancellationToken cancellationToken)
+        GeneratePlansRequest request, [FromServices] IPremiumService premium, CancellationToken cancellationToken)
     {
+        if (await AdvancedFilterAccess.DenyUnlessPremiumAsync(this, request.Preferences, premium, cancellationToken)
+            is { } denied)
+            return denied;
+
         var result = await generator.GenerateAsync(request.Preferences, cancellationToken);
         return result is PlanGenerationResult.Generated generated
             ? Ok(new GeneratePlansResponse(generated.Plans))
