@@ -241,6 +241,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exchange-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExchangeRatesDto"];
+                        "application/json": components["schemas"]["ExchangeRatesDto"];
+                        "text/json": components["schemas"]["ExchangeRatesDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/friends": {
         parameters: {
             query?: never;
@@ -2396,6 +2433,14 @@ export interface components {
         DayOfWeek: "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday";
         /** @enum {unknown} */
         EntranceType: "free" | "paid" | "paidEventDependent" | "unverified";
+        ExchangeRatesDto: {
+            base: string;
+            /** Format: date */
+            date: null | string;
+            rates: {
+                [key: string]: number;
+            };
+        };
         FriendDto: {
             /** Format: uuid */
             userId: string;

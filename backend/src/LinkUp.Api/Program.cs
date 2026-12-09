@@ -98,6 +98,20 @@ builder.Services.AddScoped<IPlanSwapService, PlanSwapService>();
 builder.Services.AddScoped<IGroupPlanSwapService, GroupPlanSwapService>();
 builder.Services.AddBilling(builder.Configuration);
 
+// Daily exchange rates (#316), cached in memory and the database. Fetched only when a request needs fresh ones.
+builder.Services.AddOptions<ExchangeRateOptions>()
+    .Bind(builder.Configuration.GetSection(ExchangeRateOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHttpClient<IExchangeRateSource, FrankfurterRateSource>((provider, client) =>
+{
+    var settings = provider.GetRequiredService<IOptions<ExchangeRateOptions>>().Value;
+    client.BaseAddress = settings.BaseUrl;
+    client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+});
+// Singleton: it holds the in-memory cache.
+builder.Services.AddSingleton<IExchangeRateService, ExchangeRateService>();
+
 // JWT access tokens (#84). The signing key comes from configuration (Jwt__SigningKey on the server) and is
 // validated at startup, so a deploy without it fails loudly instead of running with no or a weak key.
 // Build-time OpenAPI generation runs without configuration, so it gets a throwaway key.
