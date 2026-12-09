@@ -311,6 +311,35 @@
         ]
       }
     },
+    "/api/exchange-rates": {
+      "get": {
+        "tags": [
+          "ExchangeRates"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRatesDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRatesDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRatesDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/friends": {
       "get": {
         "tags": [
@@ -3335,6 +3364,33 @@
           "unverified"
         ]
       },
+      "ExchangeRatesDto": {
+        "required": [
+          "base",
+          "date",
+          "rates"
+        ],
+        "type": "object",
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "rates": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        }
+      },
       "FriendDto": {
         "required": [
           "userId",
@@ -4557,6 +4613,9 @@
     },
     {
       "name": "Billing"
+    },
+    {
+      "name": "ExchangeRates"
     },
     {
       "name": "Friends"
