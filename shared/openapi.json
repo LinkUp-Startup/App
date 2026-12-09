@@ -1321,7 +1321,7 @@
           "Groups"
         ],
         "summary": "Generate plans for the group",
-        "description": "Like /api/plans/generate, but the group size is the number of members (the request's groupSize is ignored) and the plans are saved to the group. 404 when you are not a member; 400, 422 and 502 as for /api/plans/generate, and nothing is saved then.",
+        "description": "Like /api/plans/generate, but the group size is the number of members (the request's groupSize is ignored) and the plans are saved to the group. 404 when you are not a member; 400, 422 and 502 as for /api/plans/generate, and nothing is saved then. Advanced filters need the member asking to be premium: 403 with code \"premium_required\" otherwise.",
         "parameters": [
           {
             "name": "groupId",
@@ -1408,6 +1408,16 @@
                 }
               },
               "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -2070,7 +2080,7 @@
           "Plans"
         ],
         "summary": "Generate 2-3 night plans",
-        "description": "Validates the preferences (400), filters the venue database (422 when too few venues match), lets the AI combine the remaining venues into plans, and checks every plan against the database before returning 2 or 3 distinct plans. 502 when the AI is unavailable or returns fewer than 2 usable plans.",
+        "description": "Validates the preferences (400), filters the venue database (422 when too few venues match), lets the AI combine the remaining venues into plans, and checks every plan against the database before returning 2 or 3 distinct plans. 502 when the AI is unavailable or returns fewer than 2 usable plans. Advanced filters (preferences.filters) are premium only: 401 without a login, 403 for a free account, both with code \"premium_required\".",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2128,6 +2138,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -3226,6 +3256,44 @@
           "outdoor"
         ]
       },
+      "AdvancedFiltersDto": {
+        "type": "object",
+        "properties": {
+          "maxPriceLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "setting": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SettingFilter"
+              }
+            ]
+          },
+          "vegetarian": {
+            "type": "boolean",
+            "default": false
+          },
+          "vegan": {
+            "type": "boolean",
+            "default": false
+          },
+          "glutenFree": {
+            "type": "boolean",
+            "default": false
+          },
+          "wheelchairAccessible": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
       "AuthResponse": {
         "required": [
           "accessToken",
@@ -3854,6 +3922,16 @@
                 "$ref": "#/components/schemas/GeoPointDto"
               }
             ]
+          },
+          "filters": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AdvancedFiltersDto"
+              }
+            ]
           }
         }
       },
@@ -4129,6 +4207,13 @@
             }
           }
         }
+      },
+      "SettingFilter": {
+        "enum": [
+          "indoor",
+          "outdoor",
+          null
+        ]
       },
       "SharedPlanDto": {
         "required": [

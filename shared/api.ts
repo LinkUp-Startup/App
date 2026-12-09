@@ -1013,7 +1013,7 @@ export interface paths {
         put?: never;
         /**
          * Generate plans for the group
-         * @description Like /api/plans/generate, but the group size is the number of members (the request's groupSize is ignored) and the plans are saved to the group. 404 when you are not a member; 400, 422 and 502 as for /api/plans/generate, and nothing is saved then.
+         * @description Like /api/plans/generate, but the group size is the number of members (the request's groupSize is ignored) and the plans are saved to the group. 404 when you are not a member; 400, 422 and 502 as for /api/plans/generate, and nothing is saved then. Advanced filters need the member asking to be premium: 403 with code "premium_required" otherwise.
          */
         post: {
             parameters: {
@@ -1063,6 +1063,15 @@ export interface paths {
                         "text/plain": components["schemas"]["ProblemDetails"];
                         "application/json": components["schemas"]["ProblemDetails"];
                         "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
                 /** @description Not Found */
@@ -1503,7 +1512,7 @@ export interface paths {
         put?: never;
         /**
          * Generate 2-3 night plans
-         * @description Validates the preferences (400), filters the venue database (422 when too few venues match), lets the AI combine the remaining venues into plans, and checks every plan against the database before returning 2 or 3 distinct plans. 502 when the AI is unavailable or returns fewer than 2 usable plans.
+         * @description Validates the preferences (400), filters the venue database (422 when too few venues match), lets the AI combine the remaining venues into plans, and checks every plan against the database before returning 2 or 3 distinct plans. 502 when the AI is unavailable or returns fewer than 2 usable plans. Advanced filters (preferences.filters) are premium only: 401 without a login, 403 for a free account, both with code "premium_required".
          */
         post: {
             parameters: {
@@ -1540,6 +1549,24 @@ export interface paths {
                         "text/plain": components["schemas"]["ValidationProblemDetails"];
                         "application/json": components["schemas"]["ValidationProblemDetails"];
                         "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
                 /** @description Unprocessable Entity */
@@ -2397,6 +2424,19 @@ export interface components {
     schemas: {
         /** @enum {unknown} */
         Activity: "dinner" | "drinks" | "club" | "concert" | "cinema" | "games" | "outdoor";
+        AdvancedFiltersDto: {
+            /** Format: int32 */
+            maxPriceLevel?: null | number;
+            setting?: null | components["schemas"]["SettingFilter"];
+            /** @default false */
+            vegetarian: boolean;
+            /** @default false */
+            vegan: boolean;
+            /** @default false */
+            glutenFree: boolean;
+            /** @default false */
+            wheelchairAccessible: boolean;
+        };
         AuthResponse: {
             accessToken: string;
             /** Format: date-time */
@@ -2568,6 +2608,7 @@ export interface components {
             transport: components["schemas"]["Transport"][];
             notes?: null | string;
             startLocation?: null | components["schemas"]["GeoPointDto"];
+            filters?: null | components["schemas"]["AdvancedFiltersDto"];
         };
         OpeningHoursDto: {
             day: components["schemas"]["DayOfWeek"];
@@ -2643,6 +2684,8 @@ export interface components {
         SavedPlansResponse: {
             plans: components["schemas"]["SavedPlanDto"][];
         };
+        /** @enum {unknown} */
+        SettingFilter: "indoor" | "outdoor" | null;
         SharedPlanDto: {
             plan: components["schemas"]["PlanDto"];
         };

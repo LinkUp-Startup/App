@@ -33,6 +33,9 @@ public interface IPremiumService
 {
     Task<CheckoutResult> StartCheckoutAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>True while the account's premium hasn't run out. False for an unknown account.</summary>
+    Task<bool> IsPremiumAsync(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>Handles a Stripe webhook. Events other than a paid Checkout session are accepted and ignored.</summary>
     Task<WebhookResult> HandleWebhookAsync(string payload, string? signature, CancellationToken cancellationToken);
 }
@@ -42,6 +45,12 @@ public sealed class PremiumService(
     ILogger<PremiumService> logger) : IPremiumService
 {
     private const string UniqueViolation = "23505";
+
+    public async Task<bool> IsPremiumAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        return await db.Users.AnyAsync(u => u.Id == userId && u.PremiumUntil > now, cancellationToken);
+    }
 
     public async Task<CheckoutResult> StartCheckoutAsync(Guid userId, CancellationToken cancellationToken)
     {

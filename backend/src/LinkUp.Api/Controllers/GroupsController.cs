@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using LinkUp.Api.Billing;
 using LinkUp.Api.Dtos;
 using LinkUp.Api.Planning;
 using LinkUp.Api.RateLimiting;
@@ -120,20 +121,26 @@ public sealed class GroupsController(IGroupService groups, PlanGenerator generat
     [EndpointDescription(
         "Like /api/plans/generate, but the group size is the number of members (the request's groupSize is " +
         "ignored) and the plans are saved to the group. 404 when you are not a member; 400, 422 and 502 as for " +
-        "/api/plans/generate, and nothing is saved then.")]
+        "/api/plans/generate, and nothing is saved then. Advanced filters need the member asking to be premium: " +
+        "403 with code \"premium_required\" otherwise.")]
     [ProducesResponseType<GroupPlanRoundDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<CandidateAvailabilityProblem>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
     public async Task<ActionResult<GroupPlanRoundDto>> GeneratePlans(
-        Guid groupId, GeneratePlansRequest request, CancellationToken cancellationToken)
+        Guid groupId, GeneratePlansRequest request, [FromServices] IPremiumService premium,
+        CancellationToken cancellationToken)
     {
         if (CurrentUserId() is not { } userId) return Unauthorized();
         if (await groups.MemberCountAsync(userId, groupId, cancellationToken) is not { } groupSize)
             return GroupNotFound();
+        if (await AdvancedFilterAccess.DenyUnlessPremiumAsync(this, request.Preferences, premium, cancellationToken)
+            is { } denied)
+            return denied;
 
         var result = await generator.GenerateAsync(request.Preferences with { GroupSize = groupSize }, cancellationToken);
         if (result is not PlanGenerationResult.Generated generated) return PlanGenerationResponses.Failure(this, result);

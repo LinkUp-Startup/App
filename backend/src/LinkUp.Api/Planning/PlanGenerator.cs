@@ -58,9 +58,10 @@ public sealed class PlanGenerator(
                 : $"Only {count} matching {(count == 1 ? "venue was" : "venues were")} found; at least {minimum} are needed to build a plan.",
             CandidateCount = count,
             MinimumRequired = minimum,
-            Suggestion = preferences.StartLocation is null
-                ? "Try different activities or a wider time window, and check that a transport option is selected."
-                : "Try a larger distance, different activities or a wider time window, and check that a transport option is selected.",
+            Suggestion = (preferences.Filters?.HasAny() == true ? "Try turning off some advanced filters. " : "") +
+                (preferences.StartLocation is null
+                    ? "Try different activities or a wider time window, and check that a transport option is selected."
+                    : "Try a larger distance, different activities or a wider time window, and check that a transport option is selected."),
         };
     }
 }
