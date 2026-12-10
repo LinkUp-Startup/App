@@ -14,6 +14,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { formatEuros, formatNightDate } from '@/features/plans/format';
 import { splitByNight } from '@/features/plans/nights';
 import { SummaryStrip } from '@/features/plans/plan-card';
+import { FreeSavedPlanLimit } from '@/features/plans/saved-plan-limit';
 import { syncSavedPlans } from '@/features/plans/saved-plans-sync';
 import { isTonight } from '@/features/tonight/night';
 import { useNow } from '@/features/tonight/use-now';
@@ -25,8 +26,12 @@ import { getSavedPlans, type SavedPlan } from '@/storage/saved-plans';
  * are then synced with the account, which adds plans saved on other devices (#88).
  */
 export default function SavedPlansScreen() {
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
   const [plans, setPlans] = useState<SavedPlan[]>();
+  // A free account keeps up to 20 plans (#308); the ones it holds are the synced ones.
+  const freeAccount = !!accessToken && !!user && !user.isPremium;
+  const inAccount = plans?.filter((plan) => plan.synced).length ?? 0;
+  const accountFull = freeAccount && inAccount >= FreeSavedPlanLimit;
   const [syncFailed, setSyncFailed] = useState(false);
   // How many plans friends sent you (#207); 0 until known
   const [receivedCount, setReceivedCount] = useState(0);
@@ -87,7 +92,26 @@ export default function SavedPlansScreen() {
         <ThemedText type="small" themeColor="textSecondary">
           Your nights, kept on this phone and in your account.
         </ThemedText>
+        {freeAccount && plans !== undefined && (
+          <ThemedText type="caption" themeColor="textSecondary">
+            {`${Math.min(inAccount, FreeSavedPlanLimit)} of ${FreeSavedPlanLimit} saved plans in your free account.`}
+          </ThemedText>
+        )}
       </View>
+      {accountFull && (
+        <>
+          <Notice icon="bookmark-outline" tone="highlight">
+            {`Your free account is full: it keeps up to ${FreeSavedPlanLimit} plans. Delete one, or go premium to keep every plan.`}
+          </Notice>
+          <Button
+            title="Go premium"
+            icon="star-outline"
+            variant="secondary"
+            accessibilityHint="Opens your account, where you can get premium"
+            onPress={() => router.navigate('/account')}
+          />
+        </>
+      )}
 
       {tonight && (
         <Button

@@ -1,4 +1,5 @@
 import { deleteSavedPlan, listSavedPlans, putSavedPlan } from '@/api/saved-plans';
+import { isSavedPlanLimit } from '@/features/plans/saved-plan-limit';
 import {
   getSavedPlans,
   removePlan,
@@ -34,8 +35,11 @@ function stopIfAborted(signal?: AbortSignal) {
   if (signal?.aborted) throw new Error('Sync cancelled');
 }
 
-/** Where a save ended up: also in the account, or on this device only (guest, or the account was unreachable). */
-export type SaveOutcome = 'account' | 'device';
+/**
+ * Where a save ended up: also in the account, or on this device only (guest, or the account was unreachable).
+ * 'limit': on this device only because the free account is full (#308); the next sync adds it once there's room.
+ */
+export type SaveOutcome = 'account' | 'device' | 'limit';
 
 export function savePlanFor(plan: Plan, accessToken: string | null): Promise<SaveOutcome> {
   return oneAtATime(() => savePlanNow(plan, accessToken));
@@ -49,7 +53,12 @@ async function savePlanNow(plan: Plan, accessToken: string | null): Promise<Save
       await savePlan(plan, { savedAt: saved.savedAt, synced: true, shareUrl: saved.shareUrl });
       return 'account';
     } catch (error) {
-      // Offline, signed out meanwhile, or a server problem: keep it here, the next sync uploads it.
+      // A full free account, offline, signed out meanwhile, or a server problem: keep it here, the next sync
+      // uploads it (for a full account, once a plan is deleted or the account goes premium).
+      if (isSavedPlanLimit(error)) {
+        await savePlan(plan);
+        return 'limit';
+      }
       console.warn('Could not save the plan to the account', error);
     }
   }
@@ -94,7 +103,8 @@ async function syncNow(accessToken: string, signal?: AbortSignal): Promise<Saved
       uploaded.push(fromAccount(saved));
     } catch (error) {
       if (signal?.aborted) throw error;
-      console.warn('Could not upload a saved plan', error);
+      // A full free account isn't a problem to log: the plan stays here until there's room (#308).
+      if (!isSavedPlanLimit(error)) console.warn('Could not upload a saved plan', error);
       pending.push(local);
     }
   }

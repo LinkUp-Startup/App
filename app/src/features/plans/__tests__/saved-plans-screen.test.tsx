@@ -36,7 +36,8 @@ const mockAuth = { accessToken: null as string | null, isPremium: false };
 jest.mock('@/features/auth/auth-context', () => ({
   useAuth: () => ({
     accessToken: mockAuth.accessToken,
-    user: mockAuth.isPremium ? { isPremium: true } : null,
+    // Signed in means a user: free unless the test makes it premium.
+    user: mockAuth.accessToken || mockAuth.isPremium ? { isPremium: mockAuth.isPremium } : null,
   }),
 }));
 
@@ -258,6 +259,47 @@ describe('SavedPlansScreen', () => {
       ).toBeOnTheScreen();
       expect(warn).toHaveBeenCalledWith('Could not load the plans friends sent', expect.any(Error));
       expect(screen.queryByRole('button', { name: /^Sent to you/ })).not.toBeOnTheScreen();
+    });
+
+    describe('saved-plan limit (#308)', () => {
+      const saved = (count: number) => ({
+        plans: Array.from({ length: count }, (_, i) => ({
+          plan: { ...tapasPlan, id: `p${i}`, title: `Plan ${i}` },
+          savedAt: '2026-10-30T12:00:00.000Z',
+          shareUrl: null,
+        })),
+      });
+
+      it('shows a free account how many of its 20 plans it uses', async () => {
+        jest.mocked(listSavedPlans).mockResolvedValue(saved(3));
+        await render(<SavedPlansScreen />);
+
+        expect(
+          await screen.findByText('3 of 20 saved plans in your free account.'),
+        ).toBeOnTheScreen();
+        expect(screen.queryByText(/Your free account is full/)).not.toBeOnTheScreen();
+      });
+
+      it('says when a free account is full and offers premium', async () => {
+        jest.mocked(listSavedPlans).mockResolvedValue(saved(20));
+        const user = userEvent.setup();
+        await render(<SavedPlansScreen />);
+
+        expect(await screen.findByText(/Your free account is full/)).toBeOnTheScreen();
+        expect(screen.getByText('20 of 20 saved plans in your free account.')).toBeOnTheScreen();
+        await user.press(screen.getByRole('button', { name: 'Go premium' }));
+        expect(router.navigate).toHaveBeenCalledWith('/account');
+      });
+
+      it('shows no limit to a premium account', async () => {
+        mockAuth.isPremium = true;
+        jest.mocked(listSavedPlans).mockResolvedValue(saved(25));
+        await render(<SavedPlansScreen />);
+
+        expect(await screen.findByRole('button', { name: 'Open Plan 24' })).toBeOnTheScreen();
+        expect(screen.queryByText(/of 20 saved plans/)).not.toBeOnTheScreen();
+        expect(screen.queryByText(/Your free account is full/)).not.toBeOnTheScreen();
+      });
     });
 
     it('adds the plans saved on other devices and stores them for offline use', async () => {

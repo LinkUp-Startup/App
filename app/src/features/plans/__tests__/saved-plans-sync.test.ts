@@ -1,5 +1,5 @@
 import { deleteSavedPlan, listSavedPlans, putSavedPlan } from '@/api/saved-plans';
-import { NetworkError } from '@/api/client';
+import { ApiError, NetworkError } from '@/api/client';
 import { removePlanFor, savePlanFor, syncSavedPlans } from '@/features/plans/saved-plans-sync';
 import { getSavedPlans, savePlan } from '@/storage/saved-plans';
 import type { Plan } from '@/types/api';
@@ -252,5 +252,48 @@ describe('share links', () => {
     expect((await getSavedPlans()).find((p) => p.id === 'a')?.shareUrl).toBe(
       'https://linkup.th7bo.dev/plan/tok',
     );
+  });
+});
+
+describe('saved-plan limit (#308)', () => {
+  const full = () =>
+    new ApiError(
+      409,
+      JSON.stringify({
+        title: 'Free accounts can keep up to 20 saved plans.',
+        code: 'saved_plan_limit',
+        limit: 20,
+      }),
+    );
+
+  it('keeps a plan for a full free account on the phone and says why', async () => {
+    putMock.mockRejectedValueOnce(full());
+
+    await expect(savePlanFor(plan('a'), token)).resolves.toBe('limit');
+
+    const [stored] = await getSavedPlans();
+    expect(stored.id).toBe('a');
+    // Not synced, so the next sync adds it once there's room.
+    expect(stored.synced).toBeUndefined();
+  });
+
+  it('any other refusal is still just "on this device"', async () => {
+    putMock.mockRejectedValueOnce(new ApiError(409, JSON.stringify({ title: 'Something else' })));
+
+    await expect(savePlanFor(plan('a'), token)).resolves.toBe('device');
+  });
+
+  it('a sync keeps the plans that do not fit, and adds them once there is room', async () => {
+    await savePlan(plan('extra'));
+    putMock.mockRejectedValueOnce(full());
+
+    const first = await syncSavedPlans(token);
+    expect(first.find((p) => p.id === 'extra')?.synced).toBeUndefined();
+    // A full account is expected, not a problem to log.
+    expect(console.warn).not.toHaveBeenCalled();
+
+    // A plan was deleted or the account went premium: the next sync uploads it.
+    const second = await syncSavedPlans(token);
+    expect(second.find((p) => p.id === 'extra')?.synced).toBe(true);
   });
 });

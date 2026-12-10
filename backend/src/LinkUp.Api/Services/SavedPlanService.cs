@@ -14,7 +14,12 @@ namespace LinkUp.Api.Services;
 public sealed class SavedPlanService(AppDbContext db, TimeProvider clock, IOptions<SharingOptions> sharing)
     : ISavedPlanService
 {
-    public const int MaxPlansPerAccount = 200;
+    /// <summary>
+    /// A free account keeps up to this many saved plans; premium has no limit (#308). An account over it (premium
+    /// that ran out) keeps every plan, but can only save new ones after deleting down below it.
+    /// Keep in sync with FreeSavedPlanLimit in the app (app/src/features/plans/saved-plan-limit.ts).
+    /// </summary>
+    public const int FreePlanLimit = 20;
     public const int MaxItems = 10;
 
     // What the columns can hold (numeric(8,2) and numeric(10,2)); larger values would fail in the database.
@@ -59,8 +64,11 @@ public sealed class SavedPlanService(AppDbContext db, TimeProvider clock, IOptio
         if (errors.Count > 0) return new SavePlanResult.Invalid(errors);
 
         // A token can outlive its account; saving would then break the foreign key.
-        if (!await db.Users.AnyAsync(u => u.Id == userId, cancellationToken))
-            return new SavePlanResult.UnknownUser();
+        var premiumUntil = await db.Users.Where(u => u.Id == userId)
+            .Select(u => new { u.PremiumUntil })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (premiumUntil is null) return new SavePlanResult.UnknownUser();
+        var isPremium = premiumUntil.PremiumUntil > clock.GetUtcNow();
 
         // Saving again replaces the plan: same id, same account, new content, and it counts as saved now.
         // One transaction, so a failed save never leaves the account without its old copy. The per-account lock
@@ -70,8 +78,9 @@ public sealed class SavedPlanService(AppDbContext db, TimeProvider clock, IOptio
 
         var existing = await WithItems(db.Plans)
             .SingleOrDefaultAsync(p => p.UserId == userId && p.SourcePlanId == planId, cancellationToken);
-        if (existing is null && await db.Plans.CountAsync(p => p.UserId == userId, cancellationToken) >= MaxPlansPerAccount)
-            return new SavePlanResult.LimitReached(MaxPlansPerAccount);
+        if (existing is null && !isPremium
+            && await db.Plans.CountAsync(p => p.UserId == userId, cancellationToken) >= FreePlanLimit)
+            return new SavePlanResult.LimitReached(FreePlanLimit);
 
         if (existing is not null)
         {

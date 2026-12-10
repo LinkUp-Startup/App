@@ -16,13 +16,14 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-context';
 import { PlanCard } from '@/features/plans/plan-card';
+import { SavedPlanLimitMessage } from '@/features/plans/saved-plan-limit';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
 import { parseShareToken } from '@/features/plans/share-link';
 import { useTheme } from '@/hooks/use-theme';
 import { getSavedPlan } from '@/storage/saved-plans';
 import type { Plan } from '@/types/api';
 
-type Saved = 'no' | 'saving' | 'account' | 'device' | 'already';
+type Saved = 'no' | 'saving' | 'account' | 'device' | 'limit' | 'already';
 
 /**
  * Opens a plan someone shared, from its link, and saves your own copy (#204). The copy is separate from the
@@ -148,6 +149,7 @@ function SaveFooter({
     already: 'This plan is already in your saved plans.',
     account: 'Saved to your plans. You keep it even if the person who shared it deletes theirs.',
     device: 'Saved on this phone. You keep it even if the person who shared it deletes theirs.',
+    limit: SavedPlanLimitMessage,
   }[saved];
 
   return (

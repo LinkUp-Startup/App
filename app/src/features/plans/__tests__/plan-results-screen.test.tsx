@@ -370,6 +370,26 @@ describe('PlanResultsScreen', () => {
       generatePlansMock.mockResolvedValue({ plans: [tapasPlan] });
     });
 
+    it('says when a free account is full, keeps the plan on the phone and offers premium', async () => {
+      jest
+        .mocked(putSavedPlan)
+        .mockRejectedValue(
+          new ApiError(409, JSON.stringify({ code: 'saved_plan_limit', limit: 20 })),
+        );
+      const user = userEvent.setup();
+      await render(<PlanResultsScreen />);
+
+      await user.press(await screen.findByRole('button', { name: 'Save Tapas and drinks' }));
+
+      expect(
+        await screen.findByText(/Saved on this phone only: free accounts keep up to 20 plans/),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText(/when we can reach it/)).not.toBeOnTheScreen();
+      expect((await getSavedPlans()).map((p) => p.id)).toEqual([tapasPlan.id]);
+      await user.press(screen.getByRole('link', { name: 'Go premium to keep every plan' }));
+      expect(router.navigate).toHaveBeenCalledWith('/account');
+    });
+
     it('saves the plan to the account as well and marks the device copy as synced', async () => {
       jest.mocked(putSavedPlan).mockResolvedValue({
         plan: tapasPlan,
