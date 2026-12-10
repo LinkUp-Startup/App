@@ -164,6 +164,17 @@ describe('PlanResultsScreen', () => {
     expect(await screen.findByText(/No plans match these preferences/)).toBeOnTheScreen();
   });
 
+  it('explains premium when the server refuses the advanced filters', async () => {
+    withParams({ preferences: JSON.stringify(preferences) });
+    generatePlansMock.mockRejectedValue(
+      new ApiError(403, JSON.stringify({ status: 403, code: 'premium_required' })),
+    );
+    await render(<PlanResultsScreen />);
+
+    expect(await screen.findByText("Couldn't generate plans")).toBeOnTheScreen();
+    expect(screen.getByText(/Advanced filters are part of premium/)).toBeOnTheScreen();
+  });
+
   it('shows an error and retries', async () => {
     withParams({ preferences: JSON.stringify(preferences) });
     generatePlansMock

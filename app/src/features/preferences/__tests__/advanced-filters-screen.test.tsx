@@ -106,4 +106,21 @@ describe('Advanced filters in the plan form', () => {
 
     expect(submittedPreferences()).not.toHaveProperty('filters');
   });
+
+  it('are dropped if premium runs out while some are on', async () => {
+    mockAuth.user = { isPremium: true };
+    const user = userEvent.setup();
+    await render(<PreferencesScreen />);
+    await user.press(screen.getByRole('button', { name: 'Advanced filters' }));
+    await user.press(screen.getByRole('checkbox', { name: 'Vegan' }));
+
+    mockAuth.user = { isPremium: false };
+    await screen.rerender(<PreferencesScreen />);
+    // Now shown as premium, and the vegan choice isn't sent.
+    expect(screen.getByRole('button', { name: 'Go premium' })).toBeOnTheScreen();
+    await user.press(screen.getByRole('checkbox', { name: 'Drinks' }));
+    await user.press(screen.getByRole('button', { name: 'Generate plans' }));
+
+    expect(submittedPreferences()).not.toHaveProperty('filters');
+  });
 });
