@@ -11,6 +11,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { describeFriendError } from '@/features/friends/errors';
 import { formatNightDate } from '@/features/plans/format';
 import { PlanCard } from '@/features/plans/plan-card';
+import { SavedPlanLimitMessage } from '@/features/plans/saved-plan-limit';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
 import { getSavedPlans } from '@/storage/saved-plans';
 import type { ReceivedPlan } from '@/types/api';
@@ -59,8 +60,10 @@ export default function ReceivedPlansScreen() {
   async function save(received: ReceivedPlan) {
     setActionError(undefined);
     try {
-      await savePlanFor(received.plan, accessToken);
+      const outcome = await savePlanFor(received.plan, accessToken);
       setSaved((ids) => new Set(ids).add(received.plan.id));
+      // Kept on the phone, but the free account is full (#308).
+      if (outcome === 'limit') setActionError({ id: received.id, message: SavedPlanLimitMessage });
     } catch (caught) {
       console.warn('Could not save the received plan', caught);
       setActionError({ id: received.id, message: "Couldn't save this plan. Try again." });

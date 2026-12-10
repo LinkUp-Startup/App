@@ -27,8 +27,9 @@ public sealed class SavedPlansController(ISavedPlanService savedPlans) : Control
     [EndpointDescription(
         "Idempotent: saving the same plan id again replaces it. Plan ids are per account, so another account " +
         "saving the same id gets its own copy. The venues are looked up in the database (400 for an unknown " +
-        "venue); the body's plan id must match the URL. 401 when the account no longer exists, 409 when it is at " +
-        "its limit of saved plans.")]
+        "venue); the body's plan id must match the URL. 401 when the account no longer exists. A free account " +
+        "keeps up to 20 saved plans, premium has no limit (#308): saving a new plan beyond that is 409 with " +
+        "code \"saved_plan_limit\" and the limit. Replacing a plan the account already has always works.")]
     [ProducesResponseType<SavedPlanDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -42,10 +43,22 @@ public sealed class SavedPlansController(ISavedPlanService savedPlans) : Control
             SavePlanResult.Saved saved => Ok(saved.Plan),
             SavePlanResult.Invalid invalid => ValidationProblem(new ValidationProblemDetails(
                 invalid.Errors.ToDictionary(e => e.Key, e => e.Value))),
-            SavePlanResult.LimitReached limit => Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: $"You can save up to {limit.Limit} plans. Delete one to save another."),
+            SavePlanResult.LimitReached limit => LimitReached(limit.Limit),
             _ => Unauthorized(), // the account behind the token has been deleted
+        };
+    }
+
+    /// <summary>A free account's saved plans are full (#308); <c>code</c> and <c>limit</c> let the app offer premium.</summary>
+    private ObjectResult LimitReached(int limit)
+    {
+        var problem = ProblemDetailsFactory.CreateProblemDetails(HttpContext, StatusCodes.Status409Conflict,
+            $"Free accounts can keep up to {limit} saved plans.",
+            detail: "Delete a saved plan to save this one, or go premium to keep every plan.");
+        problem.Extensions["code"] = "saved_plan_limit";
+        problem.Extensions["limit"] = limit;
+        return new ObjectResult(problem)
+        {
+            StatusCode = StatusCodes.Status409Conflict, ContentTypes = { "application/problem+json" },
         };
     }
 

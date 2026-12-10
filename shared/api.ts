@@ -1832,7 +1832,7 @@ export interface paths {
         get?: never;
         /**
          * Save a plan to the account
-         * @description Idempotent: saving the same plan id again replaces it. Plan ids are per account, so another account saving the same id gets its own copy. The venues are looked up in the database (400 for an unknown venue); the body's plan id must match the URL. 401 when the account no longer exists, 409 when it is at its limit of saved plans.
+         * @description Idempotent: saving the same plan id again replaces it. Plan ids are per account, so another account saving the same id gets its own copy. The venues are looked up in the database (400 for an unknown venue); the body's plan id must match the URL. 401 when the account no longer exists. A free account keeps up to 20 saved plans, premium has no limit (#308): saving a new plan beyond that is 409 with code "saved_plan_limit" and the limit. Replacing a plan the account already has always works.
          */
         put: {
             parameters: {

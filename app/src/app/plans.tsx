@@ -10,6 +10,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { AdBox } from '@/features/ads/ad-box';
 import { useAuth } from '@/features/auth/auth-context';
 import { PlanCard } from '@/features/plans/plan-card';
+import { SavedPlanLimitNote } from '@/features/plans/saved-plan-limit-note';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
 import { SwapStopSheet, type SwapContext } from '@/features/plans/swap-stop';
 import { useGeneratePlans } from '@/features/plans/use-generate-plans';
@@ -120,6 +121,8 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   // Saved while signed in, but the account couldn't be reached: only on this device until the next sync.
   const [deviceOnly, setDeviceOnly] = useState<ReadonlySet<string>>(new Set());
+  // Saved while signed in, but the free account already keeps its limit of plans (#308).
+  const [accountFull, setAccountFull] = useState<ReadonlySet<string>>(new Set());
   const [failed, setFailed] = useState<string>();
 
   useEffect(() => {
@@ -133,6 +136,7 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
       const outcome = await savePlanFor(plan, accessToken);
       setSaved((ids) => new Set(ids).add(plan.id));
       if (accessToken && outcome === 'device') setDeviceOnly((ids) => new Set(ids).add(plan.id));
+      if (outcome === 'limit') setAccountFull((ids) => new Set(ids).add(plan.id));
       setFailed(undefined);
     } catch (error) {
       console.warn('Could not save plan', error);
@@ -169,6 +173,7 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
                   Saved on this device. It will be added to your account when we can reach it.
                 </ThemedText>
               )}
+              {accountFull.has(plan.id) && <SavedPlanLimitNote />}
               {failed === plan.id && (
                 <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
                   Couldn&apos;t save this plan. Try again.

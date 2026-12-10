@@ -314,36 +314,107 @@ public sealed class SavedPlansEndpointTests : IClassFixture<AuthApiFactory>
         }
     }
 
-    [Fact]
-    public async Task An_account_cannot_save_more_than_the_limit()
+    // Saved-plan limit by plan (#308): free accounts keep up to 20, premium has no limit.
+    private async Task<Guid> UserIdAsync(string email) =>
+        await _factory.WithDbAsync(db => db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync());
+
+    private Task SetPremiumUntilAsync(Guid userId, DateTimeOffset? until) => _factory.WithDbAsync(async db =>
     {
+        (await db.Users.SingleAsync(u => u.Id == userId)).PremiumUntil = until;
+        return await db.SaveChangesAsync();
+    });
+
+    // Stored straight in the database: saving them one by one through the API is slow and tested elsewhere.
+    private Task FillAsync(Guid userId, int venueId, int count) => _factory.WithDbAsync(async db =>
+    {
+        db.Plans.AddRange(Enumerable.Range(0, count).Select(i => new Data.Entities.Plan
+        {
+            UserId = userId,
+            SourcePlanId = Guid.NewGuid(),
+            Title = $"Plan {i}",
+            Summary = "",
+            TotalDistanceKm = 0,
+            Items = [new PlanItem { Position = 0, VenueId = venueId, StartTime = Evening, EndTime = Evening.AddHours(1) }],
+        }));
+        return await db.SaveChangesAsync();
+    });
+
+    private Task<int> CountAsync(Guid userId) => _factory.WithDbAsync(db => db.Plans.CountAsync(p => p.UserId == userId));
+
+    [Fact]
+    public async Task A_free_account_keeps_up_to_20_plans()
+    {
+        Assert.Equal(20, SavedPlanService.FreePlanLimit);
         var venue = (await VenuesAsync(1))[0];
         var account = await NewAccountAsync();
-        var userId = await _factory.WithDbAsync(db => db.Users.Where(u => u.Email == account.Email).Select(u => u.Id).SingleAsync());
-        await _factory.WithDbAsync(async db =>
-        {
-            db.Plans.AddRange(Enumerable.Range(0, SavedPlanService.MaxPlansPerAccount).Select(i => new Data.Entities.Plan
-            {
-                UserId = userId,
-                SourcePlanId = Guid.NewGuid(),
-                Title = $"Plan {i}",
-                Summary = "",
-                TotalDistanceKm = 0,
-                Items = [new PlanItem { Position = 0, VenueId = venue.Id, StartTime = Evening, EndTime = Evening.AddHours(1) }],
-            }));
-            return await db.SaveChangesAsync();
-        });
+        var userId = await UserIdAsync(account.Email);
+        await FillAsync(userId, venue.Id, SavedPlanService.FreePlanLimit - 1);
+
+        // The 20th still fits.
+        var last = Guid.NewGuid();
+        using (var saved = await SaveAsync(account.Client, last, Plan(last, "Twentieth", Stop(venue.Id, 0))))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
 
         var extra = Guid.NewGuid();
         using var refused = await SaveAsync(account.Client, extra, Plan(extra, "One too many", Stop(venue.Id, 0)));
 
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        using var problem = JsonDocument.Parse(await refused.Content.ReadAsStringAsync());
+        Assert.Equal("saved_plan_limit", problem.RootElement.GetProperty("code").GetString());
+        Assert.Equal(20, problem.RootElement.GetProperty("limit").GetInt32());
+        Assert.Equal("Free accounts can keep up to 20 saved plans.", problem.RootElement.GetProperty("title").GetString());
+        Assert.Equal(20, await CountAsync(userId));
+    }
 
-        // Replacing a plan it already has is still fine at the limit.
+    [Fact]
+    public async Task At_the_limit_replacing_a_plan_works_and_deleting_one_makes_room()
+    {
+        var venue = (await VenuesAsync(1))[0];
+        var account = await NewAccountAsync();
+        var userId = await UserIdAsync(account.Email);
+        await FillAsync(userId, venue.Id, SavedPlanService.FreePlanLimit);
         var existing = await _factory.WithDbAsync(db =>
             db.Plans.Where(p => p.UserId == userId).Select(p => p.SourcePlanId!.Value).FirstAsync());
-        using var replaced = await SaveAsync(account.Client, existing, Plan(existing, "Updated", Stop(venue.Id, 0)));
-        Assert.Equal(HttpStatusCode.OK, replaced.StatusCode);
+
+        using (var replaced = await SaveAsync(account.Client, existing, Plan(existing, "Updated", Stop(venue.Id, 0))))
+            Assert.Equal(HttpStatusCode.OK, replaced.StatusCode);
+
+        (await account.Client.DeleteAsync($"/api/saved-plans/{existing}")).EnsureSuccessStatusCode();
+        var next = Guid.NewGuid();
+        using var saved = await SaveAsync(account.Client, next, Plan(next, "Room again", Stop(venue.Id, 0)));
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_premium_account_saves_more_than_20_plans()
+    {
+        var venue = (await VenuesAsync(1))[0];
+        var account = await NewAccountAsync();
+        var userId = await UserIdAsync(account.Email);
+        await SetPremiumUntilAsync(userId, DateTimeOffset.UtcNow.AddDays(30));
+        await FillAsync(userId, venue.Id, SavedPlanService.FreePlanLimit + 30);
+
+        var more = Guid.NewGuid();
+        using var saved = await SaveAsync(account.Client, more, Plan(more, "Fifty-first", Stop(venue.Id, 0)));
+
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.Equal(51, (await ListAsync(account.Client)).GetArrayLength());
+    }
+
+    [Fact]
+    public async Task When_premium_runs_out_every_plan_is_kept_but_no_new_one_fits()
+    {
+        var venue = (await VenuesAsync(1))[0];
+        var account = await NewAccountAsync();
+        var userId = await UserIdAsync(account.Email);
+        await FillAsync(userId, venue.Id, 25);
+        await SetPremiumUntilAsync(userId, DateTimeOffset.UtcNow.AddMinutes(-1));
+
+        var extra = Guid.NewGuid();
+        using var refused = await SaveAsync(account.Client, extra, Plan(extra, "After premium", Stop(venue.Id, 0)));
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal(25, (await ListAsync(account.Client)).GetArrayLength());
     }
 
     [Fact]

@@ -105,6 +105,24 @@ describe('SharedPlanScreen', () => {
     await waitFor(async () => expect((await getSavedPlans())[0].synced).toBe(true));
   });
 
+  it('says when a free account is full and keeps the copy on the phone', async () => {
+    mockAuth.accessToken = 'token-1';
+    jest.mocked(getSharedPlan).mockResolvedValue({ plan: tapasPlan });
+    jest
+      .mocked(putSavedPlan)
+      .mockRejectedValue(
+        new ApiError(409, JSON.stringify({ code: 'saved_plan_limit', limit: 20 })),
+      );
+    const user = await openLink();
+
+    await user.press(await screen.findByRole('button', { name: 'Save to my plans' }));
+
+    expect(
+      await screen.findByText(/Saved on this phone only: free accounts keep up to 20 plans/),
+    ).toBeOnTheScreen();
+    expect((await getSavedPlans())[0].synced).toBeUndefined();
+  });
+
   it('says when the plan is already saved', async () => {
     await savePlan(tapasPlan);
     jest.mocked(getSharedPlan).mockResolvedValue({ plan: tapasPlan });
