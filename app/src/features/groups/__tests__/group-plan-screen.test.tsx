@@ -15,7 +15,10 @@ jest.mock('expo-router', () => ({
     jest.requireActual<typeof import('react')>('react').useEffect(effect, [effect]),
 }));
 jest.mock('@/api/groups');
-const mockAuth = { accessToken: 'token-1' as string | null, user: { id: 'u1' } };
+const mockAuth = {
+  accessToken: 'token-1' as string | null,
+  user: { id: 'u1', isPremium: false },
+};
 jest.mock('@/features/auth/auth-context', () => ({ useAuth: () => mockAuth }));
 // Loading the saved defaults is covered by the prefill tests; here it never answers.
 jest.mock('@/api/user-preferences', () => ({
@@ -28,6 +31,7 @@ afterEach(() => {
   mockParams.groupId = 'g1';
   mockParams.groupSize = '3';
   mockAuth.accessToken = 'token-1';
+  mockAuth.user = { id: 'u1', isPremium: false };
 });
 
 async function fillAndSubmit() {
@@ -167,5 +171,68 @@ describe('GroupPlanScreen', () => {
     await render(<GroupPlanScreen />);
 
     expect(screen.getByText('Open a group to plan a night for it.')).toBeOnTheScreen();
+  });
+
+  describe('advanced filters (#306)', () => {
+    it('are marked premium for a free member', async () => {
+      await render(<GroupPlanScreen />);
+
+      expect(screen.getByText('Advanced filters')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Go premium' })).toBeOnTheScreen();
+      expect(screen.queryByRole('checkbox', { name: 'Vegetarian' })).not.toBeOnTheScreen();
+    });
+
+    it("are sent with the group's size for a premium member", async () => {
+      mockAuth.user = { id: 'u1', isPremium: true };
+      jest.mocked(generateGroupPlans).mockResolvedValue(roundByBob);
+      const user = userEvent.setup();
+      await render(<GroupPlanScreen />);
+
+      await user.press(screen.getByRole('button', { name: 'Advanced filters' }));
+      await user.press(screen.getByRole('checkbox', { name: 'Vegetarian' }));
+      await user.press(screen.getByRole('checkbox', { name: 'Wheelchair accessible' }));
+      await fillAndSubmit();
+
+      expect(generateGroupPlans).toHaveBeenCalledWith(
+        'token-1',
+        'g1',
+        expect.objectContaining({
+          groupSize: 3,
+          filters: {
+            vegetarian: true,
+            vegan: false,
+            glutenFree: false,
+            wheelchairAccessible: true,
+          },
+        }),
+        expect.any(AbortSignal),
+      );
+    });
+
+    it('explain premium when the server refuses the filters', async () => {
+      mockAuth.user = { id: 'u1', isPremium: true };
+      jest.mocked(generateGroupPlans).mockRejectedValue(
+        new ApiError(
+          403,
+          JSON.stringify({
+            status: 403,
+            title: 'Advanced filters are a premium feature.',
+            code: 'premium_required',
+          }),
+        ),
+      );
+      const user = userEvent.setup();
+      await render(<GroupPlanScreen />);
+
+      await user.press(screen.getByRole('button', { name: 'Advanced filters' }));
+      await user.press(screen.getByRole('checkbox', { name: 'Vegan' }));
+      await fillAndSubmit();
+
+      expect(
+        await screen.findByText(
+          /Advanced filters are part of premium\. Go premium on the Account tab/,
+        ),
+      ).toBeOnTheScreen();
+    });
   });
 });

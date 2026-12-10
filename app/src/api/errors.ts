@@ -38,7 +38,7 @@ export function describeApiError(error: unknown): string {
 }
 
 /** The API's answer to advanced filters from an account that isn't premium (#304). */
-function isPremiumRequired(body: string): boolean {
+export function isPremiumRequired(body: string): boolean {
   try {
     return (JSON.parse(body) as { code?: unknown } | null)?.code === 'premium_required';
   } catch {
