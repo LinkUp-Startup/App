@@ -10,7 +10,13 @@ jest.mock('expo-router', () => ({
 }));
 
 /** Signs Ann in as soon as it mounts, standing in for a completed login. */
-function SignedInAsAnn() {
+function SignedInAsAnn({
+  isPremium = false,
+  currency = 'EUR',
+}: {
+  isPremium?: boolean;
+  currency?: string;
+}) {
   const { signIn } = useAuth();
   useEffect(() => {
     signIn({
@@ -20,12 +26,12 @@ function SignedInAsAnn() {
         id: 'u1',
         email: 'ann@example.com',
         displayName: 'Ann',
-        isPremium: false,
-        premiumUntil: null,
-        currency: 'EUR',
+        isPremium,
+        premiumUntil: isPremium ? new Date(Date.now() + 30 * 86_400_000).toISOString() : null,
+        currency,
       },
     });
-  }, [signIn]);
+  }, [signIn, isPremium, currency]);
   return null;
 }
 
@@ -111,5 +117,42 @@ describe('AccountScreen', () => {
     await user.press(await screen.findByRole('button', { name: 'Friends' }));
 
     expect(router.push).toHaveBeenCalledWith('/my-friends');
+  });
+
+  describe('currency (#318)', () => {
+    it('shows a premium account the currency its prices are in, and opens the choice', async () => {
+      await render(
+        <AuthProvider>
+          <SignedInAsAnn isPremium currency="USD" />
+          <AccountScreen />
+        </AuthProvider>,
+      );
+
+      expect(await screen.findByText('Prices in US dollar (USD)')).toBeOnTheScreen();
+      await userEvent.setup().press(screen.getByRole('button', { name: 'Currency' }));
+      expect(router.push).toHaveBeenCalledWith('/currency');
+    });
+
+    it('marks it premium for a free account, whatever currency is stored', async () => {
+      await render(
+        <AuthProvider>
+          <SignedInAsAnn currency="USD" />
+          <AccountScreen />
+        </AuthProvider>,
+      );
+
+      expect(await screen.findByText('Prices in your own currency · Premium')).toBeOnTheScreen();
+      expect(screen.queryByText(/US dollar/)).not.toBeOnTheScreen();
+    });
+
+    it('is not shown to a guest', async () => {
+      await render(
+        <AuthProvider>
+          <AccountScreen />
+        </AuthProvider>,
+      );
+
+      expect(screen.queryByRole('button', { name: 'Currency' })).not.toBeOnTheScreen();
+    });
   });
 });
