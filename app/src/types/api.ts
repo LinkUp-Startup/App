@@ -57,3 +57,6 @@ export type PlanVotes = Schemas['PlanVotesDto'];
 export type GroupVoteResults = Schemas['GroupVoteResultsDto'];
 export type ReceivedPlan = Schemas['ReceivedPlanDto'];
 export type ReceivedPlansResponse = Schemas['ReceivedPlansResponse'];
+export type WalkingRouteRequest = Schemas['WalkingRouteRequest'];
+export type RouteLeg = Schemas['RouteLegDto'];
+export type WalkingRouteResponse = Schemas['WalkingRouteResponse'];

@@ -7,6 +7,10 @@ import { tapasPlan } from '@/features/plans/__tests__/fixtures/plans';
 import * as storage from '@/storage/saved-plans';
 import type { Plan } from '@/types/api';
 
+// The map asks the server for walking paths; these tests are about the countdown, so it has none to give.
+jest.mock('@/api/routes', () => ({ getWalkingRoute: jest.fn().mockRejectedValue(new Error('none')) }));
+jest.mock('@/features/auth/auth-context', () => ({ useAuth: () => ({ accessToken: null }) }));
+
 jest.mock('expo-router', () => ({
   router: { back: jest.fn() },
   useLocalSearchParams: jest.fn(),
