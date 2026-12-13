@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { formatTime } from '@/components/form/format-time';
 import { Spacing } from '@/constants/theme';
-import { activityName, directionsUrl, formatDistance } from '@/features/plans/format';
+import { activityName, formatDistance, walkingDirectionsUrl } from '@/features/plans/format';
 import {
   formatCountdown,
   nightMoment,
@@ -136,8 +136,12 @@ function Directions({ stop }: { stop: Stop }) {
   const { venue } = stop.item;
   return (
     <Button
-      title={`Directions to ${venue.name}`}
-      onPress={() => void Linking.openURL(directionsUrl(venue.latitude, venue.longitude))}
+      title="Walk there"
+      icon="walk"
+      accessibilityLabel={`Walk there to ${venue.name}`}
+      onPress={() =>
+        void Linking.openURL(walkingDirectionsUrl(venue.latitude, venue.longitude, Platform.OS))
+      }
     />
   );
 }
