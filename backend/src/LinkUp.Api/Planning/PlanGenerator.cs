@@ -15,8 +15,16 @@ public sealed class PlanGenerator(
     IPlanService planService, IVenueFilteringService venueFilteringService, IPlanCostService costs,
     IOptions<PlanGenerationOptions> options)
 {
+    public Task<PlanGenerationResult> GenerateAsync(
+        NightPreferencesDto preferences, CancellationToken cancellationToken) =>
+        GenerateAsync(preferences, null, cancellationToken);
+
+    /// <param name="taste">
+    /// What the person's ratings say (#340), or null for a guest and for group plans. Venues they disliked are left
+    /// out of what the plan service gets, but never so many that fewer than the minimum remain.
+    /// </param>
     public async Task<PlanGenerationResult> GenerateAsync(
-        NightPreferencesDto preferences, CancellationToken cancellationToken)
+        NightPreferencesDto preferences, TasteProfile? taste, CancellationToken cancellationToken)
     {
         var filtered = preferences.StartLocation is { } start
             ? await venueFilteringService.FilterAsync(preferences, start.Latitude, start.Longitude, cancellationToken)
@@ -29,10 +37,13 @@ public sealed class PlanGenerator(
         if (candidates.Count < minimum)
             return new PlanGenerationResult.TooFewCandidates(CandidateProblem(preferences, candidates.Count, minimum));
 
+        // After the check above, so a dislike never turns a request that has enough venues into a 422.
+        if (taste is not null) candidates = taste.WithoutDisliked(candidates, minimum).ToList();
+
         try
         {
             return new PlanGenerationResult.Generated(
-                await planService.GeneratePlansAsync(preferences, candidates, cancellationToken));
+                await planService.GeneratePlansAsync(preferences, candidates, taste, cancellationToken));
         }
         catch (PlanBudgetException ex)
         {
