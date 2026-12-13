@@ -4,7 +4,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ApiError, NetworkError } from '@/api/client';
 import { generatePlans, swapOptions } from '@/api/plans';
 import { putSavedPlan } from '@/api/saved-plans';
+import { getExchangeRates } from '@/api/currency';
 import PlanResultsScreen from '@/app/plans';
+import { MoneyProvider } from '@/features/currency/money-context';
 import { getSavedPlans, savePlan } from '@/storage/saved-plans';
 import type { NightPreferences, Plan } from '@/types/api';
 
@@ -16,12 +18,13 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/api/plans', () => ({ generatePlans: jest.fn(), swapOptions: jest.fn() }));
 jest.mock('@/api/saved-plans');
+jest.mock('@/api/currency');
 // Guest by default; the signed-in tests set a token.
-const mockAuth = { accessToken: null as string | null, isPremium: false };
+const mockAuth = { accessToken: null as string | null, isPremium: false, currency: 'EUR' };
 jest.mock('@/features/auth/auth-context', () => ({
   useAuth: () => ({
     accessToken: mockAuth.accessToken,
-    user: mockAuth.isPremium ? { isPremium: true } : null,
+    user: mockAuth.isPremium ? { isPremium: true, currency: mockAuth.currency } : null,
   }),
 }));
 
@@ -57,6 +60,7 @@ afterEach(() => {
   jest.clearAllMocks();
   mockAuth.accessToken = null;
   mockAuth.isPremium = false;
+  mockAuth.currency = 'EUR';
 });
 
 const ads = () => screen.queryAllByLabelText('Advertisement placeholder: ads go here');
@@ -130,6 +134,42 @@ describe('PlanResultsScreen', () => {
     expect(screen.getByText("Tonight's Curated Routes")).toBeOnTheScreen();
     expect(screen.getByText('Budget / person: €30')).toBeOnTheScreen();
     expect(screen.getByText(/^2 plans found for a group of /)).toBeOnTheScreen();
+  });
+
+  it('shows a premium user every price, and the budget, in the chosen currency (#318)', async () => {
+    mockAuth.isPremium = true;
+    mockAuth.currency = 'USD';
+    jest.mocked(getExchangeRates).mockResolvedValue({
+      base: 'EUR',
+      date: '2026-12-11',
+      rates: { EUR: 1, USD: 1.0801 },
+    });
+    withParams({ preferences: JSON.stringify(preferences) });
+    generatePlansMock.mockResolvedValue({ plans: [plan] });
+    await render(
+      <MoneyProvider>
+        <PlanResultsScreen />
+      </MoneyProvider>,
+    );
+
+    // €27.40 per person and €109.60 for the group; €30 budget.
+    expect(await screen.findByText('Estimated per person: US$29.59')).toBeOnTheScreen();
+    expect(screen.getByText('Estimated total for the group: US$118.38')).toBeOnTheScreen();
+    expect(screen.getByText('Budget / person: US$32.40')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Prices in US dollar, converted from euros at the European Central Bank's rate of 11 Dec. Venues charge in euros.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('says nothing about conversion while prices are in euros', async () => {
+    withParams({ preferences: JSON.stringify(preferences) });
+    generatePlansMock.mockResolvedValue({ plans: [plan] });
+    await render(<PlanResultsScreen />);
+
+    expect(await screen.findByText('Budget / person: €30')).toBeOnTheScreen();
+    expect(screen.queryByText(/converted from euros/)).not.toBeOnTheScreen();
   });
 
   it('shows each generated plan with its own venue prices and backend total', async () => {

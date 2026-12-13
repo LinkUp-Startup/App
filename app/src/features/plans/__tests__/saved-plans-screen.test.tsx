@@ -3,7 +3,9 @@ import { router } from 'expo-router';
 
 import { listReceivedPlans } from '@/api/received-plans';
 import { listSavedPlans } from '@/api/saved-plans';
+import { getExchangeRates } from '@/api/currency';
 import SavedPlansScreen from '@/app/(tabs)/saved';
+import { MoneyProvider } from '@/features/currency/money-context';
 import { getSavedPlans, removePlan, savePlan } from '@/storage/saved-plans';
 
 import { tapasPlan } from './fixtures/plans';
@@ -31,13 +33,17 @@ const refocus = () => jest.requireMock<{ __refocus: () => void }>('expo-router')
 
 jest.mock('@/api/saved-plans');
 jest.mock('@/api/received-plans');
+jest.mock('@/api/currency');
 // Guest by default; the signed-in tests set a token.
-const mockAuth = { accessToken: null as string | null, isPremium: false };
+const mockAuth = { accessToken: null as string | null, isPremium: false, currency: 'EUR' };
 jest.mock('@/features/auth/auth-context', () => ({
   useAuth: () => ({
     accessToken: mockAuth.accessToken,
     // Signed in means a user: free unless the test makes it premium.
-    user: mockAuth.accessToken || mockAuth.isPremium ? { isPremium: mockAuth.isPremium } : null,
+    user:
+      mockAuth.accessToken || mockAuth.isPremium
+        ? { isPremium: mockAuth.isPremium, currency: mockAuth.currency }
+        : null,
   }),
 }));
 
@@ -45,6 +51,7 @@ afterEach(() => {
   jest.clearAllMocks();
   mockAuth.accessToken = null;
   mockAuth.isPremium = false;
+  mockAuth.currency = 'EUR';
 });
 
 describe('SavedPlansScreen', () => {
@@ -259,6 +266,27 @@ describe('SavedPlansScreen', () => {
       ).toBeOnTheScreen();
       expect(warn).toHaveBeenCalledWith('Could not load the plans friends sent', expect.any(Error));
       expect(screen.queryByRole('button', { name: /^Sent to you/ })).not.toBeOnTheScreen();
+    });
+
+    it('shows a premium user each saved plan in the chosen currency (#318)', async () => {
+      mockAuth.isPremium = true;
+      mockAuth.currency = 'GBP';
+      jest.mocked(getExchangeRates).mockResolvedValue({
+        base: 'EUR',
+        date: '2026-12-11',
+        rates: { EUR: 1, GBP: 0.83413 },
+      });
+      jest.mocked(listSavedPlans).mockResolvedValue({
+        plans: [{ plan: tapasPlan, savedAt: '2026-10-30T12:00:00.000Z', shareUrl: null }],
+      });
+      await render(
+        <MoneyProvider>
+          <SavedPlansScreen />
+        </MoneyProvider>,
+      );
+
+      // €25.50 × 0.83413 = £21.27
+      expect(await screen.findByText('Estimated £21.27 per person')).toBeOnTheScreen();
     });
 
     describe('longer history (#310)', () => {
