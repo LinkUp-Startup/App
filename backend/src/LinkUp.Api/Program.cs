@@ -90,6 +90,7 @@ builder.Services.AddScoped<IGroupService, GroupService>();
 builder.Services.AddScoped<IGroupVoteService, GroupVoteService>();
 builder.Services.AddScoped<IReceivedPlanService, ReceivedPlanService>();
 builder.Services.AddScoped<IStopRatingService, StopRatingService>();
+builder.Services.AddScoped<ITasteService, TasteService>();
 builder.Services.AddScoped<IUserPreferencesService, UserPreferencesService>();
 builder.Services.AddScoped<IVenueService, VenueService>();
 builder.Services.AddScoped<IVenueFilteringService, VenueFilteringService>();

@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using LinkUp.Api.Billing;
 using LinkUp.Api.Dtos;
 using LinkUp.Api.Services;
@@ -28,13 +29,18 @@ public sealed class PlansController(PlanGenerator generator) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
     public async Task<ActionResult<GeneratePlansResponse>> Generate(
-        GeneratePlansRequest request, [FromServices] IPremiumService premium, CancellationToken cancellationToken)
+        GeneratePlansRequest request, [FromServices] IPremiumService premium, [FromServices] ITasteService tastes,
+        CancellationToken cancellationToken)
     {
         if (await AdvancedFilterAccess.DenyUnlessPremiumAsync(this, request.Preferences, premium, cancellationToken)
             is { } denied)
             return denied;
 
-        var result = await generator.GenerateAsync(request.Preferences, cancellationToken);
+        // A logged-in person gets plans that fit what they rated (#340); a guest has no ratings to go on.
+        var taste = Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var userId)
+            ? await tastes.GetAsync(userId, cancellationToken)
+            : null;
+        var result = await generator.GenerateAsync(request.Preferences, taste, cancellationToken);
         return result is PlanGenerationResult.Generated generated
             ? Ok(new GeneratePlansResponse(generated.Plans))
             : PlanGenerationResponses.Failure(this, result);
