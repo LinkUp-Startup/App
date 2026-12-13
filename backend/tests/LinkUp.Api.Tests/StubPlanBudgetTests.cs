@@ -28,6 +28,41 @@ public sealed class StubPlanBudgetTests
         Assert.All(plans, p => Assert.True(p.EstimatedCostPerPerson * 4 <= 30m * 4));
     }
 
+    [Fact]
+    public async Task Stub_returns_a_one_stop_plan_and_a_two_stop_plan_that_shares_the_night()
+    {
+        var preferences = Preferences();
+        var service = new StubPlanService(new PlanCostService());
+
+        var plans = await service.GeneratePlansAsync(preferences, [Venue(1), Venue(2), Venue(3)], CancellationToken.None);
+
+        Assert.Equal([1, 2], plans.Select(p => p.Items.Count));
+        var single = plans[0].Items[0];
+        Assert.Equal(preferences.StartTime, single.StartTime);
+        Assert.Equal(preferences.EndTime, single.EndTime);
+        var (first, second) = (plans[1].Items[0], plans[1].Items[1]);
+        Assert.Equal(["2", "3"], plans[1].Items.Select(i => i.Venue.Id));
+        Assert.Equal(preferences.StartTime, first.StartTime);
+        Assert.Equal(first.EndTime, second.StartTime);
+        Assert.Equal(preferences.EndTime, second.EndTime);
+        Assert.Equal(plans[1].Items.Sum(i => i.EstimatedCostPerPerson), plans[1].EstimatedCostPerPerson);
+        Assert.Equal("Sample plan: no AI key is configured on the API.", plans[1].Summary);
+    }
+
+    [Fact]
+    public async Task Stub_second_plan_is_a_single_stop_when_no_other_venue_fits_the_budget_with_it()
+    {
+        var lead = Venue(1);
+        lead.MinSpend = lead.MaxSpend = 30m;
+        var second = Venue(2);
+        second.MinSpend = second.MaxSpend = 20m;
+        var service = new StubPlanService(new PlanCostService());
+
+        var plans = await service.GeneratePlansAsync(Preferences(), [lead, second], CancellationToken.None);
+
+        Assert.Equal([1, 1], plans.Select(p => p.Items.Count));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
