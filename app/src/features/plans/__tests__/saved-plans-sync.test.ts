@@ -297,3 +297,47 @@ describe('saved-plan limit (#308)', () => {
     expect(second.find((p) => p.id === 'extra')?.synced).toBe(true);
   });
 });
+
+describe('longer history (#310)', () => {
+  const full = () => new ApiError(409, JSON.stringify({ code: 'saved_plan_limit', limit: 20 }));
+
+  it("a guest's plans fill a nearly full account on login; the rest wait on the phone", async () => {
+    // The account already has 19; the guest saved 3 on this phone.
+    listMock.mockResolvedValue({
+      plans: Array.from({ length: 19 }, (_, i) =>
+        remote(`account-${i}`, '2026-11-01T10:00:00.000Z'),
+      ),
+    });
+    for (const id of ['guest-1', 'guest-2', 'guest-3']) await savePlan(plan(id));
+    // The server takes the first upload, then the account is full.
+    putMock
+      .mockImplementationOnce(async (_token, saved) => ({
+        plan: saved,
+        savedAt: '2026-12-13T10:00:00.000Z',
+        shareUrl: null,
+      }))
+      .mockRejectedValue(full());
+
+    const merged = await syncSavedPlans(token);
+
+    expect(merged).toHaveLength(22);
+    expect(merged.filter((p) => p.synced)).toHaveLength(20);
+    expect(merged.filter((p) => !p.synced).map((p) => p.id)).toHaveLength(2);
+    // Nothing is lost on the phone either.
+    expect(await ids()).toHaveLength(22);
+  });
+
+  it('a premium account takes every plan from the phone, past the free limit', async () => {
+    listMock.mockResolvedValue({
+      plans: Array.from({ length: 20 }, (_, i) =>
+        remote(`account-${i}`, '2026-11-01T10:00:00.000Z'),
+      ),
+    });
+    for (const id of ['guest-1', 'guest-2', 'guest-3']) await savePlan(plan(id));
+
+    const merged = await syncSavedPlans(token);
+
+    expect(merged).toHaveLength(23);
+    expect(merged.every((p) => p.synced)).toBe(true);
+  });
+});

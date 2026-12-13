@@ -261,6 +261,72 @@ describe('SavedPlansScreen', () => {
       expect(screen.queryByRole('button', { name: /^Sent to you/ })).not.toBeOnTheScreen();
     });
 
+    describe('longer history (#310)', () => {
+      afterEach(() => jest.useRealTimers());
+
+      // The tapas night moved to another day: 19:30–22:45 UTC on `day`.
+      const nightOn = (id: string, day: string) => ({
+        plan: {
+          ...tapasPlan,
+          id,
+          title: `Night ${id}`,
+          items: tapasPlan.items.map((item) => ({
+            ...item,
+            startTime: item.startTime.replace('2026-10-30', day),
+            endTime: item.endTime.replace('2026-10-30', day),
+          })),
+        },
+        savedAt: '2026-12-01T12:00:00.000Z',
+        shareUrl: null,
+      });
+      const pastDays = Array.from(
+        { length: 18 },
+        (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`,
+      );
+      const comingDays = Array.from(
+        { length: 7 },
+        (_, i) => `2026-12-${String(i + 20).padStart(2, '0')}`,
+      );
+
+      it('a premium account with more than 20 plans sees every past night', async () => {
+        jest.useFakeTimers({
+          now: new Date('2026-12-13T12:00:00Z'),
+          doNotFake: ['nextTick', 'setImmediate'],
+        });
+        mockAuth.isPremium = true;
+        jest.mocked(listSavedPlans).mockResolvedValue({
+          plans: [
+            ...pastDays.map((day, i) => nightOn(`past-${i}`, day)),
+            ...comingDays.map((day, i) => nightOn(`coming-${i}`, day)),
+          ],
+        });
+        await render(<SavedPlansScreen />);
+
+        expect(await screen.findByRole('header', { name: 'Past nights' })).toBeOnTheScreen();
+        expect(screen.getByRole('header', { name: 'Coming up' })).toBeOnTheScreen();
+        expect(screen.getAllByRole('button', { name: /^Open Night past-/ })).toHaveLength(18);
+        expect(screen.getAllByRole('button', { name: /^Open Night coming-/ })).toHaveLength(7);
+        // 25 in all, with no free-plan counter.
+        expect(screen.getByText('25')).toBeOnTheScreen();
+        expect(screen.queryByText(/of 20 saved plans/)).not.toBeOnTheScreen();
+      });
+
+      it('a free account still sees its past nights', async () => {
+        jest.useFakeTimers({
+          now: new Date('2026-12-13T12:00:00Z'),
+          doNotFake: ['nextTick', 'setImmediate'],
+        });
+        jest.mocked(listSavedPlans).mockResolvedValue({
+          plans: pastDays.slice(0, 3).map((day, i) => nightOn(`past-${i}`, day)),
+        });
+        await render(<SavedPlansScreen />);
+
+        expect(await screen.findByRole('header', { name: 'Past nights' })).toBeOnTheScreen();
+        expect(screen.getAllByRole('button', { name: /^Open Night past-/ })).toHaveLength(3);
+        expect(screen.getByText('3 of 20 saved plans in your free account.')).toBeOnTheScreen();
+      });
+    });
+
     describe('saved-plan limit (#308)', () => {
       const saved = (count: number) => ({
         plans: Array.from({ length: count }, (_, i) => ({
