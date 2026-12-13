@@ -53,6 +53,8 @@ type PlanFormProps = {
   onSubmit: (preferences: NightPreferences) => void;
   /** A group's member count: shown instead of the group size stepper, and always sent as the group size. */
   groupSize?: number;
+  /** Shown above the form, e.g. a card asking about last night. */
+  banner?: ReactNode;
   /** Shown under the submit button. */
   children?: ReactNode;
 };
@@ -100,6 +102,7 @@ export function PlanForm({
   submitLabel,
   onSubmit,
   groupSize,
+  banner,
   children,
 }: PlanFormProps) {
   const { form, errors, setField, submit, applyDefaults, hasDraft } = usePreferencesForm();
@@ -126,6 +129,7 @@ export function PlanForm({
 
   return (
     <Screen gap={Spacing.four}>
+      {banner}
       <View style={styles.header}>
         <LocationPill />
         <ThemedText type="subtitle">{title}</ThemedText>
