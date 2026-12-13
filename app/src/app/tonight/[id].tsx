@@ -15,6 +15,7 @@ import {
   type NightMoment,
   type Stop,
 } from '@/features/tonight/night';
+import { NightMap } from '@/features/tonight/night-map';
 import { ReminderSwitch } from '@/features/tonight/reminder-switch';
 import { useNow } from '@/features/tonight/use-now';
 import { getSavedPlan, type SavedPlan } from '@/storage/saved-plans';
@@ -52,10 +53,17 @@ export default function TonightScreen() {
     <Screen edges={['bottom']}>
       <ThemedText type="subtitle">{plan.title}</ThemedText>
       <MomentCard moment={moment} />
+      {moment.phase !== 'over' && <NightMap stops={plan.items} activeIndex={activeStopIndex(moment)} />}
       <ReminderSwitch plan={plan} now={now} />
       {moment.phase !== 'over' && <StopList stops={plan.items} moment={moment} />}
     </Screen>
   );
+}
+
+/** The stop to point out on the map: the one the person is at, or the one they head to. */
+function activeStopIndex(moment: NightMoment) {
+  if (moment.phase === 'at') return moment.current.index;
+  return 'next' in moment ? moment.next.index : undefined;
 }
 
 function MomentCard({ moment }: { moment: NightMoment }) {

@@ -44,7 +44,7 @@ jest.mock('@expo/vector-icons/Ionicons', () => {
 });
 
 // The map is native code. Stand-ins render plain views with the props, so tests can press the map and read the
-// marker and circle; `animateToRegion` is a mock so tests can check the map follows the start point.
+// marker, circle and line; `animateToRegion` is a mock so tests can check the map follows the start point.
 jest.mock('react-native-maps', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -55,7 +55,15 @@ jest.mock('react-native-maps', () => {
   });
   const Marker = (props: object) => React.createElement(View, { testID: 'map-marker', ...props });
   const Circle = (props: object) => React.createElement(View, { testID: 'map-circle', ...props });
-  return { __esModule: true, default: MapView, Marker, Circle, __animateToRegion: animateToRegion };
+  const Polyline = (props: object) => React.createElement(View, { testID: 'map-line', ...props });
+  return {
+    __esModule: true,
+    default: MapView,
+    Marker,
+    Circle,
+    Polyline,
+    __animateToRegion: animateToRegion,
+  };
 });
 
 // Local notifications are native code. This stand-in keeps the schedule in memory so tests can read it back,
