@@ -9,6 +9,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { AdBox } from '@/features/ads/ad-box';
 import { useAuth } from '@/features/auth/auth-context';
+import { CurrencyNames, Euro, formatRateDay } from '@/features/currency/currencies';
+import { useMoney } from '@/features/currency/money-context';
 import { PlanCard } from '@/features/plans/plan-card';
 import { SavedPlanLimitNote } from '@/features/plans/saved-plan-limit-note';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
@@ -118,6 +120,7 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
     setSwapping(null);
   }
   const theme = useTheme();
+  const { format, currency, ratesDate } = useMoney();
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   // Saved while signed in, but the account couldn't be reached: only on this device until the next sync.
   const [deviceOnly, setDeviceOnly] = useState<ReadonlySet<string>>(new Set());
@@ -208,9 +211,14 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
             •
           </ThemedText>
           <ThemedText type="label" style={{ color: theme.highlight }}>
-            {`Budget / person: €${preferences.budgetPerPerson}`}
+            {`Budget / person: ${currency === Euro ? `€${preferences.budgetPerPerson}` : format(preferences.budgetPerPerson)}`}
           </ThemedText>
         </View>
+        {currency !== Euro && (
+          <ThemedText type="caption" themeColor="textSecondary">
+            {`Prices in ${CurrencyNames[currency] ?? currency}, converted from euros at the European Central Bank's rate${ratesDate ? ` of ${formatRateDay(ratesDate)}` : ''}. Venues charge in euros.`}
+          </ThemedText>
+        )}
       </View>
       {cards}
       {swapping && (

@@ -2448,6 +2448,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/me/currency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the currency prices are shown in
+         * @description Premium (#317): prices are always stored in euros; the app converts them for display with /api/exchange-rates. Any of the European Central Bank's currencies, or EUR, which anyone may choose so an account whose premium ran out can switch back. 400 for another code, 403 with code "premium_required" for a free account. Returns the account with its new currency.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetCurrencyRequest"];
+                    "text/json": components["schemas"]["SetCurrencyRequest"];
+                    "application/*+json": components["schemas"]["SetCurrencyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UserDto"];
+                        "application/json": components["schemas"]["UserDto"];
+                        "text/json": components["schemas"]["UserDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/search": {
         parameters: {
             query?: never;
@@ -2872,6 +2950,9 @@ export interface components {
         SavedPlansResponse: {
             plans: components["schemas"]["SavedPlanDto"][];
         };
+        SetCurrencyRequest: {
+            currency: string;
+        };
         /** @enum {unknown} */
         SettingFilter: "indoor" | "outdoor" | null;
         SharedPlanDto: {
@@ -2931,6 +3012,7 @@ export interface components {
             isPremium: boolean;
             /** Format: date-time */
             premiumUntil: null | string;
+            currency: string;
         };
         UserPreferencesDto: {
             /** Format: double */

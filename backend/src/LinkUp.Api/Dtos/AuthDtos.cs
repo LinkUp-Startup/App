@@ -23,13 +23,19 @@ public sealed record LoginRequest(
 
 /// <summary>
 /// What the API reveals about an account. Never includes the password hash. <see cref="IsPremium"/> is true while
-/// <see cref="PremiumUntil"/> is in the future.
+/// <see cref="PremiumUntil"/> is in the future. <see cref="Currency"/> is the one the account picked (#317), "EUR"
+/// when it never picked one; the app only converts prices while the account is premium.
 /// </summary>
-public sealed record UserDto(Guid Id, string Email, string DisplayName, bool IsPremium, DateTimeOffset? PremiumUntil)
+public sealed record UserDto(
+    Guid Id, string Email, string DisplayName, bool IsPremium, DateTimeOffset? PremiumUntil, string Currency)
 {
     public static UserDto From(Data.Entities.User user, DateTimeOffset now) =>
-        new(user.Id, user.Email, user.DisplayName, user.PremiumUntil > now, user.PremiumUntil);
+        new(user.Id, user.Email, user.DisplayName, user.PremiumUntil > now, user.PremiumUntil,
+            user.Currency ?? Services.Currencies.Euro);
 }
+
+/// <summary>The currency to show prices in (#317): "EUR", or another of the supported ISO 4217 codes.</summary>
+public sealed record SetCurrencyRequest([property: JsonRequired] [Required] string Currency);
 
 /// <summary>Returned by register and login. Send the token as "Authorization: Bearer &lt;accessToken&gt;".</summary>
 public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, UserDto User);

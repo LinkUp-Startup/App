@@ -59,7 +59,14 @@ async function loaded() {
 const refocus = () =>
   act(() => jest.requireMock<{ __refocus: () => void }>('expo-router').__refocus());
 function signIn(id = 'a') {
-  mockAuth.user = { id, email: `${id}@example.com`, displayName: id, isPremium: false, premiumUntil: null };
+  mockAuth.user = {
+    id,
+    email: `${id}@example.com`,
+    displayName: id,
+    isPremium: false,
+    premiumUntil: null,
+    currency: 'EUR',
+  };
   mockAuth.accessToken = `token-${id}`;
 }
 function submitted(): NightPreferences {
@@ -332,9 +339,7 @@ it('preserves edits made during loading and prefills only untouched fields', asy
   expect(screen.getByText(loading)).toBeOnTheScreen();
   await fireEvent.changeText(budget(), '77');
   // The optional notes start folded away; unfold them to type.
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Vibe and other wishes' }),
-  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Vibe and other wishes' }));
   await fireEvent.changeText(screen.getByLabelText('Additional preferences'), 'quiet places');
   await userEvent.setup().press(screen.getByRole('checkbox', { name: 'Cinema' }));
   await userEvent.setup().press(screen.getByRole('checkbox', { name: 'Walking' }));

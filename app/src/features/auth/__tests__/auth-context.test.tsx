@@ -24,7 +24,14 @@ function sessionFor(overrides: Partial<AuthResponse> = {}): AuthResponse {
   return {
     accessToken: 'token-1',
     expiresAt: inMs(60 * MINUTE),
-    user: { id: 'u1', email: 'ann@example.com', displayName: 'Ann', isPremium: false, premiumUntil: null },
+    user: {
+      id: 'u1',
+      email: 'ann@example.com',
+      displayName: 'Ann',
+      isPremium: false,
+      premiumUntil: null,
+      currency: 'EUR',
+    },
     ...overrides,
   };
 }
@@ -297,7 +304,14 @@ describe('signing in and out', () => {
     await act(async () => result.current.signIn(sessionFor()));
     const second = sessionFor({
       accessToken: 'token-2',
-      user: { id: 'u2', email: 'bea@example.com', displayName: 'Bea', isPremium: false, premiumUntil: null },
+      user: {
+        id: 'u2',
+        email: 'bea@example.com',
+        displayName: 'Bea',
+        isPremium: false,
+        premiumUntil: null,
+        currency: 'EUR',
+      },
     });
 
     await act(async () => result.current.signIn(second));

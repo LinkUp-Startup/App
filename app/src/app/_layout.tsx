@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { Colors, FontFamily } from '@/constants/theme';
 import { ColorSchemeProvider } from '@/features/appearance/color-scheme-context';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
+import { MoneyProvider } from '@/features/currency/money-context';
 import { useSyncSavedPlans } from '@/features/plans/use-sync-saved-plans';
 import { useOpenReminders } from '@/features/tonight/use-open-reminders';
 import { useTheme } from '@/hooks/use-theme';
@@ -49,7 +50,10 @@ function ThemedRoot() {
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <AuthProvider>
-        <RootNavigator />
+        {/* Prices in the account's currency (#317); needs the account, so inside AuthProvider. */}
+        <MoneyProvider>
+          <RootNavigator />
+        </MoneyProvider>
       </AuthProvider>
     </ThemeProvider>
   );
@@ -105,6 +109,7 @@ function RootNavigator() {
       <Stack.Screen name="add-group-members" options={{ title: 'Add friends' }} />
       <Stack.Screen name="received-plans" options={{ title: 'Sent to you' }} />
       <Stack.Screen name="default-preferences" options={{ title: 'Default preferences' }} />
+      <Stack.Screen name="currency" options={{ title: 'Currency' }} />
     </Stack>
   );
 }

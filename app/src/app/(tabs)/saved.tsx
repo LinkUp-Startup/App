@@ -11,7 +11,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { AdBox } from '@/features/ads/ad-box';
 import { useAuth } from '@/features/auth/auth-context';
-import { formatEuros, formatNightDate } from '@/features/plans/format';
+import { useMoney } from '@/features/currency/money-context';
+import { formatNightDate } from '@/features/plans/format';
 import { splitByNight } from '@/features/plans/nights';
 import { SummaryStrip } from '@/features/plans/plan-card';
 import { FreeSavedPlanLimit } from '@/features/plans/saved-plan-limit';
@@ -271,6 +272,7 @@ function Notice({
 /** `past` dims the card a little, so nights that are over sit back behind the coming ones. */
 function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean }) {
   const theme = useTheme();
+  const { format } = useMoney();
   const night = plan.items[0] ? formatNightDate(plan.items[0].startTime) : undefined;
   const route = plan.items.map((item) => item.venue.name).join('  →  ');
 
@@ -308,7 +310,7 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
           <ThemedText type="label" style={{ color: theme.accent }}>
             {plan.estimatedCostPerPerson == null
               ? 'Price unknown'
-              : `Estimated ${formatEuros(plan.estimatedCostPerPerson)} per person`}
+              : `Estimated ${format(plan.estimatedCostPerPerson)} per person`}
           </ThemedText>
         </View>
       </Card>
