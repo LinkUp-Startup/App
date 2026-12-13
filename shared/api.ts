@@ -2164,6 +2164,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/saved-plans/{id}/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ratings of a saved plan
+         * @description The like or dislike given to each stop of the plan, in stop order. Stops that weren't rated are not listed. 404 when the account has not saved the plan.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PlanRatingsResponse"];
+                        "application/json": components["schemas"]["PlanRatingsResponse"];
+                        "text/json": components["schemas"]["PlanRatingsResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        /**
+         * Rate the stops of a saved plan
+         * @description Likes or dislikes the listed stops (position is the stop's place in the plan, starting at 0). Rating a stop again changes its rating; stops that aren't listed keep theirs, so the app can rate a few at a time or skip some. The venue of each stop comes from the saved plan. Returns all the plan's ratings. 400 for a stop the plan doesn't have, a stop listed twice, or no or too many stops; 404 when the account has not saved the plan.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RateStopsRequest"];
+                    "text/json": components["schemas"]["RateStopsRequest"];
+                    "application/*+json": components["schemas"]["RateStopsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PlanRatingsResponse"];
+                        "application/json": components["schemas"]["PlanRatingsResponse"];
+                        "text/json": components["schemas"]["PlanRatingsResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/saved-plans/{id}/ratings/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove the rating of a stop
+         * @description 204 whether or not the stop was rated, so a retry is harmless.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    position: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me/preferences": {
         parameters: {
             query?: never;
@@ -2640,6 +2822,9 @@ export interface components {
             /** Format: double */
             distanceKm: number;
         };
+        PlanRatingsResponse: {
+            ratings: components["schemas"]["StopRatingDto"][];
+        };
         PlanSenderDto: {
             /** Format: uuid */
             userId: string;
@@ -2658,6 +2843,9 @@ export interface components {
             status?: null | number;
             detail?: null | string;
             instance?: null | string;
+        };
+        RateStopsRequest: {
+            ratings: components["schemas"]["StopRatingInput"][];
         };
         ReceivedPlanDto: {
             /** Format: uuid */
@@ -2691,6 +2879,20 @@ export interface components {
         };
         ShareLinkDto: {
             url: string;
+        };
+        StopRatingDto: {
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            venueId: number;
+            liked: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        StopRatingInput: {
+            /** Format: int32 */
+            position: number;
+            liked: boolean;
         };
         SwapGroupStopRequest: {
             /** Format: int32 */

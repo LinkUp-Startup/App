@@ -402,6 +402,47 @@ namespace LinkUp.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LinkUp.Api.Data.Entities.StopRating", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SourcePlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<bool>("Liked")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int>("VenueId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId", "SourcePlanId", "Position");
+
+                    b.HasIndex("VenueId");
+
+                    b.HasIndex("UserId", "VenueId");
+
+                    b.ToTable("StopRatings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StopRatings_Position", "\"Position\" >= 0");
+
+                            t.HasCheckConstraint("CK_StopRatings_UpdatedAt", "\"UpdatedAt\" >= \"CreatedAt\"");
+                        });
+                });
+
             modelBuilder.Entity("LinkUp.Api.Data.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -702,6 +743,21 @@ namespace LinkUp.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("SenderId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("LinkUp.Api.Data.Entities.StopRating", b =>
+                {
+                    b.HasOne("LinkUp.Api.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LinkUp.Api.Data.Entities.Venue", null)
+                        .WithMany()
+                        .HasForeignKey("VenueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LinkUp.Api.Data.Entities.VenueOpeningHours", b =>
