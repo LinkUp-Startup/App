@@ -1773,6 +1773,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/routes/walking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Walking routes between the stops of a plan
+         * @description Takes the venue ids of the stops in order (2 up to the configured maximum, default 8) and returns the walking leg from each to the next: distance in metres, time in seconds and the path as a Google encoded polyline. Routes already looked up are kept and cost nothing; new pairs are asked from Google, within a daily limit. 400 for fewer than 2 or too many stops, a stop that follows itself or a venue that doesn't exist. 503 when routes can't be looked up now (not set up, daily limit reached or Google unreachable): the app should draw a straight line instead. Rate limited per account.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WalkingRouteRequest"];
+                    "text/json": components["schemas"]["WalkingRouteRequest"];
+                    "application/*+json": components["schemas"]["WalkingRouteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["WalkingRouteResponse"];
+                        "application/json": components["schemas"]["WalkingRouteResponse"];
+                        "text/json": components["schemas"]["WalkingRouteResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saved-plans": {
         parameters: {
             query?: never;
@@ -2863,6 +2950,17 @@ export interface components {
             password: string;
             displayName: string;
         };
+        RouteLegDto: {
+            /** Format: int32 */
+            fromVenueId: number;
+            /** Format: int32 */
+            toVenueId: number;
+            /** Format: int32 */
+            distanceMeters: number;
+            /** Format: int32 */
+            durationSeconds: number;
+            encodedPolyline: string;
+        };
         SavedPlanDto: {
             plan: components["schemas"]["PlanDto"];
             /** Format: date-time */
@@ -3002,6 +3100,12 @@ export interface components {
             longitude: number;
             /** Format: int32 */
             priceLevel: null | number;
+        };
+        WalkingRouteRequest: {
+            venueIds: number[];
+        };
+        WalkingRouteResponse: {
+            legs: components["schemas"]["RouteLegDto"][];
         };
     };
     responses: never;

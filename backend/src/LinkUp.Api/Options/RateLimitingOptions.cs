@@ -34,6 +34,20 @@ public sealed class RateLimitingOptions
     public int GenerationsPerDay { get; init; } = 1000;
 
     /// <summary>
+    /// Walking route requests (#380), per account per minute and per hour, and for everyone together per day. A
+    /// request whose routes are already stored costs nothing; the Google lookups behind the others are also
+    /// capped separately (<c>Routes__MaxGoogleCallsPerDay</c>).
+    /// </summary>
+    [Range(1, 10_000)]
+    public int RoutesPerMinute { get; init; } = 10;
+
+    [Range(1, 10_000)]
+    public int RoutesPerHour { get; init; } = 60;
+
+    [Range(1, 1_000_000)]
+    public int RoutesPerDay { get; init; } = 5000;
+
+    /// <summary>
     /// Proxies whose X-Forwarded-For header is trusted, in CIDR notation. Defaults to the private ranges the
     /// Docker network of Dokploy's Traefik lives in. A client reaching the API directly has a public address,
     /// so its own X-Forwarded-For is ignored and can't be used to dodge the limits.

@@ -114,6 +114,20 @@ builder.Services.AddHttpClient<IExchangeRateSource, FrankfurterRateSource>((prov
 // Singleton: it holds the in-memory cache.
 builder.Services.AddSingleton<IExchangeRateService, ExchangeRateService>();
 
+// Walking routes between stops (#380) from the Google Routes API, kept in the database. The key (Routes__ApiKey) is
+// optional: without it only stored routes are served.
+builder.Services.AddOptions<RoutesOptions>()
+    .Bind(builder.Configuration.GetSection(RoutesOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHttpClient<IRouteSource, GoogleRouteSource>((provider, client) =>
+{
+    var settings = provider.GetRequiredService<IOptions<RoutesOptions>>().Value;
+    client.BaseAddress = settings.BaseUrl;
+    client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+});
+builder.Services.AddScoped<IRouteService, RouteService>();
+
 // JWT access tokens (#84). The signing key comes from configuration (Jwt__SigningKey on the server) and is
 // validated at startup, so a deploy without it fails loudly instead of running with no or a weak key.
 // Build-time OpenAPI generation runs without configuration, so it gets a throwaway key.

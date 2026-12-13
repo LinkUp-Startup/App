@@ -17,6 +17,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<PremiumPurchase> PremiumPurchases => Set<PremiumPurchase>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
     public DbSet<StopRating> StopRatings => Set<StopRating>();
+    public DbSet<WalkingLeg> WalkingLegs => Set<WalkingLeg>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

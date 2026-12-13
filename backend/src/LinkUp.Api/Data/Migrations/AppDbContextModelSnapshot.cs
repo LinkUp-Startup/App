@@ -622,6 +622,48 @@ namespace LinkUp.Api.Data.Migrations
                     b.ToTable("VenueOpeningHours", (string)null);
                 });
 
+            modelBuilder.Entity("LinkUp.Api.Data.Entities.WalkingLeg", b =>
+                {
+                    b.Property<int>("FromVenueId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ToVenueId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DistanceMeters")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DurationSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("EncodedPolyline")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("FetchedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Signature")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.HasKey("FromVenueId", "ToVenueId");
+
+                    b.HasIndex("FetchedAt");
+
+                    b.HasIndex("ToVenueId");
+
+                    b.ToTable("WalkingLegs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WalkingLegs_Distance", "\"DistanceMeters\" >= 0");
+
+                            t.HasCheckConstraint("CK_WalkingLegs_Duration", "\"DurationSeconds\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("LinkUp.Api.Data.Entities.Friendship", b =>
                 {
                     b.HasOne("LinkUp.Api.Data.Entities.User", null)
@@ -765,6 +807,21 @@ namespace LinkUp.Api.Data.Migrations
                     b.HasOne("LinkUp.Api.Data.Entities.Venue", null)
                         .WithMany("OpeningHours")
                         .HasForeignKey("VenueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LinkUp.Api.Data.Entities.WalkingLeg", b =>
+                {
+                    b.HasOne("LinkUp.Api.Data.Entities.Venue", null)
+                        .WithMany()
+                        .HasForeignKey("FromVenueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LinkUp.Api.Data.Entities.Venue", null)
+                        .WithMany()
+                        .HasForeignKey("ToVenueId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
