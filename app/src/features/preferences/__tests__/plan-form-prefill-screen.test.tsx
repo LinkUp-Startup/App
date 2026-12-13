@@ -272,7 +272,8 @@ it('keeps the plan usable when the authenticated API fails without falling back 
   await render(<PreferencesScreen />);
   await screen.findByText(/Could not load your account defaults/);
   expect(budget()).toHaveDisplayValue('30');
-  expect(read).not.toHaveBeenCalled();
+  // Other things on the screen read the phone too (the card about last night); the guest's defaults must stay unread.
+  expect(read).not.toHaveBeenCalledWith('linkup.guestPreferences.v1');
   await userEvent.setup().press(screen.getByRole('checkbox', { name: 'Drinks' }));
   await generate();
   expect(submitted()).toMatchObject({ budgetPerPerson: 30, groupSize: 2, activities: ['drinks'] });
