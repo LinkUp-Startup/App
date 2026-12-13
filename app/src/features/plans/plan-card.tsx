@@ -8,10 +8,10 @@ import { Radius, Spacing } from '@/constants/theme';
 import {
   activityName,
   formatDistance,
-  formatEuros,
   formatTimeRange,
   planDuration,
 } from '@/features/plans/format';
+import { useMoney } from '@/features/currency/money-context';
 import { useTheme } from '@/hooks/use-theme';
 import type { Plan, PlanItem } from '@/types/api';
 
@@ -101,6 +101,7 @@ export function SummaryStrip({ plan }: { plan: Plan }) {
 /** The group total in purple and the price per person in cyan, side by side in a dark inset box. */
 function Totals({ plan }: { plan: Plan }) {
   const theme = useTheme();
+  const { format } = useMoney();
 
   return (
     <View style={[styles.totals, { backgroundColor: theme.background }]}>
@@ -108,9 +109,7 @@ function Totals({ plan }: { plan: Plan }) {
       <ThemedText type="micro" themeColor="textSecondary" style={styles.total}>
         {'Estimated total for the group:\n'}
         <ThemedText type="heading" style={{ color: theme.tint }}>
-          {plan.estimatedTotalCost == null
-            ? 'price unavailable'
-            : formatEuros(plan.estimatedTotalCost)}
+          {plan.estimatedTotalCost == null ? 'price unavailable' : format(plan.estimatedTotalCost)}
         </ThemedText>
       </ThemedText>
       <ThemedText type="micro" themeColor="textSecondary" style={styles.perPerson}>
@@ -118,7 +117,7 @@ function Totals({ plan }: { plan: Plan }) {
         <ThemedText type="smallBold" style={{ color: theme.accent }}>
           {plan.estimatedCostPerPerson == null
             ? 'price unknown'
-            : formatEuros(plan.estimatedCostPerPerson)}
+            : format(plan.estimatedCostPerPerson)}
         </ThemedText>
       </ThemedText>
     </View>
@@ -135,11 +134,12 @@ type StopProps = {
 
 function Stop({ item, number, last, onSwap }: StopProps) {
   const theme = useTheme();
+  const { format } = useMoney();
   const time = formatTimeRange(item.startTime, item.endTime);
   const price =
     item.estimatedCostPerPerson == null
       ? 'Price unknown'
-      : `Estimated ${formatEuros(item.estimatedCostPerPerson)} per person`;
+      : `Estimated ${format(item.estimatedCostPerPerson)} per person`;
   const leg = legLabel(item, number);
 
   return (

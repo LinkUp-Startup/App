@@ -12,8 +12,6 @@ namespace LinkUp.Api.Planning;
 /// </summary>
 public static class AdvancedFilterAccess
 {
-    public const string PremiumRequiredCode = "premium_required";
-
     /// <returns>The error to return, or null when the request may go on.</returns>
     public static async Task<ActionResult?> DenyUnlessPremiumAsync(
         ControllerBase controller, NightPreferencesDto preferences, IPremiumService premium,
@@ -33,11 +31,6 @@ public static class AdvancedFilterAccess
         return null;
     }
 
-    private static ObjectResult PremiumRequired(ControllerBase controller, int status, string detail)
-    {
-        var problem = controller.ProblemDetailsFactory.CreateProblemDetails(
-            controller.HttpContext, status, "Advanced filters are a premium feature.", detail: detail);
-        problem.Extensions["code"] = PremiumRequiredCode;
-        return new ObjectResult(problem) { StatusCode = status, ContentTypes = { "application/problem+json" } };
-    }
+    private static ObjectResult PremiumRequired(ControllerBase controller, int status, string detail) =>
+        PremiumProblems.PremiumRequired(controller, status, "Advanced filters are a premium feature.", detail);
 }

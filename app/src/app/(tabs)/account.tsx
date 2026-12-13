@@ -12,6 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { DarkModeSwitch } from '@/features/appearance/dark-mode-switch';
 import { useAuth } from '@/features/auth/auth-context';
+import { currencyLabel, Euro } from '@/features/currency/currencies';
 import { PremiumCard } from '@/features/premium/premium-card';
 
 export default function AccountScreen() {
@@ -59,6 +60,19 @@ export default function AccountScreen() {
           description="Your usual budget, group, activities and transport"
           onPress={() => router.push('/default-preferences')}
         />
+        {user && (
+          <LinkRow
+            title="Currency"
+            icon="cash-outline"
+            iconColor="accent"
+            description={
+              user.isPremium
+                ? `Prices in ${currencyLabel(user.currency ?? Euro)}`
+                : 'Prices in your own currency · Premium'
+            }
+            onPress={() => router.push('/currency')}
+          />
+        )}
         {user && (
           <LinkRow
             title="Friends"

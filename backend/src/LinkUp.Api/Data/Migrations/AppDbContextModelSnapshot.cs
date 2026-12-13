@@ -454,6 +454,10 @@ namespace LinkUp.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
                     b.PrimitiveCollection<int[]>("DefaultActivities")
                         .HasColumnType("integer[]");
 

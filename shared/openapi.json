@@ -3328,6 +3328,112 @@
         ]
       }
     },
+    "/api/users/me/currency": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Choose the currency prices are shown in",
+        "description": "Premium (#317): prices are always stored in euros; the app converts them for display with /api/exchange-rates. Any of the European Central Bank's currencies, or EUR, which anyone may choose so an account whose premium ran out can switch back. 400 for another code, 403 with code \"premium_required\" for a free account. Returns the account with its new currency.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCurrencyRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCurrencyRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCurrencyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/users/search": {
       "get": {
         "tags": [
@@ -4508,6 +4614,17 @@
           }
         }
       },
+      "SetCurrencyRequest": {
+        "required": [
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
       "SettingFilter": {
         "enum": [
           "indoor",
@@ -4704,7 +4821,8 @@
           "email",
           "displayName",
           "isPremium",
-          "premiumUntil"
+          "premiumUntil",
+          "currency"
         ],
         "type": "object",
         "properties": {
@@ -4727,6 +4845,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "currency": {
+            "type": "string"
           }
         }
       },

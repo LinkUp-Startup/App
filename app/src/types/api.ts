@@ -35,6 +35,7 @@ export type HealthResponse = Schemas['HealthResponse'];
 export type RegisterRequest = Schemas['RegisterRequest'];
 export type LoginRequest = Schemas['LoginRequest'];
 export type User = Schemas['UserDto'];
+export type ExchangeRates = Schemas['ExchangeRatesDto'];
 export type AuthResponse = Schemas['AuthResponse'];
 export type CheckoutResponse = Schemas['CheckoutResponse'];
 export type Friend = Schemas['FriendDto'];

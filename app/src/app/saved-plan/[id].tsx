@@ -8,6 +8,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-context';
+import { useMoney } from '@/features/currency/money-context';
 import { addPlanToCalendar } from '@/features/plans/add-to-calendar';
 import { formatNightDate } from '@/features/plans/format';
 import { PlanCard } from '@/features/plans/plan-card';
@@ -33,6 +34,7 @@ export default function SavedPlanScreen() {
   // undefined while loading, null when the plan isn't saved (anymore).
   const [plan, setPlan] = useState<SavedPlan | null>();
   const { accessToken } = useAuth();
+  const { format } = useMoney();
   const theme = useTheme();
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -92,7 +94,7 @@ export default function SavedPlanScreen() {
   function addToCalendar(saved: SavedPlan) {
     setCalendarMessage(null);
     setAddingToCalendar(true);
-    addPlanToCalendar(saved)
+    addPlanToCalendar(saved, format)
       .then((result) => {
         if (result.status === 'added')
           setCalendarMessage(
