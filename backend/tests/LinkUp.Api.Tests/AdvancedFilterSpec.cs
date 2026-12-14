@@ -18,8 +18,6 @@ internal static class AdvancedFilterSpec
 
     public static bool Matches(Venue venue, AdvancedFiltersDto filters)
     {
-        if (filters.MaxPriceLevel is { } max && !(venue.PriceLevel is { } level && level <= max)) return false;
-
         if (filters.Setting == SettingFilter.Indoor
             && venue.Setting is not (VenueSetting.Indoor or VenueSetting.IndoorAndOutdoor)) return false;
         if (filters.Setting == SettingFilter.Outdoor
@@ -37,8 +35,6 @@ internal static class AdvancedFilterSpec
     /// <summary>Each filter on its own.</summary>
     public static TheoryData<string, AdvancedFiltersDto> Singles => new()
     {
-        { "price 1", new AdvancedFiltersDto(MaxPriceLevel: 1) },
-        { "price 2", new AdvancedFiltersDto(MaxPriceLevel: 2) },
         { "indoor", new AdvancedFiltersDto(Setting: SettingFilter.Indoor) },
         { "outdoor", new AdvancedFiltersDto(Setting: SettingFilter.Outdoor) },
         { "vegetarian", new AdvancedFiltersDto(Vegetarian: true) },
@@ -53,11 +49,10 @@ internal static class AdvancedFilterSpec
         get
         {
             var cases = Singles;
-            cases.Add("price 3", new AdvancedFiltersDto(MaxPriceLevel: 3));
             cases.Add("every diet", new AdvancedFiltersDto(Vegetarian: true, Vegan: true, GlutenFree: true));
-            cases.Add("terrace, cheap, accessible",
-                new AdvancedFiltersDto(MaxPriceLevel: 2, Setting: SettingFilter.Outdoor, WheelchairAccessible: true));
-            cases.Add("everything", new AdvancedFiltersDto(2, SettingFilter.Indoor, true, true, true, true));
+            cases.Add("terrace, accessible",
+                new AdvancedFiltersDto(Setting: SettingFilter.Outdoor, WheelchairAccessible: true));
+            cases.Add("everything", new AdvancedFiltersDto(SettingFilter.Indoor, true, true, true, true));
             return cases;
         }
     }

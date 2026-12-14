@@ -113,14 +113,12 @@ describe('advanced filters', () => {
   it('are sent once one is on', () => {
     const filters = {
       ...NoFilters,
-      maxPriceLevel: 2 as const,
       setting: 'outdoor' as const,
       vegan: true,
     };
 
     expect(hasFilters(filters)).toBe(true);
     expect(toNightPreferences(validForm({ filters })).filters).toEqual({
-      maxPriceLevel: 2,
       setting: 'outdoor',
       vegetarian: false,
       vegan: true,

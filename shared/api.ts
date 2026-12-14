@@ -2845,8 +2845,6 @@ export interface components {
         /** @enum {unknown} */
         Activity: "dinner" | "drinks" | "club" | "concert" | "cinema" | "games" | "outdoor";
         AdvancedFiltersDto: {
-            /** Format: int32 */
-            maxPriceLevel?: null | number;
             setting?: null | components["schemas"]["SettingFilter"];
             /** @default false */
             vegetarian: boolean;

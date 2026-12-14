@@ -3889,13 +3889,6 @@
       "AdvancedFiltersDto": {
         "type": "object",
         "properties": {
-          "maxPriceLevel": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
           "setting": {
             "oneOf": [
               {
