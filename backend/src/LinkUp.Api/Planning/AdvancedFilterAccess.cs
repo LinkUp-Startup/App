@@ -25,7 +25,7 @@ public static class AdvancedFilterAccess
 
         if (!await premium.IsPremiumAsync(userId, cancellationToken))
             return PremiumRequired(controller, StatusCodes.Status403Forbidden,
-                "Advanced filters are part of premium. Upgrade to filter on price level, indoor or outdoor, " +
+                "Advanced filters are part of premium. Upgrade to filter on indoor or outdoor, " +
                 "dietary options and wheelchair access, or turn the filters off to plan without them.");
 
         return null;

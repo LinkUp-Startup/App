@@ -11,11 +11,9 @@ import { MinTapTarget, Radius, Spacing } from '@/constants/theme';
 import {
   DietLabels,
   hasFilters,
-  PriceLevelLabels,
   SettingLabels,
   type Diet,
   type FormFilters,
-  type PriceLevel,
 } from '@/features/preferences/form';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -32,7 +30,7 @@ type AdvancedFiltersFieldProps = {
 };
 
 /**
- * Advanced filters in the plan form (#305): price level, indoor or outdoor, dietary options and wheelchair access.
+ * Advanced filters in the plan form (#305): indoor or outdoor, dietary options and wheelchair access.
  * The server only uses venues known to match (docs/advanced-filters.md). Premium only: everyone else sees what the
  * filters are, marked premium.
  */
@@ -68,8 +66,8 @@ export function AdvancedFiltersField({
       <Card>
         {header}
         <ThemedText type="small" themeColor="textSecondary">
-          Only get places that fit: price level, indoor or outdoor, vegetarian, vegan or gluten-free
-          options, and wheelchair access.
+          Only get places that fit: indoor or outdoor, vegetarian, vegan or gluten-free options, and
+          wheelchair access.
         </ThemedText>
         <Button
           title={signedIn ? 'Go premium' : 'Log in to go premium'}
@@ -98,17 +96,6 @@ export function AdvancedFiltersField({
           <ThemedText type="caption" themeColor="textSecondary">
             Only places known to match are used, so fewer plans may fit.
           </ThemedText>
-
-          <FilterGroup title="Max price level">
-            <ChipGroup
-              options={PriceLevelLabels}
-              selected={value.maxPriceLevel ? [`${value.maxPriceLevel}`] : []}
-              onToggle={(level) => {
-                const picked = Number(level) as PriceLevel;
-                set({ maxPriceLevel: value.maxPriceLevel === picked ? undefined : picked });
-              }}
-            />
-          </FilterGroup>
 
           <FilterGroup title="Indoor or outdoor">
             <ChipGroup

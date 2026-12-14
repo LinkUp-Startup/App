@@ -17,7 +17,9 @@ import { Section } from '@/features/groups/group-row';
 import { LeaveGroup } from '@/features/groups/leave-group';
 import { MemberRow } from '@/features/groups/member-row';
 import { useGroup } from '@/features/groups/use-group';
+import { WhosComing } from '@/features/groups/whos-coming';
 import { decidedPlan } from '@/features/groups/winning-plan';
+import { isOver } from '@/features/plans/nights';
 import { PlanCard } from '@/features/plans/plan-card';
 
 /* A group: its plans, newest first, and its members, the owner first. The owner can remove members; anyone can leave. */
@@ -117,7 +119,24 @@ export default function GroupScreen() {
                   <PlanCard
                     key={plan.id}
                     plan={plan}
-                    footer={winner ? <FollowPlanButton plan={plan} /> : undefined}
+                    footer={
+                      winner ? (
+                        <>
+                          {/* Nothing left to answer once the night is over */}
+                          {!isOver(plan, new Date()) && (
+                            <WhosComing
+                              accessToken={accessToken}
+                              groupId={group.id}
+                              roundId={round.id}
+                              planId={plan.id}
+                              memberCount={group.members.length}
+                              myUserId={user?.id}
+                            />
+                          )}
+                          <FollowPlanButton plan={plan} />
+                        </>
+                      ) : undefined
+                    }
                   />
                 ))}
               </View>

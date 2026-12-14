@@ -37,7 +37,7 @@ describe('Advanced filters in the plan form', () => {
 
     expect(screen.getByText('Advanced filters')).toBeOnTheScreen();
     expect(screen.getByText('Premium')).toBeOnTheScreen();
-    expect(screen.getByText(/price level, indoor or outdoor/)).toBeOnTheScreen();
+    expect(screen.getByText(/places that fit: indoor or outdoor/)).toBeOnTheScreen();
     // Nothing to pick without premium.
     expect(screen.queryByRole('checkbox', { name: 'Vegan' })).not.toBeOnTheScreen();
 
@@ -73,12 +73,11 @@ describe('Advanced filters in the plan form', () => {
     expect(screen.queryByRole('checkbox', { name: 'Vegan' })).not.toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Advanced filters' }));
 
-    await user.press(screen.getByRole('checkbox', { name: '€€' }));
     await user.press(screen.getByRole('checkbox', { name: 'Outdoor' }));
     await user.press(screen.getByRole('checkbox', { name: 'Vegan' }));
     await user.press(screen.getByRole('checkbox', { name: 'Gluten-free' }));
     await user.press(screen.getByRole('checkbox', { name: 'Wheelchair accessible' }));
-    // Picking again turns a filter off; price level and setting are one choice each.
+    // Picking again turns a filter off; the setting is one choice.
     await user.press(screen.getByRole('checkbox', { name: 'Gluten-free' }));
     await user.press(screen.getByRole('checkbox', { name: 'Indoor' }));
     expect(screen.getByRole('checkbox', { name: 'Outdoor' })).not.toBeChecked();
@@ -87,7 +86,6 @@ describe('Advanced filters in the plan form', () => {
     await user.press(screen.getByRole('button', { name: 'Generate plans' }));
 
     expect(submittedPreferences().filters).toEqual({
-      maxPriceLevel: 2,
       setting: 'indoor',
       vegetarian: false,
       vegan: true,
