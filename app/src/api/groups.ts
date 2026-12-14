@@ -1,9 +1,11 @@
 import { apiRequest } from '@/api/client';
 import { GeneratePlansTimeoutMs } from '@/api/plans';
 import type {
+  AnswerPlanRequest,
   CastVoteRequest,
   CreateGroupRequest,
   Group,
+  GroupAnswers,
   GroupPlanRound,
   GroupPlansResponse,
   GroupsResponse,
@@ -128,6 +130,36 @@ export function closeVote(
 ) {
   return apiRequest<GroupVoteResults>(`${roundUrl(groupId, roundId)}/close`, {
     method: 'POST',
+    headers: authorization(accessToken),
+    signal,
+  });
+}
+
+/* Who is going to the plan the group chose: every member with their answer, and your own */
+export function getGroupAnswers(
+  accessToken: string,
+  groupId: string,
+  roundId: string,
+  signal?: AbortSignal,
+) {
+  return apiRequest<GroupAnswers>(`${roundUrl(groupId, roundId)}/answers`, {
+    headers: authorization(accessToken),
+    signal,
+  });
+}
+
+/* Says whether you are going to the chosen plan, or changes your answer. 409 when the group has no chosen plan. */
+export function answerPlan(
+  accessToken: string,
+  groupId: string,
+  roundId: string,
+  going: boolean,
+  signal?: AbortSignal,
+) {
+  const body: AnswerPlanRequest = { going };
+  return apiRequest<GroupAnswers>(`${roundUrl(groupId, roundId)}/answers/me`, {
+    method: 'PUT',
+    body,
     headers: authorization(accessToken),
     signal,
   });

@@ -56,5 +56,7 @@ export type CastVoteRequest = Schemas['CastVoteRequest'];
 export type SwapGroupStopRequest = Schemas['SwapGroupStopRequest'];
 export type PlanVotes = Schemas['PlanVotesDto'];
 export type GroupVoteResults = Schemas['GroupVoteResultsDto'];
+export type AnswerPlanRequest = Schemas['AnswerPlanRequest'];
+export type GroupAnswers = Schemas['GroupAnswersDto'];
 export type ReceivedPlan = Schemas['ReceivedPlanDto'];
 export type ReceivedPlansResponse = Schemas['ReceivedPlansResponse'];
