@@ -21,6 +21,8 @@ type WhosComingProps = {
   /** How many members the group has; a change loads the answers again. */
   memberCount: number;
   myUserId: string | undefined;
+  /** The group has another chosen plan now, or none: loads the group again. */
+  onOutdated: () => Promise<void>;
 };
 
 /**
@@ -34,6 +36,7 @@ export function WhosComing({
   planId,
   memberCount,
   myUserId,
+  onOutdated,
 }: WhosComingProps) {
   const [answers, setAnswers] = useState<GroupAnswers>();
   const [loadFailed, setLoadFailed] = useState(false);
@@ -86,8 +89,10 @@ export function WhosComing({
       setAnswers(latest);
     } catch (caught) {
       setSaveError(describeGroupError(caught));
-      // The group has no chosen plan any more: show how it stands now
-      if (caught instanceof ApiError && caught.status === 409) await load();
+      // The group has no chosen plan any more: show how it stands now, the plans included
+      if (caught instanceof ApiError && caught.status === 409) {
+        await Promise.all([load(), onOutdated()]);
+      }
     } finally {
       setSaving(false);
     }
@@ -101,10 +106,10 @@ export function WhosComing({
       <ThemedText type="smallBold" accessibilityRole="header">
         Who&apos;s coming
       </ThemedText>
+      {saveError && <ErrorNote>{saveError}</ErrorNote>}
       {current ? (
         <>
           <Answers answers={current} myUserId={myUserId} />
-          {saveError && <ErrorNote>{saveError}</ErrorNote>}
           <View style={styles.buttons}>
             <AnswerButton
               title="I'm going"

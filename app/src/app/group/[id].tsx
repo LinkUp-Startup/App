@@ -131,6 +131,7 @@ export default function GroupScreen() {
                               planId={plan.id}
                               memberCount={group.members.length}
                               myUserId={user?.id}
+                              onOutdated={refresh}
                             />
                           )}
                           <FollowPlanButton plan={plan} />
