@@ -604,6 +604,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/groups/{groupId}/rounds/{roundId}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who is going to the chosen plan
+         * @description Every member of the group with their answer: going, not going, or null when they haven't answered. chosenPlanId is the plan the answers are about: the only winner once the owner has closed the vote. It is null while the vote is open, after a tie and when nobody voted. Should the chosen plan change because a member left, answers about the earlier plan no longer count. 404 when the round doesn't exist, belongs to another group, or you are not a member.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    groupId: string;
+                    roundId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GroupAnswersDto"];
+                        "application/json": components["schemas"]["GroupAnswersDto"];
+                        "text/json": components["schemas"]["GroupAnswersDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/groups/{groupId}/rounds/{roundId}/answers/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say whether you are going, or change your answer
+         * @description One answer per member per round: answering again replaces it. Returns everyone's answers. 404 when the round isn't found (as for the answers), 409 while the group has no chosen plan.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    groupId: string;
+                    roundId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AnswerPlanRequest"];
+                    "text/json": components["schemas"]["AnswerPlanRequest"];
+                    "application/*+json": components["schemas"]["AnswerPlanRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GroupAnswersDto"];
+                        "application/json": components["schemas"]["GroupAnswersDto"];
+                        "text/json": components["schemas"]["GroupAnswersDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/groups": {
         parameters: {
             query?: never;
@@ -2697,6 +2857,9 @@ export interface components {
             /** @default false */
             wheelchairAccessible: boolean;
         };
+        AnswerPlanRequest: {
+            going: boolean;
+        };
         AuthResponse: {
             accessToken: string;
             /** Format: date-time */
@@ -2773,6 +2936,16 @@ export interface components {
             latitude: number;
             /** Format: double */
             longitude: number;
+        };
+        GroupAnswersDto: {
+            /** Format: uuid */
+            roundId: string;
+            /** Format: uuid */
+            chosenPlanId: null | string;
+            /** Format: int32 */
+            goingCount: number;
+            myAnswer: null | boolean;
+            members: components["schemas"]["MemberAnswerDto"][];
         };
         GroupDto: {
             /** Format: uuid */
@@ -2852,6 +3025,12 @@ export interface components {
         LoginRequest: {
             email: string;
             password: string;
+        };
+        MemberAnswerDto: {
+            /** Format: uuid */
+            userId: string;
+            displayName: string;
+            going: null | boolean;
         };
         NightPreferencesDto: {
             /** Format: double */

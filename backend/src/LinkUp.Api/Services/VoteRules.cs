@@ -1,3 +1,5 @@
+using LinkUp.Api.Dtos;
+
 namespace LinkUp.Api.Services;
 
 /// <summary>
@@ -29,4 +31,12 @@ public static class VoteRules
             ? [.. plans.Where(p => votesPerPlan.GetValueOrDefault(p.Id) == mostVotes).Select(p => p.AppId)]
             : [];
     }
+
+    /// <summary>
+    /// The plan the group goes with, by the id the app knows it by: the only winner of a vote the owner has closed.
+    /// Null while the vote is open (votes can still change), after a tie and when nobody voted. The app follows the
+    /// same rule (decidedPlan in winning-plan.ts).
+    /// </summary>
+    public static Guid? ChosenPlan(GroupVoteResultsDto results) =>
+        results is { ClosedAt: not null, WinnerPlanIds: [var winner] } ? winner : null;
 }

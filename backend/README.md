@@ -106,6 +106,7 @@ To apply to another database (e.g. `project_dev`), set `ConnectionStrings__Defau
 | `GroupMembers` | One user in one group, with a `Role` (`Owner` or `Member`); exactly one owner, the creator | deleted with the group or the account; a user can be in several groups |
 | `GroupPlanRounds` | The 2-3 plans generated together for a group, with the group size (member count), who generated them and `ClosedAt` (set when the owner closes the vote) | deleted with the group (only the newest 20 are kept); `CreatedById` is cleared when that account is deleted |
 | `GroupPlanVotes` | One member's vote for one plan of a round; the key is round + member, so a member has one vote per round and changes it by updating the row | deleted with its round, its plan or the member's account; votes of members who left the group are kept but not counted |
+| `GroupPlanAnswers` | Whether one member is going to the plan the group chose; the key is round + member, so a member has one answer per round and changes it by updating the row | deleted with its round, its plan or the member's account; answers of members who left the group, or about a plan that is no longer the chosen one, are kept but not counted |
 | `SentPlans` | A plan a user sent to a friend: who sent it, who received it, when; owns the friend's copy in `Plans` | deleted with the recipient's account (only the newest 100 per recipient are kept); `SenderId` is cleared when the sender's account is deleted |
 
 Plan item times are stored in UTC; EF converts any offset on write. Read items sorted by `Position`.
