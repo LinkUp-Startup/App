@@ -5,6 +5,7 @@ import { formatDay, formatTime } from './format';
 export const toRouteStops = (plan: Plan): RouteStop[] =>
   plan.items.map((item) => ({
     name: item.venue.name,
+    isPromoted: item.venue.isPromoted,
     activity: item.venue.category,
     address: item.venue.address,
     latitude: item.venue.latitude,

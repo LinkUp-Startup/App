@@ -122,8 +122,7 @@ public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs) : I
                 : request.StartLocation is { } start ? Km((start.Latitude, start.Longitude), Point(venue))
                 : i == index ? 0 : Math.Max(0, original.DistanceKm);
             items.Add(new PlanItemDto(
-                new VenueDto(venue.Id.ToString(CultureInfo.InvariantCulture), venue.Name, original.Venue.Category,
-                    venue.Address, venue.Latitude, venue.Longitude, venue.PriceLevel),
+                PlanMapping.ToVenueDto(venue, original.Venue.Category),
                 i == index ? slot.Start : original.StartTime,
                 i == index ? slot.End : original.EndTime,
                 estimate.ItemCostsPerPerson[i],

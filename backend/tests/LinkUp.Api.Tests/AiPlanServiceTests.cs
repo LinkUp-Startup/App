@@ -47,6 +47,7 @@ public sealed class AiPlanServiceTests
         Assert.Equal(2, ai.Requests.Count);
         Assert.Contains("\"isPromoted\":true", ai.Requests[0].Input);
         Assert.Equal(["1,3", "3", "2"], plans.Select(PlanValidator.VenueKey));
+        Assert.Equal([true, false, false, true], plans.SelectMany(p => p.Items).Select(i => i.Venue.IsPromoted));
         Assert.Equal([120m, 40m, 84m], plans.Select(p => p.EstimatedTotalCost));
     }
 

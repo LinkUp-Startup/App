@@ -85,7 +85,9 @@ public sealed class PlanSwapServiceTests : IAsyncLifetime
         Assert.Empty(await Options(plan: Plan with { Items = [.. Plan.Items, Plan.Items[1]] }));
         (await _db.Venues.FindAsync(2))!.IsPromoted = false;
         await _db.SaveChangesAsync();
-        Assert.Contains(await Options(), o => o.Items[0].Venue.Id == "3");
+        var replacement = Assert.Single(await Options(), o => o.Items[0].Venue.Id == "3");
+        Assert.True(replacement.Items[0].Venue.IsPromoted);
+        Assert.False(replacement.Items[1].Venue.IsPromoted);
     }
 
     private Task<IReadOnlyList<PlanDto>> Options(

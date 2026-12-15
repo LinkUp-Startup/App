@@ -55,6 +55,19 @@ afterEach(() => {
 });
 
 describe('SavedPlansScreen', () => {
+  it('keeps the sponsored venue identifiable in the saved route', async () => {
+    const [first, last] = tapasPlan.items;
+    await savePlan({
+      ...tapasPlan,
+      items: [first, { ...last, venue: { ...last.venue, isPromoted: true } }],
+    });
+    await render(<SavedPlansScreen />);
+    expect(await screen.findByText(/Teresa Carles.*Pub Legend \(Sponsored\)/)).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: /Open Tapas and drinks, .*Pub Legend \(Sponsored\)/ }),
+    ).toBeOnTheScreen();
+  });
+
   describe('ad placeholder', () => {
     const ads = () => screen.queryAllByLabelText('Advertisement placeholder: ads go here');
 

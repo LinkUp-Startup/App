@@ -3,11 +3,7 @@ import { act, render, screen, userEvent, waitFor } from '@testing-library/react-
 
 import { getPlanRatings, ratePlanStops } from '@/api/ratings';
 import { tapasPlan } from '@/features/plans/__tests__/fixtures/plans';
-import {
-  RateLastNightCard,
-  SwooshMs,
-  ThanksMs,
-} from '@/features/ratings/rate-last-night-card';
+import { RateLastNightCard, SwooshMs, ThanksMs } from '@/features/ratings/rate-last-night-card';
 import { SaveFailedMessage } from '@/features/ratings/use-last-night';
 import { getDismissedRatingPlans } from '@/storage/rating-dismissed';
 import { savePlan } from '@/storage/saved-plans';
@@ -68,6 +64,15 @@ beforeEach(async () => {
 afterEach(() => jest.clearAllMocks());
 
 describe('RateLastNightCard', () => {
+  it('identifies the promoted stop when asking about a past plan', async () => {
+    const plan = planEndedAgo(10);
+    plan.items[0].venue = { ...plan.items[0].venue, isPromoted: true };
+    await savePlan(plan, { synced: true });
+    await render(<RateLastNightCard />);
+    expect(await screen.findByText('Sponsored')).toBeVisible();
+    expect(screen.getByRole('button', like('Teresa Carles'))).toBeOnTheScreen();
+  });
+
   it('asks about each stop of last night, with the plan and the night', async () => {
     await savePlan(planEndedAgo(10), { synced: true });
     await render(<RateLastNightCard />);

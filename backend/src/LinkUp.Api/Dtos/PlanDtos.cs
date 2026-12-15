@@ -36,7 +36,11 @@ public sealed record VenueDto(
     string Address,
     double Latitude,
     double Longitude,
-    int? PriceLevel);
+    int? PriceLevel)
+{
+    // Older plans can omit this. The server reads it from the venue on every response.
+    public bool IsPromoted { get; init; }
+}
 
 /// <summary>Replace one stop of a plan (#229). The plan comes from the app; everything else from the database.</summary>
 public sealed record SwapOptionsRequest(

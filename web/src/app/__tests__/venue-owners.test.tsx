@@ -28,7 +28,7 @@ describe('venue sponsorship', () => {
     expect(screen.getByRole('link', { name: 'LinkUp' })).toHaveAttribute('href', '/');
   });
 
-  it('explains who can be discovered, the promotion limit and the planned disclosure', () => {
+  it('explains who can be discovered, the promotion limit and the disclosure', () => {
     render(<VenueOwnersPage />);
     const how = screen.getByRole('region', { name: 'How sponsorship works' });
     expect(how).toHaveTextContent('Any eligible venue can appear');
@@ -36,7 +36,7 @@ describe('venue sponsorship', () => {
     expect(how).toHaveTextContent('the planner gives promoted venues preference');
     expect(how).toHaveTextContent('help groups discover you');
     expect(how).toHaveTextContent('at most one promoted venue');
-    expect(how).toHaveTextContent('We plan to label that stop “Sponsored”');
+    expect(how).toHaveTextContent('We label that stop “Sponsored” in the app and on the website');
   });
 
   it('keeps recommendations subject to group preferences and availability', () => {

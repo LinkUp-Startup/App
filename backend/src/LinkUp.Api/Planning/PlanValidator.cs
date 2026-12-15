@@ -215,9 +215,7 @@ public static class PlanValidator
             .Where(a => VenueFilteringService.CategoriesFor(a).Contains(venue.Category))
             .Select(a => (Activity?)a)
             .FirstOrDefault() ?? (preferences.Activities is [var first, ..] ? first : default);
-        return new VenueDto(
-            venue.Id.ToString(CultureInfo.InvariantCulture), venue.Name, activity, venue.Address,
-            venue.Latitude, venue.Longitude, venue.PriceLevel);
+        return PlanMapping.ToVenueDto(venue, activity);
     }
 
     private static string Truncate(string? text, int maxLength, string fallback)

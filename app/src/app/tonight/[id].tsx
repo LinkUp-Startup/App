@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { formatTime } from '@/components/form/format-time';
 import { Spacing } from '@/constants/theme';
+import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
 import { activityName, directionsUrl, formatDistance } from '@/features/plans/format';
 import {
   formatCountdown,
@@ -125,6 +126,7 @@ function StopTitle({ stop }: { stop: Stop }) {
       <ThemedText type="subtitle" accessibilityRole="header">
         {venue.name}
       </ThemedText>
+      <SponsoredLabel venue={venue} />
       <ThemedText type="small" themeColor="textSecondary">
         {activityName(venue.category)} · {venue.address}
       </ThemedText>
@@ -169,7 +171,7 @@ function StopList({ stops, moment }: { stops: SavedPlan['items']; moment: NightM
               type="small"
               style={styles.listName}
               themeColor={label === 'Done' ? 'textSecondary' : undefined}>
-              {item.venue.name}
+              {venueLabel(item.venue)}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {label}

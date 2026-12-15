@@ -22,7 +22,7 @@ const steps = [
   },
   {
     title: 'Keep it clear',
-    text: 'A plan can include at most one promoted venue. We plan to label that stop “Sponsored” so everyone can see which placement was paid for.',
+    text: 'A plan can include at most one promoted venue. We label that stop “Sponsored” in the app and on the website so everyone can identify it.',
   },
 ];
 

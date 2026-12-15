@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getSharedPlan, hasSavedPlan, SessionExpiredError } from '@/lib/api';
 import { getSession } from '@/lib/session';
@@ -29,6 +29,27 @@ beforeEach(() => {
 });
 
 describe('shared plan page', () => {
+  it('identifies only the promoted venue from the API and updates when the link is reopened', async () => {
+    const [first, last] = samplePlan.items;
+    vi.mocked(getSharedPlan).mockResolvedValueOnce({
+      ...samplePlan,
+      items: [first, { ...last, venue: { ...last.venue, isPromoted: true } }],
+    });
+    const view = render(await SharedPlanPage({ params }));
+    const tickets = screen.getAllByRole('article');
+    expect(screen.getAllByText('Sponsored')).toHaveLength(1);
+    expect(within(tickets[1]).getByText('Sponsored')).toBeVisible();
+    expect(within(tickets[1]).getByRole('heading', { name: last.venue.name })).toBeVisible();
+    expect(within(tickets[1]).getByText('About €20 per person')).toBeVisible();
+    const link = within(tickets[1]).getByRole('link', { name: /Directions to Traganits/ });
+    link.focus();
+    expect(link).toHaveFocus();
+
+    vi.mocked(getSharedPlan).mockResolvedValueOnce(samplePlan);
+    view.rerender(await SharedPlanPage({ params }));
+    expect(screen.queryByText('Sponsored')).toBeNull();
+  });
+
   it('shows the plan with when, prices, distance and every stop', async () => {
     vi.mocked(getSharedPlan).mockResolvedValue(samplePlan);
 
