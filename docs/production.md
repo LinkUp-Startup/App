@@ -30,7 +30,7 @@ No personal data is sent: no user, IP address, cookies, headers or request bodie
 The website and app are minified in production. Their builds upload source maps when they have a Sentry auth token (Sentry → Settings → Auth Tokens, organization token). Never commit it.
 
 - Website: in Dokploy, on the website application, **Environment → Build-time Secrets**: add `SENTRY_AUTH_TOKEN=sntrys_...` and redeploy. It is mounted as a build secret, so it never ends up in the image.
-- App: `npx eas-cli@latest env:create --environment preview --name SENTRY_AUTH_TOKEN --value "sntrys_..." --visibility secret`, then remove `SENTRY_DISABLE_AUTO_UPLOAD` from `app/eas.json`.
+- App: the EAS environment `preview` has the secret `SENTRY_AUTH_TOKEN` (`npx eas-cli@latest env:list --environment preview`), so APK builds upload their source maps.
 
 ## Android APK (#301)
 
