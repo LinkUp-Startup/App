@@ -91,6 +91,13 @@ export default function AccountScreen() {
             onPress={() => router.push('/groups')}
           />
         )}
+        <LinkRow
+          title="Open a shared link"
+          icon="link-outline"
+          iconColor="highlight"
+          description="See a plan someone sent you as a link, and save it"
+          onPress={() => router.push('/shared-plan')}
+        />
       </View>
 
       <DarkModeSwitch />

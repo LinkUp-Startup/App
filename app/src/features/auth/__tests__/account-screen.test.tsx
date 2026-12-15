@@ -51,6 +51,32 @@ describe('AccountScreen', () => {
       expect(router.push).toHaveBeenCalledWith('/default-preferences');
     },
   );
+  it.each([false, true])(
+    'opens a shared link, between default preferences and dark mode (signed in: %s)',
+    async (signedIn) => {
+      await render(
+        <AuthProvider>
+          {signedIn && <SignedInAsAnn />}
+          <AccountScreen />
+        </AuthProvider>,
+      );
+      const link = await screen.findByRole('button', { name: 'Open a shared link' });
+      if (signedIn) await screen.findByRole('button', { name: 'Groups' });
+
+      const order = screen
+        .getAllByLabelText(/^(Default preferences|Groups|Open a shared link|Dark mode)$/)
+        .map((el) => el.props.accessibilityLabel);
+      expect(order).toEqual([
+        'Default preferences',
+        ...(signedIn ? ['Groups'] : []),
+        'Open a shared link',
+        'Dark mode',
+      ]);
+
+      await userEvent.setup().press(link);
+      expect(router.push).toHaveBeenCalledWith('/shared-plan');
+    },
+  );
   it('tells a guest that everything works without an account', async () => {
     await render(
       <AuthProvider>
