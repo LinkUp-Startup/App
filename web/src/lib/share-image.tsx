@@ -134,7 +134,9 @@ function Ticket({ stop, index }: { stop: RouteStop; index: number }) {
         <div style={{ fontFamily: 'Big Shoulders', fontSize: 38, textTransform: 'uppercase' }}>
           {shorten(stop.name, 20)}
         </div>
-        <div style={{ fontSize: 22, fontWeight: 700 }}>{activityLabel(stop.activity)}</div>
+        <div style={{ fontSize: 22, fontWeight: 700 }}>
+          {activityLabel(stop.activity) + (stop.isPromoted === true ? ' · Sponsored' : '')}
+        </div>
       </div>
       {/* The notches of the perforation. */}
       <div style={notch({ top: -14 })} />

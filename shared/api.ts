@@ -3261,6 +3261,7 @@ export interface components {
             longitude: number;
             /** Format: int32 */
             priceLevel: null | number;
+            isPromoted?: boolean;
         };
     };
     responses: never;

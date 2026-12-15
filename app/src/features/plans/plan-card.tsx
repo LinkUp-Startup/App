@@ -12,6 +12,7 @@ import {
   planDuration,
 } from '@/features/plans/format';
 import { useMoney } from '@/features/currency/money-context';
+import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
 import { useTheme } from '@/hooks/use-theme';
 import type { Plan, PlanItem } from '@/types/api';
 
@@ -148,7 +149,7 @@ function Stop({ item, number, last, onSwap }: StopProps) {
       <View
         style={styles.stopDetails}
         accessible
-        accessibilityLabel={`Stop ${number}: ${item.venue.name}, ${activityName(item.venue.category)}, ${time}, ${price}`}>
+        accessibilityLabel={`Stop ${number}: ${venueLabel(item.venue)}, ${activityName(item.venue.category)}, ${time}, ${price}`}>
         <View style={styles.spine} importantForAccessibility="no-hide-descendants">
           <View
             style={[styles.number, { backgroundColor: theme.inputFill, borderColor: theme.tint }]}>
@@ -169,6 +170,7 @@ function Stop({ item, number, last, onSwap }: StopProps) {
               {time.replace('-', ' – ')}
             </ThemedText>
           </View>
+          <SponsoredLabel venue={item.venue} />
           <ThemedText type="small" themeColor="textSecondary">
             {activityName(item.venue.category)} · {item.venue.address}
           </ThemedText>
@@ -303,6 +305,7 @@ const styles = StyleSheet.create({
   stopTitle: {
     alignItems: 'baseline',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.two,
     justifyContent: 'space-between',
   },

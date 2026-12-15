@@ -65,6 +65,24 @@ afterEach(() => {
 
 const ads = () => screen.queryAllByLabelText('Advertisement placeholder: ads go here');
 
+it('discloses the promoted stop alongside ordinary generated plans', async () => {
+  withParams({ preferences: JSON.stringify(preferences) });
+  const [first, last] = tapasPlan.items;
+  const items = [{ ...first, venue: { ...first.venue, isPromoted: true } }];
+  generatePlansMock.mockResolvedValue({
+    plans: [
+      { ...tapasPlan, items },
+      { ...plan, id: 'p2', items: [last] },
+    ],
+  });
+  await render(<PlanResultsScreen />);
+
+  expect(await screen.findByText('Sponsored')).toBeVisible();
+  expect(screen.getAllByText('Sponsored')).toHaveLength(1);
+  expect(screen.getByLabelText(/^Stop 1: Teresa Carles \(Sponsored\)/)).toBeOnTheScreen();
+  expect(screen.getByLabelText(/^Stop 1: Pub Legend, Drinks/)).toBeOnTheScreen();
+});
+
 describe('ad placeholders', () => {
   it('fill the wait while the plans are generated', async () => {
     withParams({ preferences: JSON.stringify(preferences) });

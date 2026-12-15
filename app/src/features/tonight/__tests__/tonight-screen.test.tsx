@@ -50,6 +50,20 @@ afterEach(() => {
 });
 
 describe('TonightScreen', () => {
+  it('shows sponsorship on the upcoming stop and in the full route after reopening', async () => {
+    at('2026-10-30T18:00:00Z');
+    const [first, last] = tapasPlan.items;
+    await open({
+      ...tapasPlan,
+      items: [{ ...first, venue: { ...first.venue, isPromoted: true } }, last],
+    });
+    expect(screen.getByText('Sponsored')).toBeVisible();
+    expect(
+      within(screen.getByLabelText('All stops tonight')).getByText('Teresa Carles (Sponsored)'),
+    ).toBeVisible();
+    expect(screen.getByText('Pub Legend')).toBeOnTheScreen();
+  });
+
   it('counts down to the first stop and gives directions to it', async () => {
     at('2026-10-30T18:00:00Z');
     const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);

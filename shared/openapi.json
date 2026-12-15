@@ -5460,6 +5460,9 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "isPromoted": {
+            "type": "boolean"
           }
         }
       }

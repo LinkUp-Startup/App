@@ -50,7 +50,11 @@ async function savePlanNow(plan: Plan, accessToken: string | null): Promise<Save
     try {
       const saved = await putSavedPlan(accessToken, plan);
       // Saving a shared plan again keeps its link.
-      await savePlan(plan, { savedAt: saved.savedAt, synced: true, shareUrl: saved.shareUrl });
+      await savePlan(saved.plan, {
+        savedAt: saved.savedAt,
+        synced: true,
+        shareUrl: saved.shareUrl,
+      });
       return 'account';
     } catch (error) {
       // A full free account, offline, signed out meanwhile, or a server problem: keep it here, the next sync

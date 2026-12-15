@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
 import { activityName, formatEuros, formatTimeRange } from '@/features/plans/format';
 import { useMoney } from '@/features/currency/money-context';
 import { useTheme } from '@/hooks/use-theme';
@@ -90,7 +91,7 @@ export function SwapStopSheet({ plan, stopIndex, context, onChoose, onClose }: P
         {stop && stopIndex !== null && (
           <>
             <ThemedText type="subtitle" accessibilityRole="header">
-              Swap {stop.venue.name}
+              Swap {venueLabel(stop.venue)}
             </ThemedText>
             <ThemedText themeColor="textSecondary">
               Other {activityName(stop.venue.category).toLowerCase()} places open from{' '}
@@ -161,13 +162,14 @@ function Options({
           <Pressable
             key={item.venue.id}
             accessibilityRole="button"
-            accessibilityLabel={`Swap to ${item.venue.name}`}
+            accessibilityLabel={`Swap to ${venueLabel(item.venue)}`}
             onPress={() => onChoose(option)}
             style={({ pressed }) => [
               styles.option,
               { backgroundColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 },
             ]}>
             <ThemedText type="smallBold">{item.venue.name}</ThemedText>
+            <SponsoredLabel venue={item.venue} />
             <ThemedText type="small" themeColor="textSecondary">
               {formatTimeRange(item.startTime, item.endTime)} · {item.venue.address}
             </ThemedText>

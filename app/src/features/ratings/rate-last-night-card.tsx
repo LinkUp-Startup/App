@@ -16,6 +16,7 @@ import { Card } from '@/components/card';
 import { ErrorNote } from '@/components/error-note';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
+import { SponsoredLabel } from '@/features/plans/sponsored-label';
 import { MinTapTarget, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-context';
 import { activityName, formatNightDate } from '@/features/plans/format';
@@ -215,6 +216,7 @@ function StopRow({ item, liked, onRate }: StopRowProps) {
     <View style={styles.row}>
       <View style={styles.stopName}>
         <ThemedText type="smallBold">{name}</ThemedText>
+        <SponsoredLabel venue={item.venue} />
         <ThemedText type="caption" themeColor="textSecondary">
           {activityName(category)}
         </ThemedText>

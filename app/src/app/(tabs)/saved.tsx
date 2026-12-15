@@ -17,6 +17,7 @@ import { splitByNight } from '@/features/plans/nights';
 import { SummaryStrip } from '@/features/plans/plan-card';
 import { FreeSavedPlanLimit } from '@/features/plans/saved-plan-limit';
 import { syncSavedPlans } from '@/features/plans/saved-plans-sync';
+import { venueLabel } from '@/features/plans/sponsored-label';
 import { isTonight } from '@/features/tonight/night';
 import { useNow } from '@/features/tonight/use-now';
 import { useTheme } from '@/hooks/use-theme';
@@ -274,12 +275,13 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
   const theme = useTheme();
   const { format } = useMoney();
   const night = plan.items[0] ? formatNightDate(plan.items[0].startTime) : undefined;
-  const route = plan.items.map((item) => item.venue.name).join('  →  ');
+  const route = plan.items.map((item) => venueLabel(item.venue)).join('  →  ');
+  const hasPromotion = plan.items.some((item) => item.venue.isPromoted === true);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Open ${plan.title}`}
+      accessibilityLabel={hasPromotion ? `Open ${plan.title}, ${route}` : `Open ${plan.title}`}
       onPress={() => router.push({ pathname: '/saved-plan/[id]', params: { id: plan.id } })}
       style={({ pressed }) => ({ opacity: (pressed ? 0.85 : 1) * (past ? 0.75 : 1) })}>
       <Card style={styles.row}>
@@ -300,7 +302,10 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
         </View>
         <ThemedText type="heading">{plan.title}</ThemedText>
         {route !== '' && (
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+          <ThemedText
+            type="small"
+            themeColor="textSecondary"
+            numberOfLines={hasPromotion ? undefined : 2}>
             {route}
           </ThemedText>
         )}

@@ -38,6 +38,17 @@ afterEach(() => {
 });
 
 describe('SavedPlanScreen', () => {
+  it('discloses a promotion when reopening the saved details offline', async () => {
+    const [first, last] = tapasPlan.items;
+    const items = [{ ...first, venue: { ...first.venue, isPromoted: true } }, last];
+    await savePlan({ ...tapasPlan, items });
+    await render(<SavedPlanScreen />);
+
+    expect(await screen.findByText('Sponsored')).toBeVisible();
+    expect(screen.getByLabelText(/^Stop 1: Teresa Carles \(Sponsored\)/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Stop 2: Pub Legend, Drinks/)).toBeOnTheScreen();
+  });
+
   it('shows the saved plan', async () => {
     await savePlan(tapasPlan);
     await render(<SavedPlanScreen />);

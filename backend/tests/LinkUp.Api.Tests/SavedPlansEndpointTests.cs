@@ -469,6 +469,38 @@ public sealed class SavedPlansEndpointTests : IClassFixture<AuthApiFactory>
     }
 
     [Fact]
+    public async Task Saved_and_shared_stops_follow_current_venue_flags_even_when_the_client_claims_otherwise()
+    {
+        var account = await NewAccountAsync();
+        var id = Guid.NewGuid();
+        var promoted = PlanTestData.Venue(9334);
+        promoted.IsPromoted = true;
+        await _factory.WithDbAsync(async db =>
+        {
+            db.Venues.Add(promoted);
+            return await db.SaveChangesAsync();
+        });
+        var ordinary = (await VenuesAsync(1))[0];
+        var request = JsonSerializer.SerializeToNode(Plan(id, "Dinner", Stop(ordinary.Id, 0), Stop(promoted.Id, 1)))!;
+        request["items"]![0]!["venue"]!["isPromoted"] = true;
+        using var saved = await SaveAsync(account.Client, id, request);
+        saved.EnsureSuccessStatusCode();
+        var items = (await ListAsync(account.Client))[0].GetProperty("plan").GetProperty("items");
+        Assert.False(items[0].GetProperty("venue").GetProperty("isPromoted").GetBoolean());
+        Assert.True(items[1].GetProperty("venue").GetProperty("isPromoted").GetBoolean());
+
+        var url = await ShareAsync(account.Client, id);
+        using var shared = await OpenSharedAsync(url);
+        Assert.True((await JsonAsync(shared)).GetProperty("plan").GetProperty("items")[1]
+            .GetProperty("venue").GetProperty("isPromoted").GetBoolean());
+        await _factory.WithDbAsync(db => db.Venues.Where(v => v.Id == promoted.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(v => v.IsPromoted, false)));
+        using var refreshed = await OpenSharedAsync(url);
+        Assert.False((await JsonAsync(refreshed)).GetProperty("plan").GetProperty("items")[1]
+            .GetProperty("venue").GetProperty("isPromoted").GetBoolean());
+    }
+
+    [Fact]
     public async Task A_shared_plan_opens_without_an_account_and_shows_only_the_plan()
     {
         var (account, id) = await SavedPlanAsync();
