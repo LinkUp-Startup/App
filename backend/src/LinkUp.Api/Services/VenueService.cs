@@ -43,7 +43,12 @@ public sealed class VenueService(AppDbContext db) : IVenueService
             .Select(h => new OpeningHoursDto(h.Day, h.Opens, h.Closes))
             .ToList(),
         venue.EstimatedSpendPerPerson,
-        venue.Currency);
+        venue.Currency,
+        venue.Setting,
+        venue.VegetarianOptions,
+        venue.VeganOptions,
+        venue.GlutenFreeOptions,
+        venue.WheelchairAccessible);
 
     // Monday first as in the dataset (DayOfWeek starts at Sunday)
     private static int WeekdayIndex(DayOfWeek day) => ((int)day + 6) % 7;

@@ -20,7 +20,13 @@ public sealed record VenueDetailsDto(
     bool IsActive,
     IReadOnlyList<OpeningHoursDto> OpeningHours,
     decimal? EstimatedSpendPerPerson,
-    string Currency);
+    string Currency,
+    // Details for the venue screen (#372, data from #303). null = unknown, never a guess.
+    VenueSetting? Setting,
+    bool? VegetarianOptions,
+    bool? VeganOptions,
+    bool? GlutenFreeOptions,
+    bool? WheelchairAccessible);
 
 // One opening slot. Closes &lt;= Opens means it ends after midnight
 public sealed record OpeningHoursDto(DayOfWeek Day, TimeOnly Opens, TimeOnly Closes);
