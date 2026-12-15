@@ -126,6 +126,8 @@ public static class PlanValidator
                 problems.Add($"{label}: venue {stop.Venue.Id} visited twice");
             else if (valid.Count > 0 && stop.Start < valid[^1].End)
                 problems.Add($"{label}: venue {stop.Venue.Id} overlaps the previous stop");
+            else if (stop.Venue.IsPromoted && valid.Any(v => v.Venue.IsPromoted))
+                problems.Add($"{label}: venue {stop.Venue.Id} dropped, already visiting a promoted venue");
             else
                 valid.Add(stop);
         }

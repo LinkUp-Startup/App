@@ -213,6 +213,22 @@ On the server (Dokploy) set the environment variable `Ai__ApiKey`. Without a key
 
 ### Plan generation
 
+#### Promoted venues (#333)
+
+The database flag `Venues.IsPromoted` defaults to false. Only database operators can set it.
+After eligibility, pricing and taste filtering, each activity's weighted shuffle gives an ordinary
+venue weight 1, a promotion 1.5 and a liked venue 3. Weights do not stack. Disliked venues and
+categories get no promotion boost. When the whole list fits, all candidates reach the AI.
+The prompt uses promotion only to break ties after group preferences.
+
+Each plan may keep zero or one promoted stop. The validator keeps the earliest valid promoted
+visit, discards repeat visits and later promotions, then prices the remaining stops for the group.
+It applies the same checks to both AI attempts. The local stub considers eligible promotions first,
+fits visits to opening slots and checks pairs against the same budget and promotion limit.
+Swap options count promoted stops that would remain after replacement.
+
+#### Generation steps
+
 `POST /api/plans/generate`: filter venues → select candidates → `AiPlanService` → validate → plans.
 
 1. **Candidates** (`Planning/CandidateSelector.cs`): at most `PlanGeneration__MaxAiCandidates` (default 20) of the filtered venues go to the AI, split evenly across the selected activities and picked at random, so a broad request stays at about 3,500 input tokens (~$0.0007) and repeating it gives other venues. The AI may only use the venues it was sent.

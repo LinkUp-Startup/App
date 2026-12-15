@@ -53,6 +53,8 @@ public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs) : I
             throw new InvalidSwapException(nameof(request.Plan), "A place in this plan no longer exists.");
 
         var index = request.StopIndex;
+        var retainedPromotions = ids.Where((_, i) => i != index).Count(id => known[id].IsPromoted);
+        if (retainedPromotions > 1) return [];
         var stop = plan.Items[index];
         if (stop.EndTime <= stop.StartTime)
             throw new InvalidSwapException(nameof(request.Plan), "The stop ends before it starts.");
@@ -61,6 +63,7 @@ public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs) : I
         var candidates = await db.Venues.AsNoTracking()
             .Include(v => v.OpeningHours)
             .Where(v => v.IsActive && categories.Contains(v.Category) && !ids.Contains(v.Id))
+            .Where(v => retainedPromotions == 0 || !v.IsPromoted)
             .OpenDuring(stop.StartTime, stop.EndTime)
             .OrderBy(v => v.Id)
             .ToListAsync(cancellationToken);

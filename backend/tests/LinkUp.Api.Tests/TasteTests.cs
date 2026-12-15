@@ -174,7 +174,7 @@ public sealed class TasteTests
         [Fact]
         public void The_instructions_are_the_same_for_everyone_and_explain_taste()
         {
-            Assert.Equal("plans-v4", PlanPrompt.Version);
+            Assert.Equal("plans-v5", PlanPrompt.Version);
             Assert.Contains("11. `taste`", PlanPrompt.Instructions);
             Assert.Contains("likedVenueIds", PlanPrompt.Instructions);
             Assert.Contains("dislikedCategories", PlanPrompt.Instructions);
