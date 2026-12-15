@@ -97,7 +97,7 @@ public sealed class GroupPlanSwapServiceTests : IAsyncLifetime
 
     private Task<SwapStopResult> SwapAsync(
         Guid? user = null, Guid? planId = null, int stopIndex = 0, int venueId = 3) =>
-        new GroupPlanSwapService(_db, new PlanSwapService(_db, new PlanCostService()))
+        new GroupPlanSwapService(_db, new PlanSwapService(_db, new PlanCostService(), new TestForecast()))
             .SwapStopAsync(user ?? Member, _groupId, _roundId, planId ?? PlanId, stopIndex, venueId, default);
 
     private async Task<Plan> StoredPlanAsync()

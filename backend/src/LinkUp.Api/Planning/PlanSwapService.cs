@@ -29,7 +29,7 @@ public interface IPlanSwapService
 /// <see cref="PlanValidator"/>), fully priced, within the budget, and not much further away than the original.
 /// Venues, prices and distances are read from the database; only the plan's shape comes from the app.
 /// </summary>
-public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs) : IPlanSwapService
+public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs, IWeatherForecastService weather) : IPlanSwapService
 {
     public const int MaxOptions = 5;
     /// <summary>How much longer the way to and from the new stop may be than to and from the old one.</summary>
@@ -83,11 +83,20 @@ public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs) : I
             ? rest + cost <= budget
             : originalCost is not { } old || cost <= old;
 
+        var retained = plan.Items.Select((item, i) => (Item: item, Venue: known[ids[i]]))
+            .Where((_, i) => i != index).ToList();
+        var outdoor = await OutdoorAvailability.ForAsync(weather,
+            candidates.Concat(retained.Select(r => r.Venue)),
+            plan.Items.Min(i => i.StartTime), plan.Items.Max(i => i.EndTime), cancellationToken);
+        if (outdoor is not null && retained.Any(r =>
+            !outdoor.Allows(r.Venue, r.Item.StartTime, r.Item.EndTime))) return [];
+
         var groupSize = request.GroupSize ?? GroupSizeOf(plan);
         return candidates
             .Select(venue => (Venue: venue, Cost: CostPerPerson(venue), Legs: Legs(venue),
                 Slot: PlanValidator.FitToOpeningHours(venue, stop.StartTime, stop.EndTime)))
             .Where(c => c.Cost is { } cost && FitsBudget(cost) && c.Slot is not null && c.Legs <= maxLegs)
+            .Where(c => outdoor?.Allows(c.Venue, c.Slot!.Value.Start, c.Slot.Value.End) != false)
             .OrderBy(c => c.Legs).ThenBy(c => c.Venue.Id)
             .Take(MaxOptions)
             .Select(c => WithStop(request, known, ids, c.Venue, c.Slot!.Value, groupSize))

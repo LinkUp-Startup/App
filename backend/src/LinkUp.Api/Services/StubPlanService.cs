@@ -14,11 +14,11 @@ public sealed class StubPlanService(IPlanCostService costs) : IPlanService
 {
     public Task<IReadOnlyList<PlanDto>> GeneratePlansAsync(
         NightPreferencesDto preferences, IReadOnlyList<Venue> candidates, CancellationToken cancellationToken) =>
-        GeneratePlansAsync(preferences, candidates, null, cancellationToken);
+        GeneratePlansAsync(preferences, candidates, null, null, cancellationToken);
 
     public Task<IReadOnlyList<PlanDto>> GeneratePlansAsync(
         NightPreferencesDto preferences, IReadOnlyList<Venue> candidates, TasteProfile? taste,
-        CancellationToken cancellationToken)
+        OutdoorAvailability? outdoor, CancellationToken cancellationToken)
     {
         PlanBudgetValidation.ValidatePreferences(preferences);
         var plans = new List<PlanDto>();
@@ -30,7 +30,7 @@ public sealed class StubPlanService(IPlanCostService costs) : IPlanService
             if (used.Contains(venue.Id)) continue;
             if (!PlanBudgetValidation.TryEstimate([venue], preferences, costs, out _, out _))
                 continue;
-            if (venue.IsPromoted && PlanValidator.FitToOpeningHours(venue, preferences.StartTime, preferences.EndTime) is null)
+            if (Slot(venue, preferences.StartTime, preferences.EndTime, venue.IsPromoted, outdoor) is null)
             {
                 noSlot = true;
                 continue;
@@ -38,11 +38,11 @@ public sealed class StubPlanService(IPlanCostService costs) : IPlanService
 
             // Only the second plan has two stops, so a night out shows both kinds.
             var stops = new List<Venue> { venue };
-            if (plans.Count == 1 && PartnerFor(venue, candidates, used, preferences) is { } partner)
+            if (plans.Count == 1 && PartnerFor(venue, candidates, used, preferences, outdoor) is { } partner)
                 stops.Add(partner);
 
             foreach (var stop in stops) used.Add(stop.Id);
-            plans.Add(ToPlan(stops, preferences));
+            plans.Add(ToPlan(stops, preferences, outdoor));
         }
 
         if (plans.Count == 0 && noSlot)
@@ -54,21 +54,29 @@ public sealed class StubPlanService(IPlanCostService costs) : IPlanService
         return Task.FromResult<IReadOnlyList<PlanDto>>(plans);
     }
 
+    private static (DateTimeOffset Start, DateTimeOffset End)? Slot(Venue venue, DateTimeOffset start,
+        DateTimeOffset end, bool hasPromotion, OutdoorAvailability? outdoor)
+    {
+        if (outdoor is not null && OutdoorAvailability.NeedsDryWeather(venue))
+            return outdoor.DrySlot(venue, start, end);
+        return hasPromotion ? PlanValidator.FitToOpeningHours(venue, start, end) : (start, end);
+    }
+
     /// <summary>A second venue for the night that fits the budget together with the first, preferably of another kind.</summary>
     private Venue? PartnerFor(
-        Venue first, IReadOnlyList<Venue> candidates, HashSet<int> used, NightPreferencesDto preferences)
+        Venue first, IReadOnlyList<Venue> candidates, HashSet<int> used, NightPreferencesDto preferences,
+        OutdoorAvailability? outdoor)
     {
         var middle = preferences.StartTime + (preferences.EndTime - preferences.StartTime) / 2;
-        var firstFits = PlanValidator.FitToOpeningHours(first, preferences.StartTime, middle) is not null;
         var others = candidates.Where(c => c.Id != first.Id && !used.Contains(c.Id))
             .Where(c => !first.IsPromoted || !c.IsPromoted)
-            .Where(c => (!first.IsPromoted && !c.IsPromoted) ||
-                (firstFits && PlanValidator.FitToOpeningHours(c, middle, preferences.EndTime) is not null));
+            .Where(c => Slot(first, preferences.StartTime, middle, first.IsPromoted || c.IsPromoted, outdoor) is not null &&
+                Slot(c, middle, preferences.EndTime, first.IsPromoted || c.IsPromoted, outdoor) is not null);
         return others.OrderBy(c => c.Category == first.Category)
             .FirstOrDefault(c => PlanBudgetValidation.TryEstimate([first, c], preferences, costs, out _, out _));
     }
 
-    private PlanDto ToPlan(IReadOnlyList<Venue> stops, NightPreferencesDto preferences)
+    private PlanDto ToPlan(IReadOnlyList<Venue> stops, NightPreferencesDto preferences, OutdoorAvailability? outdoor)
     {
         PlanBudgetValidation.TryEstimate(stops, preferences, costs, out var estimate, out _);
         // The night is shared equally by the stops, one after the other.
@@ -84,12 +92,9 @@ public sealed class StubPlanService(IPlanCostService costs) : IPlanService
                 : 0;
             var startTime = preferences.StartTime + slot * items.Count;
             var endTime = items.Count == stops.Count - 1 ? preferences.EndTime : startTime + slot;
-            if (hasPromotion)
-            {
-                var open = PlanValidator.FitToOpeningHours(venue, startTime, endTime)!.Value;
-                startTime = open.Start.ToOffset(startTime.Offset);
-                endTime = open.End.ToOffset(endTime.Offset);
-            }
+            var open = Slot(venue, startTime, endTime, hasPromotion, outdoor)!.Value;
+            startTime = open.Start.ToOffset(startTime.Offset);
+            endTime = open.End.ToOffset(endTime.Offset);
             items.Add(new PlanItemDto(
                 PlanValidator.ToVenueDto(venue, preferences), startTime, endTime,
                 estimate.ItemCostsPerPerson[items.Count]!.Value,

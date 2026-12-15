@@ -18,7 +18,7 @@ Listens on `http://0.0.0.0:5000` (what the app's `EXPO_PUBLIC_API_URL` expects; 
 ## Lleida weather (#343)
 
 Inject `IWeatherForecastService` and pass the plan's `StartTime`, `EndTime` and cancellation token to
-`GetForecastAsync`. No weather call runs during plan generation yet. The service uses the venue time zone
+`GetForecastAsync`. The service uses the venue time zone
 (`Europe/Madrid`) and accepts windows up to the planner's 12-hour limit, within today and the next 15 local dates.
 
 [Open-Meteo](https://open-meteo.com/en/docs) reports precipitation over the preceding hour. For a 21:00–02:00
@@ -41,6 +41,24 @@ Override `WeatherOptions` defaults through the `Weather` configuration section o
 | `Weather__TimeoutSeconds` | 5 |
 | `Weather__RefreshMinutes` | 30 |
 | `Weather__MaxAgeMinutes` | 120 from retrieval, including fresh time |
+
+### Outdoor stops (#344)
+
+After the standard venue and price filters, the solo and group planners request one forecast for the night
+if any candidate lacks confirmed indoor space. `Indoor` and `IndoorAndOutdoor` venues can host guests inside.
+`Outdoor` and unknown settings need a dry interval, including promoted venues. No classification is guessed
+from the activity, name or tags. The existing outdoor preference matches venues with a terrace or outside space.
+
+An hour is unsuitable if the forecast shows any precipitation, rain or showers, a wet WMO code
+(drizzle, rain, rain showers or thunderstorms), or certain precipitation (100%). A probability below 100%
+alone does not establish rain. A required zero total can establish dry conditions when optional components
+are absent. Missing hours never count as dry. Only fresh fetched or cached forecasts support outdoor visits.
+Stale or unavailable forecasts leave indoor options eligible. Too few suitable venues returns HTTP 422.
+
+Adjacent dry hours form windows. Every outdoor stop must fit entirely inside a window, so a visit may end
+when rain starts or begin when rain ends. Candidates must have a usable dry opening slot before ranking.
+The AI receives the windows and the server checks each stop after trimming to opening hours on both attempts.
+Invalid stops are dropped before pricing. The local planner and swap suggestions also respect dry windows.
 
 ## Local database
 
