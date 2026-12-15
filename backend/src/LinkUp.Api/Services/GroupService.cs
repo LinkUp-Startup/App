@@ -208,6 +208,7 @@ public sealed class GroupService(AppDbContext db, TimeProvider clock) : IGroupSe
                 SourcePlanId = Guid.TryParse(plan.Id, out var id) ? id : null,
                 Title = plan.Title,
                 Summary = plan.Summary,
+                WeatherSummary = plan.WeatherSummary,
                 EstimatedCostPerPerson = plan.EstimatedCostPerPerson,
                 EstimatedTotalCost = plan.EstimatedTotalCost,
                 TotalDistanceKm = plan.TotalDistanceKm,

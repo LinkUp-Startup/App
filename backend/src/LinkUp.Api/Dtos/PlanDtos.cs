@@ -18,7 +18,12 @@ public sealed record PlanDto(
     // For the whole group: the cost per person times the group size. Null like the cost per person.
     decimal? EstimatedTotalCost,
     // Required so a save that leaves it out gets a 400 instead of silently storing 0.
-    [property: JsonRequired] double TotalDistanceKm);
+    [property: JsonRequired] double TotalDistanceKm)
+{
+    // Display snapshot for this schedule. Older plans and unavailable forecasts have no line.
+    [MaxLength(PlanWeather.MaxLength)]
+    public string? WeatherSummary { get; init; }
+}
 
 public sealed record PlanItemDto(
     VenueDto Venue,

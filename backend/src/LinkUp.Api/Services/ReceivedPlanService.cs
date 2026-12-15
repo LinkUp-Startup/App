@@ -37,6 +37,7 @@ public sealed class ReceivedPlanService(AppDbContext db, TimeProvider clock) : I
                 SourcePlanId = original.SourcePlanId,
                 Title = original.Title,
                 Summary = original.Summary,
+                WeatherSummary = original.WeatherSummary,
                 EstimatedCostPerPerson = original.EstimatedCostPerPerson,
                 EstimatedTotalCost = original.EstimatedTotalCost,
                 TotalDistanceKm = original.TotalDistanceKm,

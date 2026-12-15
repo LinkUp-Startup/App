@@ -69,6 +69,8 @@ public sealed class GroupPlansEndpointTests(AuthApiFactory factory) : IClassFixt
         Assert.Equal(bob.DisplayName, round.GetProperty("createdBy").GetProperty("displayName").GetString());
         var plans = round.GetProperty("plans").EnumerateArray().ToArray();
         Assert.InRange(plans.Length, 2, 3);
+        Assert.All(plans, plan => Assert.Equal("Forecast at planning · 15°C · Clear",
+            plan.GetProperty("weatherSummary").GetString()));
         Assert.All(plans, plan => Assert.Equal(
             plan.GetProperty("estimatedCostPerPerson").GetDecimal() * 3, plan.GetProperty("estimatedTotalCost").GetDecimal()));
 

@@ -37,8 +37,8 @@ public sealed class PlanGenerator(
         if (candidates.Count < minimum)
             return new PlanGenerationResult.TooFewCandidates(CandidateProblem(preferences, candidates.Count, minimum));
 
-        var outdoor = await OutdoorAvailability.ForAsync(weather, candidates,
-            preferences.StartTime, preferences.EndTime, cancellationToken);
+        var forecast = await weather.GetForecastAsync(preferences.StartTime, preferences.EndTime, cancellationToken);
+        var outdoor = OutdoorAvailability.FromForecast(forecast);
         if (outdoor is not null)
         {
             candidates.RemoveAll(v => OutdoorAvailability.NeedsDryWeather(v) &&
@@ -56,8 +56,8 @@ public sealed class PlanGenerator(
 
         try
         {
-            return new PlanGenerationResult.Generated(
-                await planService.GeneratePlansAsync(preferences, candidates, taste, outdoor, cancellationToken));
+            var plans = await planService.GeneratePlansAsync(preferences, candidates, taste, outdoor, cancellationToken);
+            return new PlanGenerationResult.Generated(plans.Select(p => PlanWeather.Apply(p, forecast)).ToList());
         }
         catch (PlanBudgetException ex)
         {

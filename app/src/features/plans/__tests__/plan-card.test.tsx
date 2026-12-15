@@ -12,6 +12,27 @@ import { PlanCard } from '@/features/plans/plan-card';
 import { tapasPlan } from './fixtures/plans';
 
 describe('PlanCard', () => {
+  it('updates the visible forecast with the selected plan, including stale data', async () => {
+    const clear = 'Forecast at planning · 16°C · Partly cloudy';
+    const stale = 'Forecast (may be outdated) · Rain expected';
+    const view = await render(<PlanCard plan={{ ...tapasPlan, weatherSummary: clear }} />);
+    expect(screen.getByText(clear)).toBeVisible();
+    expect(screen.getByText(tapasPlan.title)).toBeVisible();
+    await view.rerender(<PlanCard plan={{ ...tapasPlan, id: 'later', weatherSummary: stale }} />);
+    expect(screen.queryByText(clear)).toBeNull();
+    expect(screen.getByText(stale)).toBeVisible();
+  });
+
+  it.each([undefined, null, '  ', { code: 0 }])(
+    'handles missing or invalid weather %p',
+    async (value) => {
+      const plan = JSON.parse(JSON.stringify({ ...tapasPlan, weatherSummary: value }));
+      await render(<PlanCard plan={plan} />);
+      expect(screen.getByText('Weather forecast unavailable')).toBeVisible();
+      expect(screen.queryByText(/°C/)).toBeNull();
+    },
+  );
+
   it('keeps the disclosure on its venue when switching plans or refreshing a stop', async () => {
     const [first, last] = tapasPlan.items;
     const promoted = { ...last, venue: { ...last.venue, isPromoted: true } };
