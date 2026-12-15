@@ -318,7 +318,7 @@ Conventions: constructor injection, one interface per service, controllers never
 
 ## Error monitoring
 
-Unhandled errors are reported to Sentry when `Sentry__Dsn` is set (the server). Without it Sentry stays off. No personal data is sent: no IP addresses, users, cookies or request bodies. Setup: [docs/production.md](../docs/production.md).
+Unhandled errors, traces and logs go to Sentry (project `linkup-api`) when `Sentry:Dsn` is set. `appsettings.Production.json` sets it, so only the Docker image sends anything; local runs and tests don't. No personal data is sent: no IP addresses, users, cookies or request bodies. Setup: [docs/production.md](../docs/production.md).
 
 ## Premium (Stripe, test mode)
 

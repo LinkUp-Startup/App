@@ -22,7 +22,8 @@ using LinkUp.Api.Data.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Error reports go to Sentry when Sentry__Dsn is set (the server); without it Sentry stays off (local, tests).
+// Errors, traces and logs go to Sentry (project linkup-api) when Sentry:Dsn is set: appsettings.Production.json
+// sets it for the server; local runs and tests leave it empty, so Sentry stays off there.
 // Unhandled errors reach it through the error log in ExceptionHandlingMiddleware.
 builder.WebHost.UseSentry(options =>
 {
@@ -30,7 +31,9 @@ builder.WebHost.UseSentry(options =>
     // No personal data: no IP addresses, user names, cookies or request bodies.
     options.SendDefaultPii = false;
     options.MaxRequestBodySize = Sentry.Extensibility.RequestSize.None;
-    options.TracesSampleRate = 0;
+    options.EnableLogs = true;
+    // Every request traced while developing, 10% on the server.
+    options.TracesSampleRate = builder.Environment.IsProduction() ? 0.1 : 1.0;
 });
 
 var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() ?? new CorsOptions();

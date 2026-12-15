@@ -14,7 +14,10 @@ RUN npm ci --ignore-scripts
 COPY shared/ /repo/shared/
 COPY web/ ./
 # public/ is empty for now and git doesn't keep empty folders; the runtime stage copies it.
-RUN mkdir -p public && npm run build
+# Optional: with a Sentry auth token (Dokploy build argument) the build uploads source maps, so production
+# errors show readable stack traces. Only this build stage sees it; the runtime image doesn't contain it.
+ARG SENTRY_AUTH_TOKEN
+RUN mkdir -p public && SENTRY_AUTH_TOKEN="$SENTRY_AUTH_TOKEN" npm run build
 
 FROM node:22-alpine AS runtime
 WORKDIR /app

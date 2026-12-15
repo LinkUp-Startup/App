@@ -11,44 +11,26 @@ Production has its own PostgreSQL 18 database. `project_dev` stays for developme
 3. On the API application set `ConnectionStrings__Default` to that URL and redeploy. The API runs the migrations and seeds the venues on startup.
 4. Check `https://linkup-api.th7bo.dev/health` answers `Healthy`.
 
-Production also has its own values, all as Dokploy environment variables: `Jwt__SigningKey` (a new one, not the dev key), `Ai__ApiKey`, `Stripe__SecretKey`, `Stripe__WebhookSecret` (test mode) and `Sentry__Dsn`.
-
-## Backups (#299)
-
-Dokploy backs up the database every day to S3-compatible storage.
-
-1. **Settings → S3 Destinations**: add a bucket (for example Cloudflare R2 free tier or Backblaze B2) and use **Test connection**.
-2. On the `linkup_prod` database, **Backups → Create backup**: that destination, schedule `0 3 * * *` (every day at 03:00), keep the last 7, prefix `linkup-prod/`.
-3. Use **Run manually** once and check the file appears in the bucket.
-
-### Trying a restore
-
-Restore into a scratch database, never over production:
-
-1. Create a temporary PostgreSQL 18 database in Dokploy, for example `linkup_restore_test`.
-2. On it, **Backups → Restore**, pick the latest file of `linkup_prod`.
-3. Check the data arrived, for example in the database's terminal:
-
-   ```sql
-   SELECT count(*) FROM "Venues";
-   SELECT count(*) FROM "AspNetUsers";
-   ```
-
-4. Delete the temporary database.
+Production also has its own values, all as Dokploy environment variables: `Jwt__SigningKey` (a new one, not the dev key), `Ai__ApiKey`, `Stripe__SecretKey` and `Stripe__WebhookSecret` (test mode).
 
 ## Error monitoring (#300)
 
-Errors go to Sentry (free Developer plan). Each part only reports when its DSN is set, so local runs and tests send nothing.
+Errors, traces (10% of requests) and logs go to Sentry, organization `linkup-yl`, one project per part. A DSN only allows sending events, so the DSNs are in the code; only production sends anything.
 
-| Part | Setting | Where |
+| Part | Project | DSN set in |
 | --- | --- | --- |
-| API | `Sentry__Dsn` | Dokploy environment of the API |
-| Website | `SENTRY_DSN` | Dokploy environment of the website (server-side errors) |
-| App | `EXPO_PUBLIC_SENTRY_DSN` | EAS environment variable for the `preview` environment |
+| API | `linkup-api` | `backend/src/LinkUp.Api/appsettings.Production.json` (used by the Docker image) |
+| Website | `linkup-web` | `web/src/lib/sentry.ts`, sends only from production builds. Browser errors go through the site itself (`tunnel`), so the Content Security Policy stays `connect-src 'self'` |
+| App | `linkup-app` | `EXPO_PUBLIC_SENTRY_DSN` in `app/eas.json` (the APK build) |
 
-Create one Sentry project per part (ASP.NET Core, Next.js, React Native) and copy each DSN.
+No personal data is sent: no user, IP address, cookies, headers or request bodies. No Session Replay for the same reason.
 
-No personal data is sent: no user, IP address, cookies, headers or request bodies. The API only reports errors (no performance tracing), and its request bodies are never attached.
+### Readable stack traces
+
+The website and app are minified in production. Their builds upload source maps when they have a Sentry auth token (Sentry → Settings → Auth Tokens, organization token). Never commit it.
+
+- Website: in Dokploy, add the build argument `SENTRY_AUTH_TOKEN` to the website application and redeploy.
+- App: `npx eas-cli@latest env:create --environment preview --name SENTRY_AUTH_TOKEN --value "sntrys_..." --visibility secret`, then remove `SENTRY_DISABLE_AUTO_UPLOAD` from `app/eas.json`.
 
 ## Android APK (#301)
 
@@ -59,7 +41,6 @@ Once, from `app/`:
 ```bash
 npx eas-cli@latest login
 npx eas-cli@latest init                 # links the project, adds its id to app.json
-npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_SENTRY_DSN --value "https://...ingest.sentry.io/..." --visibility plaintext
 ```
 
 Each build:
