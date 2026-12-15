@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { render, screen, userEvent, within } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { ApiError, NetworkError } from '@/api/client';
@@ -64,6 +64,47 @@ afterEach(() => {
 });
 
 const ads = () => screen.queryAllByLabelText('Advertisement placeholder: ads go here');
+
+it('keeps the disclosure on the right stop from generation through a swap and save', async () => {
+  const user = userEvent.setup();
+  withParams({ preferences: JSON.stringify(preferences) });
+  const [first, last] = tapasPlan.items;
+  const promoted = { ...last, venue: { ...last.venue, isPromoted: true } };
+  const generated = { ...tapasPlan, items: [first, promoted] };
+  const replacement = {
+    ...last,
+    venue: { ...last.venue, id: '90', name: 'Another pub', isPromoted: false },
+  };
+  const swapped = { ...generated, items: [first, replacement] };
+  const api = jest.requireActual<typeof import('@/api/plans')>('@/api/plans');
+  generatePlansMock.mockImplementationOnce(api.generatePlans);
+  jest.mocked(swapOptions).mockImplementationOnce(api.swapOptions);
+  const fetchMock = jest
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(new Response(JSON.stringify({ plans: [generated] })))
+    .mockResolvedValueOnce(new Response(JSON.stringify({ options: [swapped] })));
+  try {
+    await render(<PlanResultsScreen />);
+    const stop = await screen.findByLabelText(/^Stop 2: Pub Legend \(Sponsored\)/);
+    expect(within(stop).getByText('Sponsored')).toBeVisible();
+    expect(within(stop).getByText('Estimated €5.50 per person')).toBeVisible();
+    expect(screen.getAllByText('Sponsored')).toHaveLength(1);
+    await user.press(screen.getByRole('button', { name: 'Swap Pub Legend' }));
+    await user.press(await screen.findByRole('button', { name: 'Swap to Another pub' }));
+    expect(await screen.findByLabelText(/^Stop 2: Another pub, Drinks/)).toBeOnTheScreen();
+    expect(screen.queryByText('Sponsored')).toBeNull();
+    expect(screen.queryByLabelText(/Sponsored/)).toBeNull();
+    await user.press(screen.getByRole('button', { name: 'Save Tapas and drinks' }));
+    await screen.findByRole('button', { name: 'Tapas and drinks saved' });
+    expect((await getSavedPlans())[0].items).toEqual(swapped.items);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'http://api.test/api/plans/generate',
+      'http://api.test/api/plans/swap-options',
+    ]);
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
 
 it('discloses the promoted stop alongside ordinary generated plans', async () => {
   withParams({ preferences: JSON.stringify(preferences) });
