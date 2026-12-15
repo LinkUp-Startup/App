@@ -58,6 +58,29 @@ public sealed class PromotedVenuePostgresTests(AuthApiFactory factory) : IClassF
 
 public sealed class PromotedVenueTests
 {
+    private sealed class EqualDraws : Random
+    {
+        public override double NextDouble() => 0.5;
+    }
+
+    [Fact]
+    public void On_equal_draws_promotion_breaks_a_tie_but_does_not_override_taste_or_activity_balance()
+    {
+        var ordinary = Venue(1);
+        var promoted = Promoted(2);
+        var dinner = Venue(3, VenueCategory.Restaurant);
+        var candidates = new[] { ordinary, promoted, dinner };
+        int[] Pick(TasteProfile? taste) => CandidateSelector.Select(
+            candidates, [Activity.Drinks, Activity.Dinner], 2, new EqualDraws(), taste)
+            .Select(v => v.Id).ToArray();
+
+        Assert.Equal([2, 3], Pick(null));
+        Assert.Equal([1, 3], Pick(TasteProfile.From([new RatedVenue(1, VenueCategory.Bar, true, Start)])));
+        Assert.Equal([1, 3], Pick(TasteProfile.From([new RatedVenue(2, VenueCategory.Bar, false, Start)])));
+        promoted.IsPromoted = false;
+        Assert.Equal([1, 3], Pick(null));
+    }
+
     private static Venue Promoted(int id)
     {
         var venue = Venue(id);

@@ -4,6 +4,26 @@ import Home from '../page';
 import VenueOwnersPage from '../for-venue-owners/page';
 
 describe('venue sponsorship', () => {
+  it('organizes the sponsorship rules under navigable headings and keeps examples unsponsored', () => {
+    const view = render(<VenueOwnersPage />);
+    const main = within(screen.getByRole('main'));
+    expect(
+      main.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['How sponsorship works', 'The group comes first', 'Interested in sponsoring?']);
+    const steps = within(main.getByRole('region', { name: 'How sponsorship works' }));
+    expect(
+      steps.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual(['Promote your venue', 'Reach the right groups', 'Keep it clear']);
+    expect(main.getByRole('region', { name: 'The group comes first' })).toHaveTextContent(
+      'Some nights have no sponsored stops',
+    );
+
+    view.rerender(<Home />);
+    const example = within(screen.getByRole('figure'));
+    expect(example.getAllByRole('article')).toHaveLength(3);
+    expect(example.queryByText('Sponsored')).toBeNull();
+  });
+
   it('links from the home footer without replacing existing destinations', () => {
     render(<Home />);
     const footer = within(screen.getByRole('navigation', { name: 'Footer' }));

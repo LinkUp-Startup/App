@@ -36,6 +36,29 @@ async function openLink(text = link) {
 }
 
 describe('SharedPlanScreen', () => {
+  it('updates the label when the same shared plan is opened again with a different promotion', async () => {
+    const [first, last] = tapasPlan.items;
+    const initial = [{ ...first, venue: { ...first.venue, isPromoted: true } }, last];
+    const updated = [first, { ...last, venue: { ...last.venue, isPromoted: true } }];
+    jest
+      .mocked(getSharedPlan)
+      .mockResolvedValueOnce({ plan: { ...tapasPlan, items: initial } })
+      .mockResolvedValueOnce({ plan: { ...tapasPlan, items: updated } })
+      .mockResolvedValueOnce({ plan: tapasPlan });
+    const user = await openLink();
+    expect(await screen.findByLabelText(/^Stop 1: Teresa Carles \(Sponsored\)/)).toBeOnTheScreen();
+    expect(screen.getAllByText('Sponsored')).toHaveLength(1);
+
+    await user.press(screen.getByRole('button', { name: 'Open plan' }));
+    expect(await screen.findByLabelText(/^Stop 2: Pub Legend \(Sponsored\)/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Stop 1: Teresa Carles, Dinner/)).toBeOnTheScreen();
+    expect(screen.getAllByText('Sponsored')).toHaveLength(1);
+
+    await user.press(screen.getByRole('button', { name: 'Open plan' }));
+    expect(await screen.findByLabelText(/^Stop 2: Pub Legend, Drinks/)).toBeOnTheScreen();
+    expect(screen.queryByText('Sponsored')).toBeNull();
+  });
+
   it('opens the plan behind a pasted link', async () => {
     jest.mocked(Clipboard.getStringAsync).mockResolvedValue(`Tapas, Fri 30 Oct\n${link}`);
     jest.mocked(getSharedPlan).mockResolvedValue({ plan: tapasPlan });
