@@ -15,6 +15,33 @@ Listens on `http://0.0.0.0:5000` (what the app's `EXPO_PUBLIC_API_URL` expects; 
 - Health check: `GET /health` — `200` when the API and database are reachable, `503` otherwise
 - Generate plans: `POST /api/plans/generate`
 
+## Lleida weather (#343)
+
+Inject `IWeatherForecastService` and pass the plan's `StartTime`, `EndTime` and cancellation token to
+`GetForecastAsync`. No weather call runs during plan generation yet. The service uses the venue time zone
+(`Europe/Madrid`) and accepts windows up to the planner's 12-hour limit, within today and the next 15 local dates.
+
+[Open-Meteo](https://open-meteo.com/en/docs) reports precipitation over the preceding hour. For a 21:00–02:00
+visit the five intervals end at 22:00 through 02:00. Partial hours are included. UTC queries and Unix timestamps
+preserve skipped and repeated local hours. Temperature is measured at the interval end. Missing temperature,
+rain, showers or weather code remain null. Missing hourly totals, probabilities or timestamps invalidate the window.
+
+The in-process cache shares requests covering the same hourly intervals. `Fetched` and `Cached` are fresh.
+After a failed refresh, `Stale` preserves the original UTC `FetchedAt` until the maximum age. Failures pause
+retries for that window for one minute. `Unavailable` has no hours or retrieval time and implies no weather conditions.
+Restarts clear the cache. Instances do not share data.
+
+Override `WeatherOptions` defaults through the `Weather` configuration section or environment variables.
+
+| Variable | Default |
+| --- | --- |
+| `Weather__BaseUrl` | `https://api.open-meteo.com/v1/` |
+| `Weather__Latitude` | 41.6164 |
+| `Weather__Longitude` | 0.6236 |
+| `Weather__TimeoutSeconds` | 5 |
+| `Weather__RefreshMinutes` | 30 |
+| `Weather__MaxAgeMinutes` | 120 from retrieval, including fresh time |
+
 ## Local database
 
 PostgreSQL 18 runs in a container defined in `docker-compose.yml` at the repo root. The image is multi-arch (x86-64 and ARM64), so it works on every laptop and on the VPS.
