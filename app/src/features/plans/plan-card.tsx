@@ -205,6 +205,13 @@ function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
             {activityName(item.venue.category)} · {item.venue.address}
           </ThemedText>
           <ThemedText type="small">{price}</ThemedText>
+          {/* Shows the stop opens its venue (#372); the whole stop is the button. */}
+          <View style={styles.details} importantForAccessibility="no-hide-descendants">
+            <ThemedText type="label" themeColor="tint">
+              View details
+            </ThemedText>
+            <Icon name="chevron-forward" size={14} color="tint" />
+          </View>
           {leg !== '' && (
             <View style={[styles.leg, { backgroundColor: theme.inputFill }]}>
               <Icon name="walk" size={14} color="textSecondary" />
@@ -341,6 +348,13 @@ const styles = StyleSheet.create({
   },
   venue: {
     flexShrink: 1,
+  },
+  details: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    gap: Spacing.half,
+    marginTop: Spacing.half,
   },
   leg: {
     alignItems: 'center',
