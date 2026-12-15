@@ -55,6 +55,13 @@ afterEach(() => {
 });
 
 describe('SavedPlansScreen', () => {
+  it('is called My plans (#408)', async () => {
+    await render(<SavedPlansScreen />);
+
+    expect(await screen.findByText('My plans')).toBeOnTheScreen();
+    expect(screen.queryByText('Saved plans')).not.toBeOnTheScreen();
+  });
+
   it('keeps the sponsored venue identifiable in the saved route', async () => {
     const [first, last] = tapasPlan.items;
     await savePlan({

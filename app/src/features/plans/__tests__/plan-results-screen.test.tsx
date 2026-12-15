@@ -354,7 +354,7 @@ describe('PlanResultsScreen', () => {
     await render(<PlanResultsScreen />);
 
     await user.press(screen.getByRole('button', { name: 'Change preferences' }));
-    await user.press(screen.getByRole('button', { name: 'View saved plans' }));
+    await user.press(screen.getByRole('button', { name: 'View my plans' }));
 
     expect(router.back).toHaveBeenCalled();
     expect(router.navigate).toHaveBeenCalledWith('/saved');

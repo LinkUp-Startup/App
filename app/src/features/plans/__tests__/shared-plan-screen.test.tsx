@@ -104,7 +104,7 @@ describe('SharedPlanScreen', () => {
 
     expect(await screen.findByText(/Saved on this phone/)).toBeOnTheScreen();
     expect((await getSavedPlans()).map((p) => p.id)).toEqual([tapasPlan.id]);
-    await user.press(screen.getByRole('button', { name: 'Open in saved plans' }));
+    await user.press(screen.getByRole('button', { name: 'Open in My plans' }));
     expect(router.replace).toHaveBeenCalledWith({
       pathname: '/saved-plan/[id]',
       params: { id: tapasPlan.id },
@@ -152,7 +152,7 @@ describe('SharedPlanScreen', () => {
 
     await openLink();
 
-    expect(await screen.findByText('This plan is already in your saved plans.')).toBeOnTheScreen();
+    expect(await screen.findByText('This plan is already in My plans.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Save to my plans' })).not.toBeOnTheScreen();
   });
 });
