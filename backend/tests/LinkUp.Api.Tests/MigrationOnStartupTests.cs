@@ -67,6 +67,18 @@ public sealed class MigrationOnStartupTests
     }
 
     [Fact]
+    public async Task Venue_promotion_migration_preserves_existing_venues_as_unpromoted()
+    {
+        using var factory = new AuthApiFactory();
+        await SeedThenRollBackAsync(factory, "_AddVenuePromotion");
+
+        var venues = await factory.WithDbAsync(db => db.Venues.AsNoTracking().OrderBy(v => v.Id).ToListAsync());
+        Assert.Equal(VenueSeedData.Load().OrderBy(v => v.Id).Select(v => (v.Id, v.Name)),
+            venues.Select(v => (v.Id, v.Name)));
+        Assert.All(venues, venue => Assert.False(venue.IsPromoted));
+    }
+
+    [Fact]
     public async Task A_database_that_already_has_the_venues_gets_their_new_details()
     {
         // Seeded before #303: the venues exist, the detail columns don't, and every venue was still active.

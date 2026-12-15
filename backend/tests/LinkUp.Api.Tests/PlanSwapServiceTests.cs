@@ -74,6 +74,20 @@ public sealed class PlanSwapServiceTests : IAsyncLifetime
 
     private PlanSwapService Service() => new(_db, new PlanCostService());
 
+    [Fact]
+    public async Task A_promoted_replacement_requires_no_other_promoted_stop()
+    {
+        foreach (var id in new[] { 1, 2, 3 })
+            (await _db.Venues.FindAsync(id))!.IsPromoted = true;
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(["11", "4"], (await Options()).Select(o => o.Items[0].Venue.Id));
+        Assert.Empty(await Options(plan: Plan with { Items = [.. Plan.Items, Plan.Items[1]] }));
+        (await _db.Venues.FindAsync(2))!.IsPromoted = false;
+        await _db.SaveChangesAsync();
+        Assert.Contains(await Options(), o => o.Items[0].Venue.Id == "3");
+    }
+
     private Task<IReadOnlyList<PlanDto>> Options(
         int stopIndex = 0, decimal? budget = null, int? groupSize = null, GeoPointDto? start = null, PlanDto? plan = null) =>
         Service().GetOptionsAsync(new SwapOptionsRequest(plan ?? Plan, stopIndex, budget, groupSize, start), default);

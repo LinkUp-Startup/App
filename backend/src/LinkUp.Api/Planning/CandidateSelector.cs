@@ -9,6 +9,16 @@ public static class CandidateSelector
 {
     /// <summary>How many times more likely a venue the person liked is to be picked than one they didn't rate.</summary>
     public const double LikedWeight = 3;
+    private const double PromotedWeight = 1.5;
+
+    internal static double Weight(Venue venue, TasteProfile? taste)
+    {
+        // A like takes precedence. Promotion never stacks with it.
+        if (taste?.LikedVenueIds.Contains(venue.Id) == true) return LikedWeight;
+        if (!venue.IsPromoted || taste?.DislikedVenueIds.Contains(venue.Id) == true ||
+            taste?.DislikedCategories.Contains(venue.Category) == true) return 1;
+        return PromotedWeight;
+    }
 
     /// <summary>
     /// Takes turns between the selected activities, picking a random venue for each, until <paramref name="max"/>
@@ -23,14 +33,12 @@ public static class CandidateSelector
         if (candidates.Count <= max) return candidates;
 
         // A weighted shuffle: the smaller the key the earlier the venue, and a heavier venue gets smaller keys.
-        Func<Venue, double> shuffleKey = taste is { LikedVenueIds.Count: > 0 }
-            ? v => -Math.Log(1 - random.NextDouble()) / (taste.LikedVenueIds.Contains(v.Id) ? LikedWeight : 1)
-            : _ => random.Next();
+        double ShuffleKey(Venue venue) => -Math.Log(1 - random.NextDouble()) / Weight(venue, taste);
 
         var pools = activities
             .Select(activity => new Queue<Venue>(candidates
                 .Where(v => VenueFilteringService.CategoriesFor(activity).Contains(v.Category))
-                .OrderBy(shuffleKey)))
+                .OrderBy(ShuffleKey)))
             .Where(pool => pool.Count > 0)
             .ToList();
 
