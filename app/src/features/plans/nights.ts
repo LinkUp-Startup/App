@@ -1,6 +1,6 @@
 import type { Plan } from '@/types/api';
 
-// Coming and past nights in Saved (#309). Pure, so it can be tested with any clock.
+// Coming and past nights in My plans (#309). Pure, so it can be tested with any clock.
 
 const time = (iso: string) => new Date(iso).getTime();
 

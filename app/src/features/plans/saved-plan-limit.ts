@@ -9,7 +9,7 @@ export const FreeSavedPlanLimit = 20;
 /** Shown when a plan couldn't go to a full free account. It stays on the phone and is added once there's room. */
 export const SavedPlanLimitMessage =
   `Saved on this phone only: free accounts keep up to ${FreeSavedPlanLimit} plans. ` +
-  'Delete one in Saved, or go premium, and it will be added to your account.';
+  'Delete one in My plans, or go premium, and it will be added to your account.';
 
 /** The server's answer when a free account's saved plans are full. */
 export function isSavedPlanLimit(error: unknown): boolean {

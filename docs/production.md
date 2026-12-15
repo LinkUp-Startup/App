@@ -49,4 +49,6 @@ Each build:
 npx eas-cli@latest build -p android --profile preview
 ```
 
+The APK only contains arm64 code (`expo-build-properties` in `app.json`): every Android phone from the last years, at about a quarter of the size. It does not install on an x86 emulator.
+
 The free plan queues the build on Expo's servers. When it finishes, the build page has a QR code and a download link: open it on an Android phone and install the APK (allow installs from the browser when Android asks).
