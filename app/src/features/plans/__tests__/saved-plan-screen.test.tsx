@@ -112,7 +112,7 @@ describe('SavedPlanScreen', () => {
     await render(<SavedPlanScreen />);
 
     expect(await screen.findByText('This plan is no longer saved.')).toBeOnTheScreen();
-    await user.press(screen.getByRole('button', { name: 'Back to saved plans' }));
+    await user.press(screen.getByRole('button', { name: 'Back to My plans' }));
     expect(router.back).toHaveBeenCalled();
   });
 

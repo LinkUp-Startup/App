@@ -24,7 +24,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { getSavedPlans, type SavedPlan } from '@/storage/saved-plans';
 
 /**
- * Plans saved on this device, shown from local storage first so it works offline (#74). When signed in, they
+ * My plans (#408): the plans saved on this device, shown from local storage first so it works offline (#74). When signed in, they
  * are then synced with the account, which adds plans saved on other devices (#88).
  */
 export default function SavedPlansScreen() {
@@ -88,7 +88,7 @@ export default function SavedPlansScreen() {
     <Screen gap={Spacing.four}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
-          <ThemedText type="subtitle">Saved plans</ThemedText>
+          <ThemedText type="subtitle">My plans</ThemedText>
           {plans !== undefined && plans.length > 0 && <CountBadge count={plans.length} />}
         </View>
         <ThemedText type="small" themeColor="textSecondary">

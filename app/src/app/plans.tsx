@@ -41,7 +41,7 @@ export default function PlanResultsScreen() {
         onPress={() => router.back()}
       />
       <Button
-        title="View saved plans"
+        title="View my plans"
         icon="bookmark-outline"
         variant="secondary"
         onPress={() => router.navigate('/saved')}
