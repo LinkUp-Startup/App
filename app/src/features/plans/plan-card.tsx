@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Icon } from '@/components/icon';
@@ -13,6 +13,7 @@ import {
 } from '@/features/plans/format';
 import { useMoney } from '@/features/currency/money-context';
 import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
+import { VenueSheet } from '@/features/venues/venue-sheet';
 import { useTheme } from '@/hooks/use-theme';
 import type { Plan, PlanItem } from '@/types/api';
 
@@ -24,9 +25,26 @@ type PlanCardProps = {
   onSwapStop?: (index: number) => void;
 };
 
-/** A plan with its stops in order: times, venue, price and the distance from the previous stop. */
+/**
+ * A plan with its stops in order: times, venue, price and the distance from the previous stop.
+ * Tapping a stop opens its venue details (#372).
+ */
 export function PlanCard({ plan, footer, onSwapStop }: PlanCardProps) {
   const theme = useTheme();
+  const [openStop, setOpenStop] = useState<number | null>(null);
+  // Swap from the venue sheet: on iOS one sheet can't open while another is still sliding away, so the swap sheet
+  // opens once the venue sheet is gone (onDismiss, iOS only). Android has no such limit.
+  const pendingSwap = useRef<number | null>(null);
+  const runPendingSwap = () => {
+    const index = pendingSwap.current;
+    pendingSwap.current = null;
+    if (index !== null) onSwapStop?.(index);
+  };
+  const swapFromSheet = () => {
+    pendingSwap.current = openStop;
+    setOpenStop(null);
+    if (Platform.OS !== 'ios') runPendingSwap();
+  };
 
   return (
     <Card style={styles.card}>
@@ -55,11 +73,19 @@ export function PlanCard({ plan, footer, onSwapStop }: PlanCardProps) {
             number={index + 1}
             last={index === plan.items.length - 1}
             onSwap={onSwapStop && (() => onSwapStop(index))}
+            onOpen={() => setOpenStop(index)}
           />
         ))}
       </View>
 
       {footer}
+
+      <VenueSheet
+        stop={openStop === null ? null : (plan.items[openStop] ?? null)}
+        onSwap={onSwapStop && swapFromSheet}
+        onClose={() => setOpenStop(null)}
+        onDismiss={runPendingSwap}
+      />
     </Card>
   );
 }
@@ -131,9 +157,11 @@ type StopProps = {
   last: boolean;
   /** Swaps this stop for another venue (#229). */
   onSwap?: () => void;
+  /** Opens the venue details (#372). */
+  onOpen: () => void;
 };
 
-function Stop({ item, number, last, onSwap }: StopProps) {
+function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
   const theme = useTheme();
   const { format } = useMoney();
   const time = formatTimeRange(item.startTime, item.endTime);
@@ -146,9 +174,11 @@ function Stop({ item, number, last, onSwap }: StopProps) {
   return (
     <View style={styles.stop}>
       {/* The details are one group for a screen reader; the Swap button is its own control beside them. */}
-      <View
-        style={styles.stopDetails}
-        accessible
+      <Pressable
+        style={({ pressed }) => [styles.stopDetails, { opacity: pressed ? 0.7 : 1 }]}
+        accessibilityRole="button"
+        accessibilityHint="Shows opening hours, price and a map"
+        onPress={onOpen}
         accessibilityLabel={`Stop ${number}: ${venueLabel(item.venue)}, ${activityName(item.venue.category)}, ${time}, ${price}`}>
         <View style={styles.spine} importantForAccessibility="no-hide-descendants">
           <View
@@ -184,7 +214,7 @@ function Stop({ item, number, last, onSwap }: StopProps) {
             </View>
           )}
         </View>
-      </View>
+      </Pressable>
       {onSwap && (
         <Pressable
           accessibilityRole="button"

@@ -71,3 +71,21 @@ The seeder only inserts venues a database doesn't have yet. So `AddVenueDetails`
 for the venues that are already there, using an `UPDATE` generated from the dataset. It also marks the closed venues
 inactive. A fresh database gets the same values from the dataset when the seeder runs. `MigrationOnStartupTests` checks
 that a database seeded before this migration ends up with exactly the dataset's values.
+
+## Venue screen (#372)
+
+Tapping a stop in a plan opens a sheet with its venue, loaded from `GET /api/venues/{id}`:
+
+- **Where:** a small map with the venue's pin (no map on the web), the address and a Directions button that opens
+  Google Maps.
+- **Opening hours:** Monday to Sunday, today marked. A slot that ends after midnight stays on the day it opens
+  ("Friday 18:00–03:00"). A day without slots shows "Closed"; a venue without any hours shows "Opening hours unknown".
+- **Price:** the price level (`€` to `€€€€`, left out when unknown), the stop's estimated price per person in this
+  plan, and free entrance or the entrance fee.
+- **Good to know:** the setting, the diets the menu caters for and wheelchair access. Only known details are shown,
+  so an unknown diet never looks like a "no". Wheelchair access also shows a known "no".
+- **Swap this stop:** where the plan can be changed (results, saved plans, group votes). On iOS the swap sheet opens
+  once the venue sheet has slid away, because iOS can't present a sheet while another is closing.
+
+The endpoint returns the details above next to the existing venue data (`setting`, `vegetarianOptions`,
+`veganOptions`, `glutenFreeOptions`, `wheelchairAccessible`), with `null` for unknown.

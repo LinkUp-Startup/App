@@ -3249,6 +3249,11 @@ export interface components {
             /** Format: double */
             estimatedSpendPerPerson: null | number;
             currency: string;
+            setting: null | components["schemas"]["VenueSetting"];
+            vegetarianOptions: null | boolean;
+            veganOptions: null | boolean;
+            glutenFreeOptions: null | boolean;
+            wheelchairAccessible: null | boolean;
         };
         VenueDto: {
             id: string;
@@ -3263,6 +3268,8 @@ export interface components {
             priceLevel: null | number;
             isPromoted?: boolean;
         };
+        /** @enum {unknown} */
+        VenueSetting: "indoor" | "outdoor" | "indoorAndOutdoor" | null;
     };
     responses: never;
     parameters: never;

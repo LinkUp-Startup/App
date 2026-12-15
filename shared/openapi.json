@@ -5333,7 +5333,12 @@
           "isActive",
           "openingHours",
           "estimatedSpendPerPerson",
-          "currency"
+          "currency",
+          "setting",
+          "vegetarianOptions",
+          "veganOptions",
+          "glutenFreeOptions",
+          "wheelchairAccessible"
         ],
         "type": "object",
         "properties": {
@@ -5419,6 +5424,40 @@
           },
           "currency": {
             "type": "string"
+          },
+          "setting": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VenueSetting"
+              }
+            ]
+          },
+          "vegetarianOptions": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "veganOptions": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "glutenFreeOptions": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "wheelchairAccessible": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -5465,6 +5504,14 @@
             "type": "boolean"
           }
         }
+      },
+      "VenueSetting": {
+        "enum": [
+          "indoor",
+          "outdoor",
+          "indoorAndOutdoor",
+          null
+        ]
       }
     },
     "securitySchemes": {
