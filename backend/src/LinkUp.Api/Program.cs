@@ -129,6 +129,22 @@ builder.Services.AddHttpClient<IExchangeRateSource, FrankfurterRateSource>((prov
 // Singleton: it holds the in-memory cache.
 builder.Services.AddSingleton<IExchangeRateService, ExchangeRateService>();
 
+builder.Services.AddOptions<WeatherOptions>()
+    .Bind(builder.Configuration.GetSection(WeatherOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(o => o.BaseUrl.IsAbsoluteUri && o.BaseUrl.Scheme == Uri.UriSchemeHttps
+        && o.BaseUrl.AbsolutePath.EndsWith('/') && o.MaxAgeMinutes >= o.RefreshMinutes,
+        "Weather requires an HTTPS base directory and a maximum age at least as long as the refresh interval.")
+    .ValidateOnStart();
+builder.Services.AddHttpClient<OpenMeteoClient>((provider, client) =>
+{
+    var settings = provider.GetRequiredService<IOptions<WeatherOptions>>().Value;
+    client.BaseAddress = settings.BaseUrl;
+    client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+});
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IWeatherForecastService, WeatherForecastService>();
+
 // JWT access tokens (#84). The signing key comes from configuration (Jwt__SigningKey on the server) and is
 // validated at startup, so a deploy without it fails loudly instead of running with no or a weak key.
 // Build-time OpenAPI generation runs without configuration, so it gets a throwaway key.
