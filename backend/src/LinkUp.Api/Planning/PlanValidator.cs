@@ -25,7 +25,7 @@ public static class PlanValidator
 
     public static Result Validate(
         IReadOnlyList<AiPlan> aiPlans, IReadOnlyList<Venue> candidates, NightPreferencesDto preferences,
-        IPlanCostService costs)
+        IPlanCostService costs, OutdoorAvailability? outdoor = null)
     {
         PlanBudgetValidation.ValidatePreferences(preferences);
         var venues = candidates.ToDictionary(v => v.Id);
@@ -37,7 +37,7 @@ public static class PlanValidator
         for (var p = 0; p < aiPlans.Count; p++)
         {
             var label = $"plan {p + 1}";
-            var stops = ValidStops(aiPlans[p].Stops ?? [], venues, preferences, label, problems);
+            var stops = ValidStops(aiPlans[p].Stops ?? [], venues, preferences, label, problems, outdoor);
             if (stops.Count == 0)
             {
                 problems.Add($"{label}: dropped, no valid stops");
@@ -75,7 +75,7 @@ public static class PlanValidator
 
     private static List<Stop> ValidStops(
         IReadOnlyList<AiStop> aiStops, Dictionary<int, Venue> venues, NightPreferencesDto preferences,
-        string label, List<string> problems)
+        string label, List<string> problems, OutdoorAvailability? outdoor)
     {
         var parsed = new List<Stop>();
         for (var s = 0; s < aiStops.Count; s++)
@@ -114,6 +114,11 @@ public static class PlanValidator
             if (open.Start != start || open.End != end)
                 problems.Add($"{where}: trimmed to venue {venue.Id}'s opening hours");
 
+            if (outdoor?.Allows(venue, open.Start, open.End) == false)
+            {
+                problems.Add($"{where}: venue {venue.Id} needs a dry interval");
+                continue;
+            }
             parsed.Add(new Stop(venue, open.Start, open.End));
         }
 

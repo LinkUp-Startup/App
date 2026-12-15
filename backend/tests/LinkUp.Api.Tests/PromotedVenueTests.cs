@@ -43,7 +43,7 @@ public sealed class PromotedVenuePostgresTests(AuthApiFactory factory) : IClassF
 
             var costs = new PlanCostService();
             var generator = new PlanGenerator(new StubPlanService(costs), filter, costs,
-                Microsoft.Extensions.Options.Options.Create(new PlanGenerationOptions()));
+                Microsoft.Extensions.Options.Options.Create(new PlanGenerationOptions()), new TestForecast());
             var result = await generator.GenerateAsync(preferences, default);
             var plans = Assert.IsType<PlanGenerationResult.Generated>(result).Plans;
             Assert.Equal(["9101", "9100"], plans.Select(PlanValidator.VenueKey));
@@ -163,7 +163,7 @@ public sealed class PromotedVenueTests
         var taste = TasteProfile.From([new RatedVenue(3, VenueCategory.Bar, true, Start)]);
         var preferences = Preferences() with { StartTime = Start.ToUniversalTime(), EndTime = End.ToUniversalTime() };
         var plans = await new StubPlanService(new PlanCostService()).GeneratePlansAsync(
-            preferences, [first, partner, Venue(3)], taste, default);
+            preferences, [first, partner, Venue(3)], taste, null, default);
 
         Assert.Equal(["3", "1,2"], plans.Select(PlanValidator.VenueKey));
         var items = plans[1].Items;
@@ -181,7 +181,7 @@ public sealed class PromotedVenueTests
         var taste = TasteProfile.From([new RatedVenue(3, VenueCategory.Bar, false, Start),
             new RatedVenue(5, VenueCategory.Bar, false, Start)]);
         var plans = await new StubPlanService(new PlanCostService()).GeneratePlansAsync(
-            Preferences(), [Venue(1), Venue(2), early, Promoted(4)], taste, default);
+            Preferences(), [Venue(1), Venue(2), early, Promoted(4)], taste, null, default);
         Assert.Equal(["1", "2,4"], plans.Select(PlanValidator.VenueKey));
     }
 }

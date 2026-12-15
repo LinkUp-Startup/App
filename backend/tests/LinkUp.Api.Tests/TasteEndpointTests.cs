@@ -52,11 +52,11 @@ public sealed class TasteEndpointTests(AuthApiFactory factory) : IClassFixture<A
 
         public Task<IReadOnlyList<PlanDto>> GeneratePlansAsync(
             NightPreferencesDto preferences, IReadOnlyList<Venue> candidates, CancellationToken cancellationToken) =>
-            GeneratePlansAsync(preferences, candidates, null, cancellationToken);
+            GeneratePlansAsync(preferences, candidates, null, null, cancellationToken);
 
         public Task<IReadOnlyList<PlanDto>> GeneratePlansAsync(
             NightPreferencesDto preferences, IReadOnlyList<Venue> candidates, TasteProfile? taste,
-            CancellationToken cancellationToken)
+            OutdoorAvailability? outdoor, CancellationToken cancellationToken)
         {
             CandidateIds = [.. candidates.Select(v => v.Id)];
             Taste = taste;

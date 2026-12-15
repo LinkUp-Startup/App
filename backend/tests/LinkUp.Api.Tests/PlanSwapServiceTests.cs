@@ -72,7 +72,30 @@ public sealed class PlanSwapServiceTests : IAsyncLifetime
         [Item(1, Activity.Dinner, 20, 21, 0.4, 20), Item(2, Activity.Drinks, 22, 23, 0.56, 8)],
         28, 112, 0.96);
 
-    private PlanSwapService Service() => new(_db, new PlanCostService());
+    private PlanSwapService Service() => new(_db, new PlanCostService(), new TestForecast());
+
+    [Fact]
+    public async Task Rain_blocks_promoted_outdoor_replacements_and_unsafe_retained_stops()
+    {
+        var drinks = (await _db.Venues.FindAsync(2))!;
+        drinks.Setting = VenueSetting.Indoor;
+        var terrace = (await _db.Venues.FindAsync(3))!;
+        terrace.IsPromoted = true;
+        terrace.Setting = VenueSetting.Outdoor;
+        (await _db.Venues.FindAsync(4))!.Setting = VenueSetting.IndoorAndOutdoor;
+        await _db.SaveChangesAsync();
+
+        var weather = new TestForecast(change: h => h with { RainMm = 1 });
+        var service = new PlanSwapService(_db, new PlanCostService(), weather);
+        var request = new SwapOptionsRequest(Plan, 0, null, null, null);
+        var replacement = Assert.Single(await service.GetOptionsAsync(request, default));
+        Assert.Equal("4", replacement.Items[0].Venue.Id);
+        Assert.Single(weather.Calls);
+
+        drinks.Setting = VenueSetting.Outdoor;
+        await _db.SaveChangesAsync();
+        Assert.Empty(await service.GetOptionsAsync(request, default));
+    }
 
     [Fact]
     public async Task A_promoted_replacement_requires_no_other_promoted_stop()

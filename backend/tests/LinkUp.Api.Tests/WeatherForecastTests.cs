@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using LinkUp.Api.Data.Entities;
+using LinkUp.Api.Planning;
 using LinkUp.Api.Services;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -15,7 +17,7 @@ public sealed class WeatherForecastTests : IDisposable
     private static readonly DateTimeOffset Start = new(2026, 12, 4, 20, 0, 0, TimeSpan.Zero);
     private readonly Clock _clock = new(Start.AddHours(-2));
     private readonly Handler _handler = new();
-    private readonly ApiFactory _factory = new();
+    private readonly ApiFactory _factory = new() { UseRealForecastService = true };
     private readonly WebApplicationFactory<Program> _api;
     private readonly IWeatherForecastService _weather;
 
@@ -73,6 +75,31 @@ public sealed class WeatherForecastTests : IDisposable
     }
 
     private Task<WeatherForecast> GetAsync() => _weather.GetForecastAsync(Start, Start.AddHours(1));
+
+    [Fact]
+    public async Task Outdoor_filter_reuses_a_dry_forecast_but_blocks_visits_after_failed_refresh()
+    {
+        var patio = PlanTestData.Venue(1);
+        patio.Setting = VenueSetting.Outdoor;
+        var hour = MinimalHour();
+        hour["precipitation"] = new JsonArray(0.0);
+        _handler.Respond = _ => Task.FromResult(new HttpResponseMessage
+        {
+            Content = JsonContent.Create(new { hourly = hour })
+        });
+        Task<OutdoorAvailability?> Check() =>
+            OutdoorAvailability.ForAsync(_weather, [patio], Start, Start.AddHours(1), default);
+
+        Assert.Null(await Check());
+        _handler.Respond = _ => throw new HttpRequestException("offline");
+        Assert.Null(await Check());
+        Assert.Single(_handler.Calls);
+        _clock.Now = _clock.Now.AddMinutes(30);
+        var stale = await Check();
+        Assert.NotNull(stale);
+        Assert.False(stale.Allows(patio, Start, Start.AddHours(1)));
+        Assert.Equal(2, _handler.Calls.Count);
+    }
 
     [Fact]
     public async Task Overnight_uses_Lleida_and_the_five_preceding_hour_totals_through_02()
