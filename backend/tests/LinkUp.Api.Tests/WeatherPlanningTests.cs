@@ -111,6 +111,8 @@ public sealed class WeatherPlanningTests : IDisposable
         var plans = await Plans(response);
         Assert.Equal(["9101", "9102"], Ids(plans[0]));
         Assert.Equal(["9103"], Ids(plans[1]));
+        Assert.Equal("Forecast at planning · 15°C · Rain expected", plans[0].GetProperty("weatherSummary").GetString());
+        Assert.Equal("Forecast at planning · 15°C · Clear", plans[1].GetProperty("weatherSummary").GetString());
         Assert.Equal(Start.AddHours(4), plans[1].GetProperty("items")[0].GetProperty("startTime").GetDateTimeOffset());
         Assert.Equal((Start, End), Assert.Single(weather.Calls));
         Assert.Equal(2, model.Calls.Count);
@@ -154,8 +156,27 @@ public sealed class WeatherPlanningTests : IDisposable
             Bar(9103, VenueSetting.Indoor), Bar(9104, VenueSetting.IndoorAndOutdoor), dear, closed, dinner, far);
         var plans = await Plans(response);
         Assert.Equal(["9103", "9104"], plans.SelectMany(Ids));
+        var expected = status switch
+        {
+            ForecastStatus.Unavailable => null,
+            ForecastStatus.Stale => "Forecast (may be outdated) · 15°C · Clear",
+            _ => "Forecast at planning · 15°C · Rain expected"
+        };
+        Assert.All(plans, p => Assert.Equal(expected, p.GetProperty("weatherSummary").GetString()));
         var input = JsonSerializer.Deserialize<JsonElement>(Assert.Single(model.Calls).Input);
         Assert.Equal([9103, 9104], input.GetProperty("venues").EnumerateArray().Select(v => v.GetProperty("id").GetInt32()));
+    }
+
+    [Fact]
+    public async Task Indoor_only_nights_also_use_one_forecast_for_both_plans()
+    {
+        var forecast = new TestForecast(change: h => h with { TemperatureCelsius = 11.6, WeatherCode = 2 });
+        using var response = await Generate(forecast, null, Bar(9101, VenueSetting.Indoor),
+            Bar(9102, VenueSetting.IndoorAndOutdoor));
+        var plans = await Plans(response);
+        Assert.Equal((Start, End), Assert.Single(forecast.Calls));
+        Assert.All(plans, p => Assert.Equal("Forecast at planning · 12°C · Partly cloudy",
+            p.GetProperty("weatherSummary").GetString()));
     }
 
     [Fact]

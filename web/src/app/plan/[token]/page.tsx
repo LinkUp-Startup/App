@@ -43,6 +43,11 @@ export default async function SharedPlanPage({ params }: Props) {
             <h1 className="mt-3 font-display text-6xl leading-none font-black text-balance text-butter uppercase sm:text-8xl">
               {plan.title}
             </h1>
+            <p className="mt-4 max-w-prose font-semibold wrap-anywhere text-butter">
+              {typeof plan.weatherSummary === 'string' && plan.weatherSummary.trim()
+                ? plan.weatherSummary
+                : 'Weather forecast unavailable'}
+            </p>
             {plan.summary && (
               <p className="mt-6 max-w-prose text-lg leading-relaxed text-mauve">{plan.summary}</p>
             )}

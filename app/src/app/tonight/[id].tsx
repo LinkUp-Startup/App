@@ -9,6 +9,7 @@ import { ThemedView } from '@/components/themed-view';
 import { formatTime } from '@/components/form/format-time';
 import { Spacing } from '@/constants/theme';
 import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
+import { WeatherLine } from '@/features/plans/weather-line';
 import { activityName, directionsUrl, formatDistance } from '@/features/plans/format';
 import {
   formatCountdown,
@@ -52,6 +53,7 @@ export default function TonightScreen() {
   return (
     <Screen edges={['bottom']}>
       <ThemedText type="subtitle">{plan.title}</ThemedText>
+      <WeatherLine plan={plan} />
       <MomentCard moment={moment} />
       <ReminderSwitch plan={plan} now={now} />
       {moment.phase !== 'over' && <StopList stops={plan.items} moment={moment} />}

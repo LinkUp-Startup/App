@@ -122,6 +122,7 @@ public sealed class GroupPlanSwapServiceTests : IAsyncLifetime
         Assert.Equal(result.Plan.EstimatedCostPerPerson, stored.EstimatedCostPerPerson);
         Assert.Equal(result.Plan.EstimatedTotalCost, stored.EstimatedTotalCost);
         Assert.Equal(result.Plan.TotalDistanceKm, stored.TotalDistanceKm);
+        Assert.Equal("Forecast at planning · 15°C · Clear", stored.WeatherSummary);
         Assert.Equal("Dinner at Place 3, then drinks", stored.Title);
     }
 

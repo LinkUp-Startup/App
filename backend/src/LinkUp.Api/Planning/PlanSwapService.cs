@@ -85,9 +85,9 @@ public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs, IWe
 
         var retained = plan.Items.Select((item, i) => (Item: item, Venue: known[ids[i]]))
             .Where((_, i) => i != index).ToList();
-        var outdoor = await OutdoorAvailability.ForAsync(weather,
-            candidates.Concat(retained.Select(r => r.Venue)),
+        var forecast = await weather.GetForecastAsync(
             plan.Items.Min(i => i.StartTime), plan.Items.Max(i => i.EndTime), cancellationToken);
+        var outdoor = OutdoorAvailability.FromForecast(forecast);
         if (outdoor is not null && retained.Any(r =>
             !outdoor.Allows(r.Venue, r.Item.StartTime, r.Item.EndTime))) return [];
 
@@ -100,6 +100,7 @@ public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs, IWe
             .OrderBy(c => c.Legs).ThenBy(c => c.Venue.Id)
             .Take(MaxOptions)
             .Select(c => WithStop(request, known, ids, c.Venue, c.Slot!.Value, groupSize))
+            .Select(option => PlanWeather.Apply(option, forecast))
             .ToList();
     }
 

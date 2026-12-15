@@ -4696,6 +4696,13 @@
           "totalDistanceKm": {
             "type": "number",
             "format": "double"
+          },
+          "weatherSummary": {
+            "maxLength": 120,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

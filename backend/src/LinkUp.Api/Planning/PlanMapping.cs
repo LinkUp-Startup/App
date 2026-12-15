@@ -31,7 +31,7 @@ public static class PlanMapping
         plan.Items.OrderBy(i => i.Position).Select(i => ToDto(i, venueOf(i))).ToList(),
         plan.EstimatedCostPerPerson,
         plan.EstimatedTotalCost,
-        plan.TotalDistanceKm);
+        plan.TotalDistanceKm) { WeatherSummary = plan.WeatherSummary };
 
     internal static VenueDto ToVenueDto(Venue venue, Activity activity) => new(
         venue.Id.ToString(CultureInfo.InvariantCulture), venue.Name, activity, venue.Address,

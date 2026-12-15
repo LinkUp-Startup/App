@@ -65,6 +65,22 @@ afterEach(() => {
 
 const ads = () => screen.queryAllByLabelText('Advertisement placeholder: ads go here');
 
+it('shows a separate forecast on each generated plan without opening a stop', async () => {
+  withParams({ preferences: JSON.stringify(preferences) });
+  const wet = 'Forecast at planning · 12°C · Rain expected';
+  const dry = 'Forecast at planning · 16°C · Clear';
+  generatePlansMock.mockResolvedValueOnce({
+    plans: [
+      { ...plan, weatherSummary: wet },
+      { ...plan, id: 'p2', title: 'Later drinks', weatherSummary: dry },
+    ],
+  });
+  await render(<PlanResultsScreen />);
+  expect(await screen.findByText(wet)).toBeVisible();
+  expect(screen.getByText(dry)).toBeVisible();
+  expect(screen.getByText('Later drinks')).toBeVisible();
+});
+
 it('keeps the disclosure on the right stop from generation through a swap and save', async () => {
   const user = userEvent.setup();
   withParams({ preferences: JSON.stringify(preferences) });
