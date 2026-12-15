@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { listReceivedPlans } from '@/api/received-plans';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { CountBadge } from '@/components/count-badge';
 import { Icon, type IconName } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -15,6 +16,7 @@ import { useMoney } from '@/features/currency/money-context';
 import { formatNightDate } from '@/features/plans/format';
 import { splitByNight } from '@/features/plans/nights';
 import { SummaryStrip } from '@/features/plans/plan-card';
+import { PlanTabs, type PlanTab } from '@/features/plans/plan-tabs';
 import { FreeSavedPlanLimit } from '@/features/plans/saved-plan-limit';
 import { syncSavedPlans } from '@/features/plans/saved-plans-sync';
 import { venueLabel } from '@/features/plans/sponsored-label';
@@ -39,8 +41,11 @@ export default function SavedPlansScreen() {
   const [receivedCount, setReceivedCount] = useState(0);
   const now = useNow(60_000);
   const tonight = plans?.find((plan) => isTonight(plan, now));
-  // Coming nights first, then the ones that are over (#309)
+  // Current: tonight and the nights to come. Past: the nights that are over (#309, #409)
   const nights = useMemo(() => plans && splitByNight(plans, now), [plans, now]);
+  // Kept while the screen stays open, also when the tab is shown again
+  const [tab, setTab] = useState<PlanTab>('current');
+  const shown = nights && (tab === 'current' ? nights.coming : nights.past);
 
   // Reload whenever the tab is shown, so plans saved or deleted elsewhere appear.
   useFocusEffect(
@@ -142,40 +147,24 @@ export default function SavedPlansScreen() {
           Couldn&apos;t reach your account. Showing the plans on this device.
         </Notice>
       )}
-      {plans?.length === 0 && (
-        <Card style={styles.empty}>
-          <EmptyIcon />
-          <ThemedText type="heading">Nothing saved yet</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-            No saved plans yet. Save a plan from your results to find it here, even offline.
-          </ThemedText>
-          <Button
-            title="Plan a night"
-            icon="sparkles"
-            onPress={() => router.navigate('/')}
-            style={styles.emptyButton}
+      {nights && shown && (
+        <>
+          <PlanTabs
+            selected={tab}
+            counts={{ current: nights.coming.length, past: nights.past.length }}
+            onSelect={setTab}
           />
-        </Card>
-      )}
-      {nights && nights.coming.length > 0 && (
-        <Section title="Coming up" count={nights.coming.length}>
-          {nights.coming.map((plan) => (
-            <SavedPlanRow key={plan.id} plan={plan} />
-          ))}
-        </Section>
-      )}
-      {plans !== undefined && plans.length > 0 && <AdBox />}
-      {nights && nights.coming.length === 0 && nights.past.length > 0 && (
-        <Notice icon="calendar-outline" tone="highlight">
-          No nights coming up. Plan one and save it to find it here.
-        </Notice>
-      )}
-      {nights && nights.past.length > 0 && (
-        <Section title="Past nights" count={nights.past.length}>
-          {nights.past.map((plan) => (
-            <SavedPlanRow key={plan.id} plan={plan} past />
-          ))}
-        </Section>
+          {shown.length === 0 ? (
+            <EmptyTab tab={tab} nothingSaved={plans?.length === 0} />
+          ) : (
+            <View style={styles.list}>
+              {shown.map((plan) => (
+                <SavedPlanRow key={plan.id} plan={plan} past={tab === 'past'} />
+              ))}
+              <AdBox />
+            </View>
+          )}
+        </>
       )}
       {plans !== undefined && !accessToken && (
         <Card style={styles.login}>
@@ -198,51 +187,42 @@ export default function SavedPlansScreen() {
   );
 }
 
-/** How many plans are saved, as a purple bubble next to the title. */
-function CountBadge({ count }: { count: number }) {
+/**
+ * What a tab says when it has no plans. Current points to planning a night; when nothing is saved at all, it also
+ * explains how saving works. Past says what will appear there.
+ */
+function EmptyTab({ tab, nothingSaved }: { tab: PlanTab; nothingSaved: boolean }) {
   const theme = useTheme();
+  const current = tab === 'current';
+  const title = current
+    ? nothingSaved
+      ? 'Nothing saved yet'
+      : 'Nothing coming up'
+    : 'No past nights yet';
+  const text = current
+    ? nothingSaved
+      ? 'No saved plans yet. Save a plan from your results to find it here, even offline.'
+      : 'No nights coming up. Plan one and save it to find it here.'
+    : 'Plans move here once their night is over, so you can look back at them.';
 
   return (
-    <View style={[styles.badge, { backgroundColor: theme.tint }]}>
-      <ThemedText type="label" style={{ color: theme.onTint }}>
-        {count}
-      </ThemedText>
-    </View>
-  );
-}
-
-/** A heading with how many plans it holds, above that group's plans. */
-function Section({
-  title,
-  count,
-  children,
-}: {
-  title: string;
-  count: number;
-  children: ReactNode;
-}) {
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionTitle}>
-        <ThemedText type="heading" accessibilityRole="header">
-          {title}
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {count}
-        </ThemedText>
+    <Card style={styles.empty}>
+      <View style={[styles.emptyIcon, { backgroundColor: theme.backgroundSelected }]}>
+        <Icon name={current ? 'bookmark' : 'time-outline'} size={28} color="highlight" />
       </View>
-      {children}
-    </View>
-  );
-}
-
-function EmptyIcon() {
-  const theme = useTheme();
-
-  return (
-    <View style={[styles.emptyIcon, { backgroundColor: theme.backgroundSelected }]}>
-      <Icon name="bookmark" size={28} color="highlight" />
-    </View>
+      <ThemedText type="heading">{title}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+        {text}
+      </ThemedText>
+      {current && (
+        <Button
+          title="Plan a night"
+          icon="sparkles"
+          onPress={() => router.navigate('/')}
+          style={styles.emptyButton}
+        />
+      )}
+    </Card>
   );
 }
 
@@ -332,24 +312,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
   },
-  badge: {
-    alignItems: 'center',
-    borderRadius: Radius.full,
-    height: 24,
-    justifyContent: 'center',
-    minWidth: 24,
-    paddingHorizontal: Spacing.two,
-  },
   flex: {
     flex: 1,
   },
-  section: {
+  list: {
     gap: Spacing.three,
-  },
-  sectionTitle: {
-    alignItems: 'baseline',
-    flexDirection: 'row',
-    gap: Spacing.two,
   },
   centered: {
     textAlign: 'center',
