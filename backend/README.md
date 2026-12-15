@@ -44,8 +44,8 @@ Override `WeatherOptions` defaults through the `Weather` configuration section o
 
 ### Outdoor stops (#344)
 
-After the standard venue and price filters, the solo and group planners request one forecast for the night
-if any candidate lacks confirmed indoor space. `Indoor` and `IndoorAndOutdoor` venues can host guests inside.
+After the standard venue and price filters, the solo and group planners request one forecast for the night.
+`Indoor` and `IndoorAndOutdoor` venues can host guests inside.
 `Outdoor` and unknown settings need a dry interval, including promoted venues. No classification is guessed
 from the activity, name or tags. The existing outdoor preference matches venues with a terrace or outside space.
 
@@ -59,6 +59,20 @@ Adjacent dry hours form windows. Every outdoor stop must fit entirely inside a w
 when rain starts or begin when rain ends. Candidates must have a usable dry opening slot before ranking.
 The AI receives the windows and the server checks each stop after trimming to opening hours on both attempts.
 Invalid stops are dropped before pricing. The local planner and swap suggestions also respect dry windows.
+
+### Weather on the plan (#345)
+
+`PlanDto.weatherSummary` is an optional display snapshot. Generation and swaps share one forecast across
+outdoor validation and all resulting plans, even when every venue has indoor space. For each final plan,
+the server selects the elapsed hours overlapping its first start through its last end, including travel.
+It averages the available hourly temperatures, counting partial hours once, and rounds to whole °C.
+Missing temperature is omitted. Wet conditions take precedence over clear or cloudy periods, using the
+same dry-hour decision as the outdoor filter.
+
+A stale forecast is explicitly marked as potentially outdated. A missing or incomplete forecast yields
+null, which both clients show as “Weather forecast unavailable”. Saved, shared, received and group plans
+retain the planning-time line without making fresh weather requests. Like the plan title and description,
+the saved snapshot is display text only. Eligibility always uses the server forecast.
 
 ## Local database
 

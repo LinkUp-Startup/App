@@ -20,6 +20,7 @@ import { PlanTabs, type PlanTab } from '@/features/plans/plan-tabs';
 import { FreeSavedPlanLimit } from '@/features/plans/saved-plan-limit';
 import { syncSavedPlans } from '@/features/plans/saved-plans-sync';
 import { venueLabel } from '@/features/plans/sponsored-label';
+import { WeatherLine } from '@/features/plans/weather-line';
 import { isTonight } from '@/features/tonight/night';
 import { TonightView } from '@/features/tonight/tonight-view';
 import { useNow } from '@/features/tonight/use-now';
@@ -262,6 +263,7 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={hasPromotion ? `Open ${plan.title}, ${route}` : `Open ${plan.title}`}
+      accessibilityHint={typeof plan.weatherSummary === 'string' ? plan.weatherSummary : undefined}
       onPress={() => router.push({ pathname: '/saved-plan/[id]', params: { id: plan.id } })}
       style={({ pressed }) => ({ opacity: (pressed ? 0.85 : 1) * (past ? 0.75 : 1) })}>
       <Card style={styles.row}>
@@ -281,6 +283,7 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
           <Icon name="chevron-forward" size={20} color="textSecondary" />
         </View>
         <ThemedText type="heading">{plan.title}</ThemedText>
+        <WeatherLine plan={plan} />
         {route !== '' && (
           <ThemedText
             type="small"

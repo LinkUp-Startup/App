@@ -22,6 +22,7 @@ public sealed class ReceivedPlansEndpointTests(AuthApiFactory factory) : IClassF
             id = id.ToString(),
             title,
             summary = "Dinner, then a bar nearby.",
+            weatherSummary = "Forecast at planning · 16°C · Partly cloudy",
             items = venues.Select((venueId, position) => new
             {
                 venue = new { id = venueId.ToString(), name = "x", category = position == 0 ? "dinner" : "drinks", address = "x", latitude = 0, longitude = 0, priceLevel = (int?)null },
@@ -84,6 +85,7 @@ public sealed class ReceivedPlansEndpointTests(AuthApiFactory factory) : IClassF
         var planId = await SavePlanAsync(ann);
         await AssertStatusAsync(HttpStatusCode.NoContent, SendAsync(ann, planId, bob));
         var plan = Assert.Single(await ReceivedAsync(bob)).GetProperty("plan");
+        Assert.Equal("Forecast at planning · 16°C · Partly cloudy", plan.GetProperty("weatherSummary").GetString());
 
         // What the app does with "Save to my plans"
         await AssertStatusAsync(HttpStatusCode.OK,

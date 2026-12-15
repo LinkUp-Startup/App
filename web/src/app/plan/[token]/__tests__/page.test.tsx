@@ -29,6 +29,31 @@ beforeEach(() => {
 });
 
 describe('shared plan page', () => {
+  it.each([
+    'Forecast at planning · 16°C · Partly cloudy',
+    'Forecast at planning · 12°C · Rain expected',
+    'Forecast (may be outdated) · Rain expected',
+  ])('shows the shared itinerary weather alongside its title — %s', async (weatherSummary) => {
+    vi.mocked(getSharedPlan).mockResolvedValueOnce({ ...samplePlan, weatherSummary });
+    render(await SharedPlanPage({ params }));
+    const main = within(screen.getByRole('main'));
+    expect(main.getByRole('heading', { name: samplePlan.title })).toBeVisible();
+    expect(main.getByText(weatherSummary)).toBeVisible();
+    expect(main.getByText(samplePlan.summary)).toBeVisible();
+  });
+
+  it.each([undefined, null, ' ', { temperature: 0 }])(
+    'handles unavailable weather %j',
+    async (value) => {
+      vi.mocked(getSharedPlan).mockResolvedValueOnce(
+        JSON.parse(JSON.stringify({ ...samplePlan, weatherSummary: value })),
+      );
+      render(await SharedPlanPage({ params }));
+      expect(screen.getByText('Weather forecast unavailable')).toBeVisible();
+      expect(screen.queryByText(/°C/)).toBeNull();
+    },
+  );
+
   it('keeps the disclosure on the right ticket when two places have the same name', async () => {
     const api = await vi.importActual<typeof import('@/lib/api')>('@/lib/api');
     const [first, last] = samplePlan.items;

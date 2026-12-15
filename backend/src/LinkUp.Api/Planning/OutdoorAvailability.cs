@@ -19,6 +19,13 @@ public sealed class OutdoorAvailability
     {
         if (!candidates.Any(NeedsDryWeather)) return null;
         var forecast = await weather.GetForecastAsync(start, end, token);
+        return FromForecast(forecast);
+    }
+
+    internal static OutdoorAvailability? FromForecast(WeatherForecast forecast)
+    {
+        var start = forecast.StartTime;
+        var end = forecast.EndTime;
         if (forecast.Status is not (ForecastStatus.Fetched or ForecastStatus.Cached))
             return new OutdoorAvailability([]);
 
@@ -44,7 +51,7 @@ public sealed class OutdoorAvailability
 
     // Amounts include showers and traces rounded to zero can still have a wet WMO code.
     // A chance alone is not a forecast amount. Never accept a missing/invalid total as zero.
-    private static bool IsDry(WeatherHour hour) =>
+    internal static bool IsDry(WeatherHour hour) =>
         hour.PrecipitationMm == 0 && hour.RainMm is null or 0 && hour.ShowersMm is null or 0 &&
         hour.PrecipitationProbabilityPercent is >= 0 and < 100 &&
         hour.WeatherCode is not (>= 51 and <= 67 or >= 80 and <= 82 or 95 or 96 or 99);

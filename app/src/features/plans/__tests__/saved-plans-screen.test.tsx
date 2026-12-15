@@ -60,6 +60,19 @@ afterEach(() => {
 });
 
 describe('SavedPlansScreen', () => {
+  it('keeps the forecast visible and accessible on a saved plan', async () => {
+    const weatherSummary = 'Forecast at planning · 16°C · Partly cloudy';
+    await savePlan({ ...tapasPlan, weatherSummary });
+    await render(<SavedPlansScreen />);
+    // 30 October is over, so the plan is under Past (#409)
+    await openPast();
+    expect(await screen.findByText(weatherSummary)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Open Tapas and drinks' })).toHaveProp(
+      'accessibilityHint',
+      weatherSummary,
+    );
+  });
+
   it('is called My plans (#408)', async () => {
     await render(<SavedPlansScreen />);
 

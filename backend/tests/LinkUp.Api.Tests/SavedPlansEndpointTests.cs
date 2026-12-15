@@ -501,6 +501,23 @@ public sealed class SavedPlansEndpointTests : IClassFixture<AuthApiFactory>
     }
 
     [Fact]
+    public async Task Forecast_snapshot_survives_saving_and_opening_the_shared_link()
+    {
+        var account = await NewAccountAsync();
+        var id = Guid.NewGuid();
+        var venue = Assert.Single(await VenuesAsync(1));
+        var body = JsonSerializer.SerializeToNode(Plan(id, "Dinner", Stop(venue.Id, 0)))!;
+        const string forecast = "Forecast (may be outdated) · 14°C · Rain expected";
+        body["weatherSummary"] = forecast;
+        using var saved = await SaveAsync(account.Client, id, body);
+        saved.EnsureSuccessStatusCode();
+        var listed = Assert.Single((await ListAsync(account.Client)).EnumerateArray()).GetProperty("plan");
+        Assert.Equal(forecast, listed.GetProperty("weatherSummary").GetString());
+        using var shared = await OpenSharedAsync(await ShareAsync(account.Client, id));
+        Assert.Equal(forecast, (await JsonAsync(shared)).GetProperty("plan").GetProperty("weatherSummary").GetString());
+    }
+
+    [Fact]
     public async Task A_shared_plan_opens_without_an_account_and_shows_only_the_plan()
     {
         var (account, id) = await SavedPlanAsync();

@@ -13,6 +13,7 @@ import {
 } from '@/features/plans/format';
 import { useMoney } from '@/features/currency/money-context';
 import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
+import { WeatherLine } from '@/features/plans/weather-line';
 import { VenueSheet } from '@/features/venues/venue-sheet';
 import { useTheme } from '@/hooks/use-theme';
 import type { Plan, PlanItem } from '@/types/api';
@@ -54,6 +55,7 @@ export function PlanCard({ plan, footer, onSwapStop }: PlanCardProps) {
         <ThemedText type="subtitle" accessibilityRole="header">
           {plan.title}
         </ThemedText>
+        <WeatherLine plan={plan} />
         {plan.summary ? (
           <ThemedText type="small" themeColor="textSecondary">
             {plan.summary}

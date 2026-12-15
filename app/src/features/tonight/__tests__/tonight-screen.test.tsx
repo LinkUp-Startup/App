@@ -50,6 +50,13 @@ afterEach(() => {
 });
 
 describe('TonightScreen', () => {
+  it('keeps the original forecast when reopening a night from device storage', async () => {
+    at('2026-10-30T18:00:00Z');
+    const weatherSummary = 'Forecast at planning · 12°C · Rain expected';
+    await open({ ...tapasPlan, weatherSummary });
+    expect(screen.getByText(weatherSummary)).toBeVisible();
+  });
+
   it('shows sponsorship on the upcoming stop and in the full route after reopening', async () => {
     at('2026-10-30T18:00:00Z');
     const [first, last] = tapasPlan.items;

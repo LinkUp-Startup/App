@@ -3065,6 +3065,7 @@ export interface components {
             estimatedTotalCost: null | number;
             /** Format: double */
             totalDistanceKm: number;
+            weatherSummary?: null | string;
         };
         PlanItemDto: {
             venue: components["schemas"]["VenueDto"];
