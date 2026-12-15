@@ -22,13 +22,14 @@ import { syncSavedPlans } from '@/features/plans/saved-plans-sync';
 import { venueLabel } from '@/features/plans/sponsored-label';
 import { WeatherLine } from '@/features/plans/weather-line';
 import { isTonight } from '@/features/tonight/night';
+import { TonightView } from '@/features/tonight/tonight-view';
 import { useNow } from '@/features/tonight/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { getSavedPlans, type SavedPlan } from '@/storage/saved-plans';
 
 /**
  * My plans (#408): the plans saved on this device, shown from local storage first so it works offline (#74). When signed in, they
- * are then synced with the account, which adds plans saved on other devices (#88).
+ * are then synced with the account, which adds plans saved on other devices (#88). On the day of a plan, Tonight mode is at the top.
  */
 export default function SavedPlansScreen() {
   const { accessToken, user } = useAuth();
@@ -40,10 +41,12 @@ export default function SavedPlansScreen() {
   const [syncFailed, setSyncFailed] = useState(false);
   // How many plans friends sent you (#207); 0 until known
   const [receivedCount, setReceivedCount] = useState(0);
-  const now = useNow(60_000);
-  const tonight = plans?.find((plan) => isTonight(plan, now));
+  // Every 15 s, so Tonight mode's countdown keeps up.
+  const now = useNow();
   // Current: tonight and the nights to come. Past: the nights that are over (#309, #409)
   const nights = useMemo(() => plans && splitByNight(plans, now), [plans, now]);
+  // On the day of a plan, Tonight mode opens at the top (#407): the one starting soonest if there are two.
+  const tonight = nights?.coming.find((plan) => isTonight(plan, now));
   // Kept while the screen stays open, also when the tab is shown again
   const [tab, setTab] = useState<PlanTab>('current');
   const shown = nights && (tab === 'current' ? nights.coming : nights.past);
@@ -106,6 +109,17 @@ export default function SavedPlansScreen() {
           </ThemedText>
         )}
       </View>
+      {tonight && (
+        <View style={styles.tonight} accessibilityLabel="Tonight mode">
+          <View style={styles.tonightTitle}>
+            <Icon name="moon-outline" size={20} color="highlight" />
+            <ThemedText type="heading" accessibilityRole="header">
+              Tonight
+            </ThemedText>
+          </View>
+          <TonightView plan={tonight} now={now} />
+        </View>
+      )}
       {accountFull && (
         <>
           <Notice icon="bookmark-outline" tone="highlight">
@@ -121,14 +135,6 @@ export default function SavedPlansScreen() {
         </>
       )}
 
-      {tonight && (
-        <Button
-          title={`Tonight: ${tonight.title}`}
-          icon="moon-outline"
-          accessibilityHint="Opens Tonight mode for this plan"
-          onPress={() => router.push({ pathname: '/tonight/[id]', params: { id: tonight.id } })}
-        />
-      )}
       {accessToken && receivedCount > 0 && (
         <Button
           title={`Sent to you (${receivedCount})`}
@@ -137,12 +143,6 @@ export default function SavedPlansScreen() {
           onPress={() => router.push('/received-plans')}
         />
       )}
-      <Button
-        title="Open a shared link"
-        icon="link-outline"
-        variant="secondary"
-        onPress={() => router.push('/shared-plan')}
-      />
       {syncFailed && (
         <Notice icon="cloud-offline-outline" tone="highlight">
           Couldn&apos;t reach your account. Showing the plans on this device.
@@ -320,6 +320,14 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: Spacing.three,
+  },
+  tonight: {
+    gap: Spacing.three,
+  },
+  tonightTitle: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
   },
   centered: {
     textAlign: 'center',

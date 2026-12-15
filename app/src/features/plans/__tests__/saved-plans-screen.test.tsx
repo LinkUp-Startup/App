@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { listReceivedPlans } from '@/api/received-plans';
@@ -64,11 +64,15 @@ describe('SavedPlansScreen', () => {
     const weatherSummary = 'Forecast at planning · 16°C · Partly cloudy';
     await savePlan({ ...tapasPlan, weatherSummary });
     await render(<SavedPlansScreen />);
+    // 30 October is over, so the plan is under Past (#409)
+    await openPast();
     expect(await screen.findByText(weatherSummary)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Open Tapas and drinks' })).toHaveProp(
       'accessibilityHint',
       weatherSummary,
     );
+  });
+
   it('is called My plans (#408)', async () => {
     await render(<SavedPlansScreen />);
 
@@ -120,33 +124,97 @@ describe('SavedPlansScreen', () => {
   describe('Tonight mode', () => {
     afterEach(() => jest.useRealTimers());
 
-    it('offers Tonight mode for a plan that is on tonight', async () => {
-      jest.useFakeTimers({
-        now: new Date('2026-10-30T18:00:00Z'),
-        doNotFake: ['nextTick', 'setImmediate'],
-      });
+    const at = (iso: string) =>
+      jest.useFakeTimers({ now: new Date(iso), doNotFake: ['nextTick', 'setImmediate'] });
+    const tonightMode = () => screen.queryByLabelText('Tonight mode');
+
+    /** The same night three hours later: drinks from 22:30 to 01:00 UTC. */
+    const laterPlan = {
+      ...tapasPlan,
+      id: 'p2',
+      title: 'Late drinks',
+      items: [
+        {
+          ...tapasPlan.items[1],
+          startTime: '2026-10-30T22:30:00Z',
+          endTime: '2026-10-31T01:00:00Z',
+        },
+      ],
+    };
+
+    it('shows Tonight mode at the top on the day of a plan, without pressing anything', async () => {
+      at('2026-10-30T18:00:00Z');
       await savePlan(tapasPlan);
-      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       await render(<SavedPlansScreen />);
 
-      await user.press(await screen.findByRole('button', { name: 'Tonight: Tapas and drinks' }));
-
-      expect(router.push).toHaveBeenCalledWith({ pathname: '/tonight/[id]', params: { id: 'p1' } });
+      const tonight = await screen.findByLabelText('Tonight mode');
+      expect(within(tonight).getByRole('header', { name: 'Tonight' })).toBeOnTheScreen();
+      expect(within(tonight).getByText('Tapas and drinks')).toBeOnTheScreen();
+      expect(within(tonight).getByText('First stop')).toBeOnTheScreen();
+      expect(within(tonight).getByText('In 1 h 30 min')).toBeOnTheScreen();
+      expect(
+        within(tonight).getByRole('button', { name: 'Directions to Teresa Carles' }),
+      ).toBeOnTheScreen();
+      // Above everything else, and no button to open it any more
+      const [first] = screen.getAllByLabelText(/^(Tonight mode|Open Tapas and drinks)$/);
+      expect(first).toBe(tonight);
+      expect(screen.queryByRole('button', { name: /^Tonight:/ })).not.toBeOnTheScreen();
+      // The plan is still in the list too
+      expect(screen.getByRole('button', { name: 'Open Tapas and drinks' })).toBeOnTheScreen();
     });
 
-    it('does not offer it on another day', async () => {
-      jest.useFakeTimers({
-        now: new Date('2026-11-05T18:00:00Z'),
-        doNotFake: ['nextTick', 'setImmediate'],
-      });
+    it('follows the night: at a stop, then on the way to the next', async () => {
+      at('2026-10-30T20:59:50Z');
       await savePlan(tapasPlan);
       await render(<SavedPlansScreen />);
-      await openPast();
+      expect(await screen.findByText("You're at")).toBeOnTheScreen();
+      expect(screen.getByText(/1 min left$/)).toBeOnTheScreen();
+
+      await act(async () => {
+        jest.advanceTimersByTime(15_000);
+      });
+
+      expect(screen.getByText('On the way to')).toBeOnTheScreen();
+    });
+
+    it('shows the plan starting soonest when two are on tonight', async () => {
+      at('2026-10-30T18:00:00Z');
+      await savePlan(laterPlan);
+      await savePlan(tapasPlan);
+      await render(<SavedPlansScreen />);
+
+      const tonight = await screen.findByLabelText('Tonight mode');
+      expect(within(tonight).getByText('Tapas and drinks')).toBeOnTheScreen();
+      expect(within(tonight).queryByText('Late drinks')).not.toBeOnTheScreen();
+    });
+
+    it.each([
+      ['two days before', '2026-10-28T18:00:00Z', false],
+      ['on another day after', '2026-11-05T18:00:00Z', true],
+      ['once the last stop is over', '2026-10-30T22:46:00Z', true],
+    ])('is not shown %s', async (_, iso, past) => {
+      at(iso);
+      await savePlan(tapasPlan);
+      await render(<SavedPlansScreen />);
+      if (past) await openPast();
 
       expect(
         await screen.findByRole('button', { name: 'Open Tapas and drinks' }),
       ).toBeOnTheScreen();
-      expect(screen.queryByRole('button', { name: /^Tonight:/ })).not.toBeOnTheScreen();
+      expect(tonightMode()).not.toBeOnTheScreen();
+    });
+
+    it('goes away when the night ends while it is open', async () => {
+      at('2026-10-30T22:44:50Z');
+      await savePlan(tapasPlan);
+      await render(<SavedPlansScreen />);
+      expect(await screen.findByLabelText('Tonight mode')).toBeOnTheScreen();
+
+      await act(async () => {
+        jest.advanceTimersByTime(15_000);
+      });
+
+      expect(tonightMode()).not.toBeOnTheScreen();
     });
   });
 
@@ -170,10 +238,7 @@ describe('SavedPlansScreen', () => {
         doNotFake: ['nextTick', 'setImmediate'],
       });
     const shownPlans = () =>
-      screen
-        .queryAllByRole('button', { name: /^Open / })
-        .map((el) => el.props.accessibilityLabel)
-        .filter((label) => label !== 'Open a shared link');
+      screen.queryAllByRole('button', { name: /^Open / }).map((el) => el.props.accessibilityLabel);
 
     it('shows the nights to come in Current and the ones that are over in Past (#409)', async () => {
       // Between the two nights: 30 October is over, 20 November is coming.
@@ -310,12 +375,11 @@ describe('SavedPlansScreen', () => {
     });
   });
 
-  it('opens a shared link from the saved plans', async () => {
-    const user = userEvent.setup();
+  it('leaves opening a shared link to the Account tab', async () => {
     await render(<SavedPlansScreen />);
 
-    await user.press(await screen.findByRole('button', { name: 'Open a shared link' }));
-    expect(router.push).toHaveBeenCalledWith('/shared-plan');
+    await screen.findByText('Nothing saved yet');
+    expect(screen.queryByRole('button', { name: 'Open a shared link' })).not.toBeOnTheScreen();
   });
 
   it('offers guests to log in so their plans are kept on the account', async () => {
