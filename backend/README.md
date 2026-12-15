@@ -316,6 +316,10 @@ Conventions: constructor injection, one interface per service, controllers never
     ```
   - **Server** (Dokploy): set the environment variable `ConnectionStrings__Default`.
 
+## Error monitoring
+
+Unhandled errors are reported to Sentry when `Sentry__Dsn` is set (the server). Without it Sentry stays off. No personal data is sent: no IP addresses, users, cookies or request bodies. Setup: [docs/production.md](../docs/production.md).
+
 ## Premium (Stripe, test mode)
 
 Premium is bought in 30-day periods through Stripe Checkout, **in test mode only**: a live key (`sk_live_…`) stops the API at startup.

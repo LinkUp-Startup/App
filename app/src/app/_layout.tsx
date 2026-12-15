@@ -15,6 +15,7 @@ import { Colors, FontFamily } from '@/constants/theme';
 import { ColorSchemeProvider } from '@/features/appearance/color-scheme-context';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { MoneyProvider } from '@/features/currency/money-context';
+import { initSentry, wrapRoot } from '@/features/monitoring/sentry';
 import { useSyncSavedPlans } from '@/features/plans/use-sync-saved-plans';
 import { useOpenReminders } from '@/features/tonight/use-open-reminders';
 import { useTheme } from '@/hooks/use-theme';
@@ -22,13 +23,18 @@ import { useTheme } from '@/hooks/use-theme';
 // Rejects if the splash screen was already hidden (e.g. after a fast refresh); safe to ignore.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export default function RootLayout() {
+const sentryOn = initSentry();
+
+function RootLayout() {
   return (
     <ColorSchemeProvider>
       <ThemedRoot />
     </ColorSchemeProvider>
   );
 }
+
+// Wrapped so crashes during rendering are reported too.
+export default sentryOn ? wrapRoot(RootLayout) : RootLayout;
 
 function ThemedRoot() {
   const colors = useTheme();

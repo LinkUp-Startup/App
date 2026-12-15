@@ -22,6 +22,17 @@ using LinkUp.Api.Data.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Error reports go to Sentry when Sentry__Dsn is set (the server); without it Sentry stays off (local, tests).
+// Unhandled errors reach it through the error log in ExceptionHandlingMiddleware.
+builder.WebHost.UseSentry(options =>
+{
+    options.Environment = builder.Environment.EnvironmentName.ToLowerInvariant();
+    // No personal data: no IP addresses, user names, cookies or request bodies.
+    options.SendDefaultPii = false;
+    options.MaxRequestBodySize = Sentry.Extensibility.RequestSize.None;
+    options.TracesSampleRate = 0;
+});
+
 var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() ?? new CorsOptions();
 
 var enumConverter = new JsonStringEnumConverter(JsonNamingPolicy.CamelCase);
