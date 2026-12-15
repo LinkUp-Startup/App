@@ -48,7 +48,15 @@
       ],
       "expo-notifications",
       "expo-image",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "organization": "linkup-yl",
+          "project": "linkup-app"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

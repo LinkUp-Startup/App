@@ -316,6 +316,10 @@ Conventions: constructor injection, one interface per service, controllers never
     ```
   - **Server** (Dokploy): set the environment variable `ConnectionStrings__Default`.
 
+## Error monitoring
+
+Unhandled errors, traces and logs go to Sentry (project `linkup-api`) when `Sentry:Dsn` is set. `appsettings.Production.json` sets it, so only the Docker image sends anything; local runs and tests don't. No personal data is sent: no IP addresses, users, cookies or request bodies. Setup: [docs/production.md](../docs/production.md).
+
 ## Premium (Stripe, test mode)
 
 Premium is bought in 30-day periods through Stripe Checkout, **in test mode only**: a live key (`sk_live_…`) stops the API at startup.

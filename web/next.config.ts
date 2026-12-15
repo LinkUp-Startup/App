@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 // Security headers on every response (#186, from the OWASP ZAP scan). The Content Security Policy needs a fresh
 // nonce per page, so it is set in src/proxy.ts instead.
@@ -32,4 +33,12 @@ const nextConfig: NextConfig = {
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: 'linkup-yl',
+  project: 'linkup-web',
+  // Source maps upload only when the build has a token (Dokploy build argument); otherwise the build skips it.
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  widenClientFileUpload: true,
+  silent: !process.env.CI,
+  telemetry: false,
+});
