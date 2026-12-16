@@ -1,0 +1,177 @@
+import { useRef, useState } from 'react';
+import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button } from '@/components/button';
+import { Icon, type IconName } from '@/components/icon';
+import { ThemedText } from '@/components/themed-text';
+import { Radius, Spacing } from '@/constants/theme';
+import { useWelcome } from '@/features/welcome/welcome-context';
+import { useTheme } from '@/hooks/use-theme';
+
+type Page = { icon: IconName; title: string; text: string };
+
+export const WelcomePages: Page[] = [
+  {
+    icon: 'sparkles',
+    title: 'Your night out, planned for you',
+    text: 'Tell us your budget, your group and what you feel like. In a few seconds you get 2-3 complete plans for a night in Lleida.',
+  },
+  {
+    icon: 'people',
+    title: 'Better with friends',
+    text: 'Send a plan to a friend, or make a group and vote together on where to go.',
+  },
+  {
+    icon: 'moon',
+    title: 'Ready when you go out',
+    text: 'Save the plans you like: they stay on your phone, even offline. On the night, Tonight mode shows where to go next.',
+  },
+];
+
+/**
+ * Three short screens that explain LinkUp, shown the first time the app opens (#369). Swipe or tap Next; Skip
+ * or Get started leaves them for good.
+ */
+export default function WelcomeScreen() {
+  const theme = useTheme();
+  const { finish } = useWelcome();
+  const { width } = useWindowDimensions();
+  const scroller = useRef<ScrollViewInstance>(null);
+  const [page, setPage] = useState(0);
+  const last = page === WelcomePages.length - 1;
+
+  function goTo(index: number) {
+    setPage(index);
+    scroller.current?.scrollTo({ x: index * width, animated: true });
+  }
+
+  function onSwiped(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    setPage(Math.round(event.nativeEvent.contentOffset.x / width));
+  }
+
+  return (
+    <SafeAreaView style={[styles.screen, { backgroundColor: theme.background }]}>
+      <View style={styles.top}>
+        {!last && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={finish}
+            hitSlop={12}
+            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+            <ThemedText type="smallBold" themeColor="highlight">
+              Skip
+            </ThemedText>
+          </Pressable>
+        )}
+      </View>
+
+      <ScrollView
+        ref={scroller}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={onSwiped}
+        testID="welcome-pages">
+        {WelcomePages.map((item, index) => (
+          <View
+            key={item.title}
+            style={[styles.page, { width }]}
+            // Only the page on screen is read out.
+            accessibilityElementsHidden={index !== page}
+            importantForAccessibility={index === page ? 'auto' : 'no-hide-descendants'}>
+            <View style={[styles.art, { backgroundColor: theme.tint }]}>
+              <Icon name={item.icon} size={56} color="onTint" />
+            </View>
+            <ThemedText type="subtitle" accessibilityRole="header" style={styles.centered}>
+              {item.title}
+            </ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.centered}>
+              {item.text}
+            </ThemedText>
+          </View>
+        ))}
+      </ScrollView>
+
+      <View style={styles.bottom}>
+        <View
+          style={styles.dots}
+          accessible
+          accessibilityLabel={`Page ${page + 1} of ${WelcomePages.length}`}>
+          {WelcomePages.map((item, index) => (
+            <View
+              key={item.title}
+              style={[
+                styles.dot,
+                index === page
+                  ? [styles.dotCurrent, { backgroundColor: theme.tint }]
+                  : { backgroundColor: theme.border },
+              ]}
+            />
+          ))}
+        </View>
+        {last ? (
+          <Button title="Get started" icon="sparkles" onPress={finish} />
+        ) : (
+          <Button title="Next" trailingIcon="arrow-forward" onPress={() => goTo(page + 1)} />
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  top: {
+    alignItems: 'flex-end',
+    minHeight: 48,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.two,
+  },
+  page: {
+    alignItems: 'center',
+    gap: Spacing.four,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.five,
+  },
+  art: {
+    alignItems: 'center',
+    borderRadius: Radius.full,
+    height: 128,
+    justifyContent: 'center',
+    marginBottom: Spacing.three,
+    width: 128,
+  },
+  centered: {
+    textAlign: 'center',
+  },
+  bottom: {
+    gap: Spacing.four,
+    paddingBottom: Spacing.four,
+    paddingHorizontal: Spacing.four,
+  },
+  dots: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  dot: {
+    borderRadius: Radius.full,
+    height: 8,
+    width: 8,
+  },
+  dotCurrent: {
+    width: 24,
+  },
+});
