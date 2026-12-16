@@ -1,4 +1,4 @@
-import { render, screen, userEvent, within } from '@testing-library/react-native';
+import { act, render, screen, userEvent, within } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { ApiError, NetworkError } from '@/api/client';
@@ -6,6 +6,7 @@ import { generatePlans, swapOptions } from '@/api/plans';
 import { putSavedPlan } from '@/api/saved-plans';
 import { getExchangeRates } from '@/api/currency';
 import PlanResultsScreen from '@/app/plans';
+import { MinGeneratingMs } from '@/features/plans/use-generate-plans';
 import { MoneyProvider } from '@/features/currency/money-context';
 import { getSavedPlans, savePlan } from '@/storage/saved-plans';
 import type { NightPreferences, Plan } from '@/types/api';
@@ -27,6 +28,20 @@ jest.mock('@/features/auth/auth-context', () => ({
     user: mockAuth.isPremium ? { isPremium: true, currency: mockAuth.currency } : null,
   }),
 }));
+
+// No minimum time for the generating animation, so the results show straight away; one test keeps the screen's own.
+const mockMinimum: { ms: number | undefined } = { ms: 0 };
+jest.mock('@/features/plans/use-generate-plans', () => {
+  const actual = jest.requireActual<typeof import('@/features/plans/use-generate-plans')>(
+    '@/features/plans/use-generate-plans',
+  );
+  return {
+    ...actual,
+    useGeneratePlans: (
+      ...[preferences, token, minimum]: Parameters<typeof actual.useGeneratePlans>
+    ) => actual.useGeneratePlans(preferences, token, mockMinimum.ms ?? minimum),
+  };
+});
 
 const generatePlansMock = jest.mocked(generatePlans);
 
@@ -57,6 +72,7 @@ function withParams(params: { preferences?: string }) {
 }
 
 afterEach(() => {
+  mockMinimum.ms = 0;
   jest.clearAllMocks();
   mockAuth.accessToken = null;
   mockAuth.isPremium = false;
@@ -180,6 +196,30 @@ describe('PlanResultsScreen', () => {
     expect(screen.getByText('Putting your night together…')).toBeOnTheScreen();
     // A guest sends no token.
     expect(generatePlansMock).toHaveBeenCalledWith(preferences, expect.any(AbortSignal), null);
+  });
+
+  it('keeps the animation on for at least 5 seconds, even when the plans come back sooner (#413)', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    try {
+      mockMinimum.ms = undefined;
+      withParams({ preferences: JSON.stringify(preferences) });
+      generatePlansMock.mockResolvedValue({ plans: [plan] });
+      await render(<PlanResultsScreen />);
+
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(MinGeneratingMs - 100);
+      });
+      expect(screen.getByText('Putting your night together…')).toBeOnTheScreen();
+      expect(screen.queryByText('Tapas and drinks')).not.toBeOnTheScreen();
+
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(100);
+      });
+      expect(screen.getByText('Tapas and drinks')).toBeOnTheScreen();
+      expect(screen.queryByText('Putting your night together…')).not.toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("sends the account's token, so a premium user's filters are accepted", async () => {
