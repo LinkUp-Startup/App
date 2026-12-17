@@ -1,6 +1,6 @@
 import { act, render, screen, userEvent, within } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { AppState, Linking } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 
 import TonightScreen from '@/app/tonight/[id]';
 import { tapasPlan } from '@/features/plans/__tests__/fixtures/plans';
@@ -71,7 +71,7 @@ describe('TonightScreen', () => {
     expect(screen.getByText('Pub Legend')).toBeOnTheScreen();
   });
 
-  it('counts down to the first stop and gives directions to it', async () => {
+  it('counts down to the first stop and offers a walk to it', async () => {
     at('2026-10-30T18:00:00Z');
     const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -81,10 +81,24 @@ describe('TonightScreen', () => {
     expect(screen.getByRole('header', { name: 'Teresa Carles' })).toBeOnTheScreen();
     expect(screen.getByText('In 1 h 30 min')).toBeOnTheScreen();
 
-    await user.press(screen.getByRole('button', { name: 'Directions to Teresa Carles' }));
+    await user.press(screen.getByRole('button', { name: 'Walk there to Teresa Carles' }));
+    // The test platform is an iPhone: Apple Maps, walking.
+    expect(openUrl).toHaveBeenCalledWith('maps://?daddr=41.6,0.6&dirflg=w');
+  });
+
+  it('opens Google Maps walking directions on Android', async () => {
+    at('2026-10-30T18:00:00Z');
+    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await open();
+
+    await user.press(screen.getByRole('button', { name: 'Walk there to Teresa Carles' }));
+
     expect(openUrl).toHaveBeenCalledWith(
-      'https://www.google.com/maps/search/?api=1&query=41.6,0.6',
+      'https://www.google.com/maps/dir/?api=1&destination=41.6,0.6&travelmode=walking',
     );
+    platform.restore();
   });
 
   it('shows the current stop, the time left and the next stop', async () => {
@@ -95,7 +109,7 @@ describe('TonightScreen', () => {
     expect(screen.getByRole('header', { name: 'Teresa Carles' })).toBeOnTheScreen();
     expect(screen.getByText(/25 min left$/)).toBeOnTheScreen();
     expect(screen.getByText(/, 910 m from here$/)).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Directions to Pub Legend' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Walk there to Pub Legend' })).toBeOnTheScreen();
     expect(rowLabels()).toEqual(['Now', 'Next', 'Later']);
   });
 
@@ -113,7 +127,7 @@ describe('TonightScreen', () => {
     await open();
 
     expect(screen.queryByText(/from here$/)).not.toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Directions to Pub Legend' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Walk there to Pub Legend' })).toBeOnTheScreen();
     expect(rowLabels()).toEqual(['Done', 'Now']);
   });
 

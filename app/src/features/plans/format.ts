@@ -52,3 +52,14 @@ export function planDuration(plan: Plan) {
 export function directionsUrl(latitude: number, longitude: number) {
   return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
 }
+
+/**
+ * Walking directions from where the person is to a stop (#354). iPhones open Apple Maps, which is always there;
+ * everything else opens Google Maps (its app when installed, otherwise the website). Both start from the
+ * current location, so no start point is sent.
+ */
+export function walkingDirectionsUrl(latitude: number, longitude: number, platform: string) {
+  return platform === 'ios'
+    ? `maps://?daddr=${latitude},${longitude}&dirflg=w`
+    : `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}&travelmode=walking`;
+}

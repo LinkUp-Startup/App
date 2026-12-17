@@ -1,4 +1,4 @@
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
@@ -7,7 +7,7 @@ import { formatTime } from '@/components/form/format-time';
 import { Spacing } from '@/constants/theme';
 import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
 import { WeatherLine } from '@/features/plans/weather-line';
-import { activityName, directionsUrl, formatDistance } from '@/features/plans/format';
+import { activityName, formatDistance, walkingDirectionsUrl } from '@/features/plans/format';
 import {
   formatCountdown,
   nightMoment,
@@ -38,7 +38,9 @@ function MomentCard({ moment }: { moment: NightMoment }) {
   if (moment.phase === 'over')
     return (
       <ThemedView type="backgroundElement" style={styles.card}>
-        <ThemedText type="title">That&apos;s the night.</ThemedText>
+        <ThemedText type="title" style={styles.big}>
+          That&apos;s the night.
+        </ThemedText>
         <ThemedText themeColor="textSecondary">
           Every stop of this plan is done. Get home safe.
         </ThemedText>
@@ -83,7 +85,7 @@ function MomentCard({ moment }: { moment: NightMoment }) {
         {moment.phase === 'before' ? 'First stop' : 'On the way to'}
       </ThemedText>
       <StopTitle stop={moment.next} />
-      <ThemedText type="title" accessibilityLiveRegion="polite">
+      <ThemedText type="title" style={styles.big} accessibilityLiveRegion="polite">
         In {formatCountdown(moment.startsInMs)}
       </ThemedText>
       <ThemedText themeColor="textSecondary">
@@ -113,8 +115,12 @@ function Directions({ stop }: { stop: Stop }) {
   const { venue } = stop.item;
   return (
     <Button
-      title={`Directions to ${venue.name}`}
-      onPress={() => void Linking.openURL(directionsUrl(venue.latitude, venue.longitude))}
+      title="Walk there"
+      icon="walk"
+      accessibilityLabel={`Walk there to ${venue.name}`}
+      onPress={() =>
+        void Linking.openURL(walkingDirectionsUrl(venue.latitude, venue.longitude, Platform.OS))
+      }
     />
   );
 }
@@ -160,6 +166,8 @@ function StopList({ stops, moment }: { stops: SavedPlan['items']; moment: NightM
 
 const styles = StyleSheet.create({
   card: { borderRadius: 16, gap: Spacing.two, padding: Spacing.four },
+  // The display style's line is shorter than its letters, which cuts off the tops of the big capitals on iPhone.
+  big: { lineHeight: 58, paddingTop: Spacing.one },
   stopTitle: { gap: Spacing.one },
   list: { gap: Spacing.two },
   listRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.three },

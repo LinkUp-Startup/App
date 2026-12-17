@@ -153,7 +153,7 @@ describe('SavedPlansScreen', () => {
       expect(within(tonight).getByText('First stop')).toBeOnTheScreen();
       expect(within(tonight).getByText('In 1 h 30 min')).toBeOnTheScreen();
       expect(
-        within(tonight).getByRole('button', { name: 'Directions to Teresa Carles' }),
+        within(tonight).getByRole('button', { name: 'Walk there to Teresa Carles' }),
       ).toBeOnTheScreen();
       // Above everything else, and no button to open it any more
       const [first] = screen.getAllByLabelText(/^(Tonight mode|Open Tapas and drinks)$/);
