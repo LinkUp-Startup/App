@@ -29,7 +29,14 @@ export function TonightView({ plan, now }: { plan: SavedPlan; now: Date }) {
       <ThemedText type="subtitle">{plan.title}</ThemedText>
       <WeatherLine plan={plan} />
       <MomentCard moment={moment} />
-      {moment.phase !== 'over' && <NightMap stops={plan.items} activeIndex={activeStopIndex(moment)} />}
+      {moment.phase !== 'over' && (
+        <NightMap
+          stops={plan.items}
+          activeIndex={activeStopIndex(moment)}
+          headingIndex={headingIndex(moment)}
+          nextIndex={nextAfterCurrent(moment)}
+        />
+      )}
       <ReminderSwitch plan={plan} now={now} />
       {moment.phase !== 'over' && <StopList stops={plan.items} moment={moment} />}
     </>
@@ -40,6 +47,16 @@ export function TonightView({ plan, now }: { plan: SavedPlan; now: Date }) {
 function activeStopIndex(moment: NightMoment) {
   if (moment.phase === 'at') return moment.current.index;
   return 'next' in moment ? moment.next.index : undefined;
+}
+
+/** The stop the person is on the way to: before the night, or between two stops. None while at a stop. */
+function headingIndex(moment: NightMoment) {
+  return moment.phase === 'before' || moment.phase === 'between' ? moment.next.index : undefined;
+}
+
+/** The stop that comes after the one the person is at, if they are at one. */
+function nextAfterCurrent(moment: NightMoment) {
+  return moment.phase === 'at' ? moment.next?.index : undefined;
 }
 
 function MomentCard({ moment }: { moment: NightMoment }) {

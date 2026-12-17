@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
 import { Colors, Radius } from '@/constants/theme';
+import { distanceKm } from '@/features/preferences/location';
 import { regionAround } from '@/features/tonight/map-region';
 import { DarkMapStyle } from '@/features/preferences/map-style';
 import { useTheme } from '@/hooks/use-theme';
@@ -17,7 +18,16 @@ type NightMapViewProps = {
    * dashed straight line instead.
    */
   paths?: readonly (readonly GeoPoint[] | undefined)[];
+  /** Where the person is. With `headingIndex`, a line is drawn from here to that stop. */
+  origin?: GeoPoint;
+  /** The stop the person is walking to from `origin`. */
+  headingIndex?: number;
+  /** The walking path from `origin` to that stop; a dashed straight line when missing. */
+  originPath?: readonly GeoPoint[];
 };
+
+/** A position farther than this from the stop is left out of the map's frame, so being far away doesn't shrink it. */
+const FrameWithinKm = 5;
 
 const point = (item: PlanItem): GeoPoint => ({
   latitude: item.venue.latitude,
@@ -25,14 +35,29 @@ const point = (item: PlanItem): GeoPoint => ({
 });
 
 /** The stops of the night on a map, joined in order by the way to walk, or a dashed line when that isn't known (#353). */
-export function NightMapView({ stops, activeIndex, paths }: NightMapViewProps) {
+export function NightMapView({
+  stops,
+  activeIndex,
+  paths,
+  origin,
+  headingIndex,
+  originPath,
+}: NightMapViewProps) {
   const theme = useTheme();
   const dark = theme === Colors.dark;
   const map = useRef<MapView>(null);
-  const points = stops.map(point);
+  const heading = headingIndex === undefined ? undefined : stops[headingIndex];
+  const walkingFrom = origin && heading ? origin : undefined;
+  // The person is in the frame when they are near the stops; far away they are only a dot off the map.
+  const framed =
+    walkingFrom && heading && distanceKm(walkingFrom, point(heading)) <= FrameWithinKm
+      ? walkingFrom
+      : undefined;
+  const points = [...stops.map(point), ...(framed ? [framed] : [])];
   const region = regionAround(points);
-  // A new region object each render would move the map every time the countdown ticks: follow the stops only.
-  const key = points.map((p) => `${p.latitude},${p.longitude}`).join('|');
+  // A new region object each render would move the map every time the countdown ticks: follow the stops, and
+  // whether the person is in the frame, only. (Their exact position moves a little with every reading.)
+  const key = `${stops.map((item) => `${item.venue.latitude},${item.venue.longitude}`).join('|')}${framed ? '+me' : ''}`;
 
   useEffect(() => {
     map.current?.animateToRegion(regionAround(points), 300);
@@ -48,7 +73,17 @@ export function NightMapView({ stops, activeIndex, paths }: NightMapViewProps) {
         userInterfaceStyle={dark ? 'dark' : 'light'}
         customMapStyle={dark ? DarkMapStyle : undefined}
         initialRegion={region}
+        showsUserLocation={walkingFrom !== undefined}
         accessibilityLabel={`Map of tonight's ${stops.length} ${stops.length === 1 ? 'stop' : 'stops'}`}>
+        {walkingFrom && heading && (
+          <Polyline
+            testID={originPath ? 'origin-route-line' : 'origin-straight-line'}
+            coordinates={originPath ? [...originPath] : [walkingFrom, point(heading)]}
+            strokeColor={theme.tint}
+            strokeWidth={originPath ? 4 : 3}
+            lineDashPattern={originPath ? undefined : [10, 8]}
+          />
+        )}
         {stops.slice(1).map((item, index) => {
           const path = paths?.[index];
           return (
