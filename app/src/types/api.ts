@@ -60,6 +60,7 @@ export type PlanVotes = Schemas['PlanVotesDto'];
 export type GroupVoteResults = Schemas['GroupVoteResultsDto'];
 export type AnswerPlanRequest = Schemas['AnswerPlanRequest'];
 export type GroupAnswers = Schemas['GroupAnswersDto'];
+export type GroupRating = Schemas['GroupRatingDto'];
 export type ReceivedPlan = Schemas['ReceivedPlanDto'];
 export type ReceivedPlansResponse = Schemas['ReceivedPlansResponse'];
 export type WalkingRouteRequest = Schemas['WalkingRouteRequest'];

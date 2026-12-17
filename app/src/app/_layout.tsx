@@ -15,6 +15,7 @@ import { Colors, FontFamily } from '@/constants/theme';
 import { ColorSchemeProvider } from '@/features/appearance/color-scheme-context';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { MoneyProvider } from '@/features/currency/money-context';
+import { useGroupRatingAlerts } from '@/features/groups/use-group-rating-alerts';
 import { initSentry, wrapRoot } from '@/features/monitoring/sentry';
 import { useSyncSavedPlans } from '@/features/plans/use-sync-saved-plans';
 import { useOpenReminders } from '@/features/tonight/use-open-reminders';
@@ -74,6 +75,7 @@ function RootNavigator() {
   const { seen: welcomeSeen } = useWelcome();
   useSyncSavedPlans(accessToken);
   useOpenReminders();
+  useGroupRatingAlerts(accessToken);
 
   // A font that fails to load falls back to the system font, so errors never block the app.
   const [fontsLoaded, fontError] = useFonts({

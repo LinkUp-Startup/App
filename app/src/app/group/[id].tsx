@@ -13,6 +13,8 @@ import { useAuth } from '@/features/auth/auth-context';
 import { describeGroupError } from '@/features/groups/errors';
 import { memberCount, roundLine } from '@/features/groups/format';
 import { FollowPlanButton } from '@/features/groups/follow-plan-button';
+import { pastGroupNights, splitRounds } from '@/features/groups/group-rating';
+import { GroupRatingCarousel } from '@/features/groups/group-rating-carousel';
 import { Section } from '@/features/groups/group-row';
 import { LeaveGroup } from '@/features/groups/leave-group';
 import { MemberRow } from '@/features/groups/member-row';
@@ -21,6 +23,7 @@ import { WhosComing } from '@/features/groups/whos-coming';
 import { decidedPlan } from '@/features/groups/winning-plan';
 import { isOver } from '@/features/plans/nights';
 import { PlanCard } from '@/features/plans/plan-card';
+import { PlanTabs, type PlanTab } from '@/features/plans/plan-tabs';
 
 /* A group: its plans, newest first, and its members, the owner first. The owner can remove members; anyone can leave. */
 export default function GroupScreen() {
@@ -31,6 +34,8 @@ export default function GroupScreen() {
   const [confirming, setConfirming] = useState<string>();
   const [removing, setRemoving] = useState<string>();
   const [removeError, setRemoveError] = useState<string>();
+  // Kept while the screen stays open
+  const [tab, setTab] = useState<PlanTab>('current');
 
   async function remove(memberId: string) {
     if (!accessToken || !id) return;
@@ -76,6 +81,13 @@ export default function GroupScreen() {
     );
   }
 
+  const now = new Date();
+  // The nights the group went out on, the most recent first, like the rounds
+  const pastNights = pastGroupNights(rounds, now);
+  // Current: votes still going and nights to come. Past: the nights that are over
+  const split = splitRounds(rounds, now);
+  const shownRounds = tab === 'current' ? split.current : split.past;
+
   return (
     <Screen edges={['bottom']}>
       <ThemedText type="subtitle">{group.name}</ThemedText>
@@ -100,13 +112,41 @@ export default function GroupScreen() {
         onPress={() => router.push({ pathname: '/group-vote', params: { groupId: group.id } })}
       />
 
+      {/* Always here for the owner, so how the group liked its nights can be looked up at any time (#417) */}
+      {group.myRole === 'owner' && (
+        <Section title="How the group liked it">
+          {pastNights.length === 0 ? (
+            <ThemedText themeColor="textSecondary">
+              After a night out together, you&apos;ll see here how the group rated it.
+            </ThemedText>
+          ) : (
+            <GroupRatingCarousel
+              nights={pastNights}
+              accessToken={accessToken}
+              groupId={group.id}
+              memberCount={group.members.length}
+              onOutdated={refresh}
+            />
+          )}
+        </Section>
+      )}
+
       <Section title="Plans">
-        {rounds.length === 0 ? (
+        <PlanTabs
+          selected={tab}
+          counts={{ current: split.current.length, past: split.past.length }}
+          onSelect={setTab}
+        />
+        {shownRounds.length === 0 ? (
           <ThemedText themeColor="textSecondary">
-            No plans yet. Plan a night and everyone in the group will see the plans here.
+            {tab === 'past'
+              ? 'No nights out yet. The nights the group has been out on will be here.'
+              : rounds.length === 0
+                ? 'No plans yet. Plan a night and everyone in the group will see the plans here.'
+                : 'Nothing coming up. Plan a night together and everyone in the group will see the plans here.'}
           </ThemedText>
         ) : (
-          rounds.map((round) => {
+          shownRounds.map((round) => {
             // Once the vote is closed with one winner, the other plans are no longer shown
             const winner = decidedPlan(round.closedAt, round.winnerPlanIds, round.plans);
             return (
@@ -123,7 +163,7 @@ export default function GroupScreen() {
                       winner ? (
                         <>
                           {/* Nothing left to answer once the night is over */}
-                          {!isOver(plan, new Date()) && (
+                          {!isOver(plan, now) && (
                             <WhosComing
                               accessToken={accessToken}
                               groupId={group.id}

@@ -30,7 +30,7 @@ type PlanTabsProps = {
 };
 
 /**
- * Current or Past plans in My plans (#409): two tabs side by side. One highlight sits behind the selected tab and
+ * Current or Past plans in My plans (#409) and in a group: two tabs side by side. One highlight sits behind the selected tab and
  * slides sideways to the other when you switch. With reduce motion on, it just moves.
  */
 export function PlanTabs({ selected, counts, onSelect }: PlanTabsProps) {
