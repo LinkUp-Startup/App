@@ -6,6 +6,7 @@ import { ApiError, NetworkError } from '@/api/client';
 import { putSavedPlan } from '@/api/saved-plans';
 import { getSharedPlan } from '@/api/shared-plans';
 import SharedPlanScreen from '@/app/shared-plan';
+import * as savedPlans from '@/storage/saved-plans';
 import { getSavedPlans, savePlan } from '@/storage/saved-plans';
 
 import { tapasPlan } from './fixtures/plans';
@@ -126,6 +127,24 @@ describe('SharedPlanScreen', () => {
     expect(await screen.findByText(/Saved to your plans/)).toBeOnTheScreen();
     expect(putSavedPlan).toHaveBeenCalledWith('token-1', tapasPlan);
     await waitFor(async () => expect((await getSavedPlans())[0].synced).toBe(true));
+  });
+
+  it('says so when saving fails, and lets the person try again instead of staying on "Saving…"', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.mocked(getSharedPlan).mockResolvedValue({ plan: tapasPlan });
+    const user = await openLink();
+    const saveStorage = jest.spyOn(savedPlans, 'savePlan');
+    saveStorage.mockRejectedValueOnce(new Error('disk full'));
+
+    await user.press(await screen.findByRole('button', { name: 'Save to my plans' }));
+
+    expect(await screen.findByText('Couldn’t save the plan. Try again.')).toBeOnTheScreen();
+    const retry = screen.getByRole('button', { name: 'Save to my plans' });
+    expect(retry).toBeEnabled();
+
+    saveStorage.mockRestore();
+    await user.press(retry);
+    expect(await screen.findByText(/Saved on this phone/)).toBeOnTheScreen();
   });
 
   it('says when a free account is full and keeps the copy on the phone', async () => {
