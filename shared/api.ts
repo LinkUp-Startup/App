@@ -764,6 +764,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/groups/{groupId}/rounds/{roundId}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group's average rating of the chosen plan
+         * @description From the likes and dislikes the members gave the stops of the plan the group chose (each on their own copy of it): averageLiked is, for each member who rated, the share of the stops they rated that they liked, averaged over those members, from 0 to 1, or null until someone has rated. ratedCount says how many members rated; only members still in the group count. 403 for a member who isn't the owner, 404 when the round doesn't exist, belongs to another group, or you are not a member, and 409 while the group has no chosen plan.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    groupId: string;
+                    roundId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GroupRatingDto"];
+                        "application/json": components["schemas"]["GroupRatingDto"];
+                        "text/json": components["schemas"]["GroupRatingDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/groups": {
         parameters: {
             query?: never;
@@ -2982,6 +3070,18 @@ export interface components {
         };
         GroupPlansResponse: {
             rounds: components["schemas"]["GroupPlanRoundDto"][];
+        };
+        GroupRatingDto: {
+            /** Format: uuid */
+            roundId: string;
+            /** Format: uuid */
+            planId: string;
+            /** Format: double */
+            averageLiked: null | number;
+            /** Format: int32 */
+            ratedCount: number;
+            /** Format: int32 */
+            memberCount: number;
         };
         /** @enum {unknown} */
         GroupRole: "owner" | "member";
