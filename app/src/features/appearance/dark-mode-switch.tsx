@@ -35,9 +35,9 @@ export function DarkModeSwitch() {
         }
         value={dark}
         onValueChange={(on) => setColorScheme(on ? 'dark' : 'light')}
-        trackColor={{ false: theme.border, true: theme.tint }}
+        trackColor={{ false: theme.textSecondary, true: theme.tint }}
         thumbColor={theme.text}
-        ios_backgroundColor={theme.border}
+        ios_backgroundColor={theme.textSecondary}
       />
     </Card>
   );

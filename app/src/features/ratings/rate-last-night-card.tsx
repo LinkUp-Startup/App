@@ -137,7 +137,7 @@ function NightOverlay({ night, error, rate, dismiss }: NightOverlayProps) {
       <View style={styles.center} pointerEvents={leaving ? 'none' : 'box-none'}>
         {/* A reader on an iPhone stays inside the card instead of moving on to the screen behind it. */}
         <Animated.View style={[styles.sheet, cardStyle]} accessibilityViewIsModal>
-          <Card accessibilityLabel="Rate last night">
+          <Card accessibilityLabel="Rate last night" style={styles.fit}>
             {/* Stays in place after the thanks, only unseen, so the card keeps its size. */}
             <View
               style={[
@@ -299,7 +299,13 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     width: '100%',
   },
+  // Each level shrinks to the sheet's maximum height, so with larger text the list of stops scrolls and the
+  // buttons below it stay on the screen. Without this the card grew past the screen.
+  fit: {
+    flexShrink: 1,
+  },
   content: {
+    flexShrink: 1,
     gap: Spacing.two,
   },
   unseen: {
@@ -323,6 +329,7 @@ const styles = StyleSheet.create({
   },
   stopsScroll: {
     flexGrow: 0,
+    flexShrink: 1,
   },
   stops: {
     gap: Spacing.two,

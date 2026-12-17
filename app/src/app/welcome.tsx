@@ -88,9 +88,11 @@ export default function WelcomeScreen() {
         onMomentumScrollEnd={onSwiped}
         testID="welcome-pages">
         {WelcomePages.map((item, index) => (
-          <View
+          // A page taller than the screen (large text) scrolls, instead of being cut off.
+          <ScrollView
             key={item.title}
-            style={[styles.page, { width }]}
+            style={{ width }}
+            contentContainerStyle={styles.page}
             // Only the page on screen is read out.
             accessibilityElementsHidden={index !== page}
             importantForAccessibility={index === page ? 'auto' : 'no-hide-descendants'}>
@@ -103,7 +105,7 @@ export default function WelcomeScreen() {
             <ThemedText themeColor="textSecondary" style={styles.centered}>
               {item.text}
             </ThemedText>
-          </View>
+          </ScrollView>
         ))}
       </ScrollView>
 
@@ -150,9 +152,11 @@ const styles = StyleSheet.create({
   },
   page: {
     alignItems: 'center',
+    flexGrow: 1,
     gap: Spacing.four,
     justifyContent: 'center',
     paddingHorizontal: Spacing.five,
+    paddingVertical: Spacing.three,
   },
   art: {
     alignItems: 'center',

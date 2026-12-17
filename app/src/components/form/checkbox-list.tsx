@@ -75,6 +75,8 @@ export function CheckboxList<T extends string>({
               ]}>
               {checked && (
                 <ThemedText
+                  // A tick drawn inside a box of fixed size must not grow with the font, or it spills out.
+                  allowFontScaling={false}
                   style={[styles.tick, grid && styles.smallTick, { color: theme.onTint }]}>
                   ✓
                 </ThemedText>
@@ -109,14 +111,14 @@ const styles = StyleSheet.create({
     gap: Spacing.two + Spacing.one,
     minHeight: 44,
   },
-  // A tile is about 40px tall, as in the design: 8px padding around a 16px checkbox, an icon and a label.
+  // A tile is as tall as a tap target: 8px padding around a 16px checkbox, an icon and a label, and more.
   tile: {
     borderRadius: Radius.default,
     borderWidth: 1,
     flexBasis: 140,
     flexGrow: 1,
     gap: Spacing.two,
-    minHeight: MinTapTarget - Spacing.two,
+    minHeight: MinTapTarget,
     padding: Spacing.two,
   },
   smallBox: {

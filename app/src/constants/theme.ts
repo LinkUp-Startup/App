@@ -25,10 +25,13 @@ export const Colors = {
     backgroundElement: '#FFFFFF',
     backgroundSelected: Palette.butter,
     textSecondary: '#76485D',
-    /** Main actions, selected chips, active tabs: coral, darkened for contrast on cream. */
-    tint: '#C93A2E',
+    /**
+     * Main actions, selected chips, active tabs: coral, darkened so it reads (4.5:1) on cream, white, the butter of a
+     * selected row and an input field. The light colours below are held to that by a test.
+     */
+    tint: '#BC362A',
     /** Kept for the few places that pair two tints; the same coral. */
-    tintBright: '#C93A2E',
+    tintBright: '#BC362A',
     /** Text and icons drawn on top of `tint`. */
     onTint: Palette.cream,
     /** Live status and waypoints: plum. */
@@ -40,8 +43,8 @@ export const Colors = {
     glass: 'rgba(255, 248, 236, 0.94)',
     /** Outline of a second-choice button. */
     outline: 'rgba(138, 90, 0, 0.5)',
-    danger: '#C8283B',
-    success: '#1F7A4A',
+    danger: '#C0263A',
+    success: '#1C7345',
   },
   dark: {
     text: Palette.blush,
@@ -103,19 +106,20 @@ export const Type = {
   display: {
     fontFamily: FontFamily.display,
     fontSize: 48,
-    lineHeight: 46,
+    // Taller than the letters, or the tops of the capitals are cut off, and so are the lines of a title that wraps.
+    lineHeight: 54,
     textTransform: 'uppercase',
   },
   headlineLg: {
     fontFamily: FontFamily.display,
     fontSize: 30,
-    lineHeight: 30,
+    lineHeight: 34,
     textTransform: 'uppercase',
   },
   headlineMd: {
     fontFamily: FontFamily.display,
     fontSize: 24,
-    lineHeight: 26,
+    lineHeight: 28,
     textTransform: 'uppercase',
   },
   headlineSm: { fontFamily: FontFamily.headlineSemi, fontSize: 18, lineHeight: 24 },

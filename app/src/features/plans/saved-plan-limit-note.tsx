@@ -19,7 +19,8 @@ export function SavedPlanLimitNote() {
         accessibilityRole="link"
         accessibilityLabel="Go premium to keep every plan"
         onPress={() => router.navigate('/account')}
-        hitSlop={8}>
+        // A line of small text: more room above and below makes the touch area 48px.
+        hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}>
         <ThemedText type="small" style={{ color: theme.highlight }}>
           Go premium
         </ThemedText>
