@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Text } from 'react-native';
+import { router } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import RootLayout from '@/app/_layout';
@@ -11,6 +13,10 @@ jest.mock('@/features/monitoring/sentry', () => ({
   initSentry: () => false,
   wrapRoot: (c: unknown) => c,
 }));
+jest.mock('expo-splash-screen', () => ({
+  preventAutoHideAsync: jest.fn(() => Promise.resolve()),
+  hideAsync: jest.fn(() => Promise.resolve()),
+}));
 jest.mock('@/features/plans/use-sync-saved-plans', () => ({ useSyncSavedPlans: () => {} }));
 jest.mock('@/features/tonight/use-open-reminders', () => ({ useOpenReminders: () => {} }));
 
@@ -20,6 +26,7 @@ const routes = {
   welcome: WelcomeScreen,
   'welcome-preferences': WelcomePreferencesScreen,
   '(tabs)/index': () => <Text>The app</Text>,
+  'saved-plan/[id]': () => <Text>A saved plan</Text>,
 };
 
 beforeEach(async () => {
@@ -34,8 +41,8 @@ beforeEach(async () => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-async function launch() {
-  const router = await renderRouter(routes, { initialUrl: '/' });
+async function launch(initialUrl = '/') {
+  const router = await renderRouter(routes, { initialUrl });
   await act(async () => {});
   return router;
 }
@@ -139,5 +146,59 @@ describe('first launch (#369, #370)', () => {
 
     expect(await screen.findByText('The app')).toBeOnTheScreen();
     expect(screen.queryByText('Your night out, planned for you')).not.toBeOnTheScreen();
+  });
+
+  it('opens on the welcome even from a link into the app', async () => {
+    await launch('/saved-plan/p1');
+
+    expect(await welcome()).toBeOnTheScreen();
+    expect(screen.queryByText('A saved plan')).not.toBeOnTheScreen();
+  });
+
+  it('goes back from the default preferences to the welcome pages', async () => {
+    await launch();
+    await throughTheWelcome();
+
+    await act(async () => router.back());
+
+    expect(await screen.findByRole('header', { name: 'Ready when you go out' })).toBeOnTheScreen();
+    expect(await AsyncStorage.getItem(Seen)).toBeNull();
+  });
+
+  it('cannot reach the welcome again once done', async () => {
+    await AsyncStorage.setItem(Seen, 'true');
+    await launch();
+    await screen.findByText('The app');
+
+    await act(async () => router.push('/welcome'));
+    await act(async () => router.push('/welcome-preferences'));
+
+    expect(screen.getByText('The app')).toBeOnTheScreen();
+    expect(screen.queryByText('Your night out, planned for you')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Your usual night' })).not.toBeOnTheScreen();
+  });
+
+  it('keeps the splash screen up until it knows whether to show the welcome', async () => {
+    const hide = jest.mocked(SplashScreen.hideAsync);
+    hide.mockClear();
+    let answer: (value: string | null) => void = () => {};
+    const getItem = jest.mocked(AsyncStorage.getItem);
+    const read = getItem.getMockImplementation()!;
+    getItem.mockImplementation((key, ...rest) =>
+      key === Seen ? new Promise((resolve) => (answer = resolve)) : read(key, ...rest),
+    );
+    try {
+      await launch();
+      expect(hide).not.toHaveBeenCalled();
+      expect(screen.queryByText('Your night out, planned for you')).not.toBeOnTheScreen();
+      expect(screen.queryByText('The app')).not.toBeOnTheScreen();
+
+      await act(async () => answer(null));
+
+      expect(await welcome()).toBeOnTheScreen();
+      expect(hide).toHaveBeenCalled();
+    } finally {
+      getItem.mockImplementation(read);
+    }
   });
 });
