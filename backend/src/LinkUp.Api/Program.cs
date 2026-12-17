@@ -141,6 +141,7 @@ builder.Services.AddHttpClient<IRouteSource, GoogleRouteSource>((provider, clien
     client.BaseAddress = settings.BaseUrl;
     client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
 });
+builder.Services.AddSingleton<RouteLookupMemory>();
 builder.Services.AddScoped<IRouteService, RouteService>();
 
 builder.Services.AddOptions<WeatherOptions>()

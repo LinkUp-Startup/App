@@ -1944,7 +1944,7 @@ export interface paths {
         put?: never;
         /**
          * Walking routes between the stops of a plan
-         * @description Takes the venue ids of the stops in order (2 up to the configured maximum, default 8) and returns the walking leg from each to the next: distance in metres, time in seconds and the path as a Google encoded polyline. Routes already looked up are kept and cost nothing; new pairs are asked from Google, within a daily limit. 400 for fewer than 2 or too many stops, a stop that follows itself or a venue that doesn't exist. 503 when routes can't be looked up now (not set up, daily limit reached or Google unreachable): the app should draw a straight line instead. Rate limited per account.
+         * @description Takes the venue ids of the stops in order (2 up to the configured maximum, default 8) and returns the walking leg from each to the next: distance in metres, time in seconds and the path as a Google encoded polyline. Routes already looked up are kept and cost nothing; new pairs are asked from Google, within a daily limit. With an origin (the person's position) it also returns the walk from there to the first stop, which is not stored; one stop is then enough, and an origin too far from it is refused. When that walk can't be looked up the answer simply has no origin leg. 400 for fewer than 2 or too many stops (1 with an origin), a stop that follows itself, a venue that doesn't exist or an origin that is out of range or too far from the first stop. 503 when routes can't be looked up now (not set up, daily limit reached or Google unreachable): the app should draw a straight line instead. Rate limited per account.
          */
         post: {
             parameters: {
@@ -3141,6 +3141,15 @@ export interface components {
             /** Format: time */
             closes: string;
         };
+        OriginLegDto: {
+            /** Format: int32 */
+            toVenueId: number;
+            /** Format: int32 */
+            distanceMeters: number;
+            /** Format: int32 */
+            durationSeconds: number;
+            encodedPolyline: string;
+        };
         PlanDto: {
             id: string;
             title: string;
@@ -3371,9 +3380,11 @@ export interface components {
         VenueSetting: "indoor" | "outdoor" | "indoorAndOutdoor" | null;
         WalkingRouteRequest: {
             venueIds: number[];
+            origin?: null | components["schemas"]["GeoPointDto"];
         };
         WalkingRouteResponse: {
             legs: components["schemas"]["RouteLegDto"][];
+            originLeg?: null | components["schemas"]["OriginLegDto"];
         };
     };
     responses: never;
