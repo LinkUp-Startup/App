@@ -55,6 +55,13 @@ export function DefaultPreferencesEditor({ accessToken, onboarding }: Props) {
   const [retry, setRetry] = useState(0);
   const busy = useRef(false);
   const active = useRef(true);
+  // The onboarding is left once: a second tap before the app has moved on does nothing.
+  const left = useRef(false);
+  function leave() {
+    if (left.current || !onboarding) return;
+    left.current = true;
+    onboarding.onDone();
+  }
   const controller = useRef<AbortController | null>(null);
   const errors = submitted ? validateDefaults(form) : {};
   const dirty = JSON.stringify(form) !== baseline;
@@ -112,7 +119,7 @@ export function DefaultPreferencesEditor({ accessToken, onboarding }: Props) {
       setForm(stored);
       setBaseline(JSON.stringify(stored));
       setSaved(true);
-      onboarding?.onDone();
+      leave();
     } catch (error) {
       if (active.current) setSaveError(failureMessage(error, !!accessToken));
     } finally {
@@ -128,12 +135,7 @@ export function DefaultPreferencesEditor({ accessToken, onboarding }: Props) {
       </Screen>
     );
   const skip = onboarding && (
-    <Button
-      title="Skip for now"
-      variant="secondary"
-      disabled={saving}
-      onPress={onboarding.onDone}
-    />
+    <Button title="Skip for now" variant="secondary" disabled={saving} onPress={leave} />
   );
 
   if (loadError)
@@ -278,7 +280,7 @@ export function DefaultPreferencesEditor({ accessToken, onboarding }: Props) {
             icon="checkmark"
             // Nothing changed is still a choice: it just carries on
             disabled={saving}
-            onPress={() => (dirty ? void save() : onboarding.onDone())}
+            onPress={() => (dirty ? void save() : leave())}
           />
           {skip}
         </>
