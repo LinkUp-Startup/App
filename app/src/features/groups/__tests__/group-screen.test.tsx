@@ -1,15 +1,20 @@
 import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { AccessibilityInfo } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { getGroup, listGroupPlans, removeGroupMember } from '@/api/groups';
 import GroupScreen from '@/app/group/[id]';
 import { GroupRefreshIntervalMs } from '@/features/groups/use-group';
-import { tapasPlan } from '@/features/plans/__tests__/fixtures/plans';
+import { tapasPlan as pastTapasPlan } from '@/features/plans/__tests__/fixtures/plans';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
 import type { Group } from '@/types/api';
 
-import { crew, roundByBob } from './fixtures/groups';
+import { crew, roundByBob as pastRoundByBob, upcomingPlan, upcomingRound } from './fixtures/groups';
+
+// Plans still to come, so they show under Current
+const roundByBob = upcomingRound(pastRoundByBob);
+const tapasPlan = upcomingPlan(pastTapasPlan);
 
 const mockParams: { id?: string } = { id: 'g1' };
 jest.mock('expo-router', () => ({
@@ -27,6 +32,8 @@ const mockAuth = {
 jest.mock('@/features/auth/auth-context', () => ({ useAuth: () => mockAuth }));
 
 beforeEach(() => {
+  // resetAllMocks takes away the stand-in's answer, which the plan tabs ask for
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   jest.mocked(getGroup).mockResolvedValue(crew);
   jest.mocked(listGroupPlans).mockResolvedValue({ rounds: [] });
 });
@@ -468,6 +475,43 @@ describe('leaving the group', () => {
 
     expect(screen.queryByText(/no longer exists/)).toBeNull();
     expect(screen.getByText('Leave Friday crew?')).toBeOnTheScreen();
+  });
+});
+
+describe('current and past plans', () => {
+  it('splits the plans into nights to come and nights that are over', async () => {
+    const past = {
+      ...pastRoundByBob,
+      id: 'r0',
+      closedAt: '2026-10-29T21:00:00Z',
+      winnerPlanIds: ['p2'],
+    };
+    jest.mocked(listGroupPlans).mockResolvedValue({ rounds: [roundByBob, past] });
+    const user = userEvent.setup();
+    await render(<GroupScreen />);
+
+    expect(await screen.findByText('Tapas and drinks')).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Current, 1 plan' })).toBeSelected();
+    expect(screen.queryByText("The group's plan")).toBeNull();
+
+    await user.press(screen.getByRole('tab', { name: 'Past, 1 plan' }));
+
+    expect(await screen.findByText("The group's plan")).toBeOnTheScreen();
+    expect(screen.queryByText('Tapas and drinks')).toBeNull();
+    expect(screen.getByText('Second plan')).toBeOnTheScreen();
+  });
+
+  it('says what each tab holds when it is empty', async () => {
+    jest.mocked(listGroupPlans).mockResolvedValue({ rounds: [roundByBob] });
+    const user = userEvent.setup();
+    await render(<GroupScreen />);
+    await screen.findByText('Tapas and drinks');
+
+    await user.press(screen.getByRole('tab', { name: 'Past, 0 plans' }));
+
+    expect(
+      screen.getByText('No nights out yet. The nights the group has been out on will be here.'),
+    ).toBeOnTheScreen();
   });
 });
 
