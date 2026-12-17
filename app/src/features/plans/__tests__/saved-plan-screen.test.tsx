@@ -133,7 +133,7 @@ describe('SavedPlanScreen', () => {
       const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) });
       await render(<SavedPlanScreen />);
       await user.press(await screen.findByRole('button', { name: 'Swap Teresa Carles' }));
-      await user.press(await screen.findByRole('button', { name: 'Swap to Casa Pepe' }));
+      await user.press(await screen.findByRole('button', { name: /^Swap to Casa Pepe/ }));
     }
 
     afterEach(() => jest.useRealTimers());

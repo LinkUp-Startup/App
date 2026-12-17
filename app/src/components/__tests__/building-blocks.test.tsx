@@ -72,7 +72,7 @@ describe('LinkRow', () => {
     );
 
     expect(screen.getByText('Requests, and people to plan nights with')).toBeOnTheScreen();
-    await user.press(screen.getByRole('button', { name: 'Friends' }));
+    await user.press(screen.getByRole('button', { name: /^Friends/ }));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -82,7 +82,7 @@ describe('LinkRow', () => {
       <LinkRow title="Default preferences" icon="options-outline" onPress={jest.fn()} />,
     );
 
-    expect(screen.getByRole('button', { name: 'Default preferences' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Default preferences/ })).toBeOnTheScreen();
   });
 });
 

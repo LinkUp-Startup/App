@@ -27,19 +27,23 @@ export function AdBox({ size = 'default' }: AdBoxProps) {
 
   return (
     <View
-      accessible
-      accessibilityLabel="Advertisement placeholder: ads go here"
       style={[
         styles.box,
         size === 'tall' && styles.tall,
         { borderColor: theme.border, backgroundColor: theme.inputFill },
       ]}>
-      <ThemedText type="label" themeColor="textSecondary" style={styles.tag}>
-        AD
-      </ThemedText>
-      <ThemedText type="smallBold" themeColor="textSecondary">
-        Ads go here
-      </ThemedText>
+      {/* Only the two lines are one element. The box itself is not, or the link inside would be unreachable. */}
+      <View
+        accessible
+        accessibilityLabel="Advertisement placeholder: ads go here"
+        style={styles.text}>
+        <ThemedText type="label" themeColor="textSecondary" style={styles.tag}>
+          AD
+        </ThemedText>
+        <ThemedText type="smallBold" themeColor="textSecondary">
+          Ads go here
+        </ThemedText>
+      </View>
       {user ? (
         <Pressable
           accessibilityRole="link"
@@ -68,6 +72,10 @@ const styles = StyleSheet.create({
   },
   tall: {
     minHeight: 200,
+  },
+  text: {
+    alignItems: 'center',
+    gap: Spacing.one,
   },
   tag: {
     letterSpacing: 1,

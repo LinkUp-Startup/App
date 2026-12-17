@@ -66,11 +66,11 @@ describe('CurrencyScreen', () => {
     const options = await screen.findAllByRole('radio');
     expect(options.map((option) => option.props.accessibilityLabel)).toEqual([
       'Euro (EUR)',
-      'British pound (GBP)',
-      'Japanese yen (JPY)',
-      'US dollar (USD)',
+      'British pound (GBP), €10 equals £8.34',
+      'Japanese yen (JPY), €10 equals JP¥1,740',
+      'US dollar (USD), €10 equals US$10.80',
     ]);
-    expect(screen.getByRole('radio', { name: 'British pound (GBP)' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /^British pound \(GBP\)/ })).toBeChecked();
     expect(screen.getByText('€10 = US$10.80')).toBeOnTheScreen();
   });
 
@@ -81,7 +81,7 @@ describe('CurrencyScreen', () => {
     const user = userEvent.setup();
     await render(<CurrencyScreen />);
 
-    await user.press(await screen.findByRole('radio', { name: 'US dollar (USD)' }));
+    await user.press(await screen.findByRole('radio', { name: /^US dollar \(USD\)/ }));
 
     expect(setCurrency).toHaveBeenCalledWith('token-1', 'USD');
     expect(mockRefreshUser).toHaveBeenCalled();
@@ -97,7 +97,7 @@ describe('CurrencyScreen', () => {
     const user = userEvent.setup();
     await render(<CurrencyScreen />);
 
-    await user.press(await screen.findByRole('radio', { name: 'Japanese yen (JPY)' }));
+    await user.press(await screen.findByRole('radio', { name: /^Japanese yen \(JPY\)/ }));
 
     expect(await screen.findByText(/Your premium has ended/)).toBeOnTheScreen();
   });

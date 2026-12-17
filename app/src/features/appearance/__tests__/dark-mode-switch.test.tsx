@@ -24,7 +24,11 @@ describe('DarkModeSwitch', () => {
     await fireEvent(toggle, 'valueChange', false);
 
     expect(screen.getByRole('switch', { name: 'Dark mode' })).toHaveProp('value', false);
-    expect(screen.getByText('Light, for planning in daylight')).toBeOnTheScreen();
+    // The description is the switch's hint, so it is read with the switch and not as a second stop.
+    expect(screen.getByRole('switch', { name: 'Dark mode' })).toHaveProp(
+      'accessibilityHint',
+      'Light, for planning in daylight',
+    );
     await waitFor(async () =>
       expect(await AsyncStorage.getItem('linkup.colorScheme.v1')).toBe('light'),
     );

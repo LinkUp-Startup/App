@@ -49,7 +49,9 @@ describe('SwapStopSheet', () => {
     jest.mocked(swapOptions).mockResolvedValue({ options: [{ ...swapped, items }] });
     await open();
     expect(await screen.findByText('Sponsored')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Swap to Casa Pepe (Sponsored)' })).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: /^Swap to Casa Pepe \(Sponsored\)/ }),
+    ).toBeOnTheScreen();
   });
 
   it('shows the other places with what they change, and swaps to the one picked', async () => {
@@ -62,7 +64,7 @@ describe('SwapStopSheet', () => {
     expect(screen.getByText('Estimated €15.00 per person')).toBeOnTheScreen();
     expect(screen.getByText('Plan: €5.00 less per person, 0.4 km more in total')).toBeOnTheScreen();
 
-    await user.press(screen.getByRole('button', { name: 'Swap to Casa Pepe' }));
+    await user.press(screen.getByRole('button', { name: /^Swap to Casa Pepe/ }));
     expect(onChoose).toHaveBeenCalledWith(swapped);
   });
 

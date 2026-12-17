@@ -244,7 +244,7 @@ export default function GroupVoteScreen() {
       ))}
 
       {isOwner && !closed && (
-        <Card style={styles.close}>
+        <Card style={styles.close} accessibilityLiveRegion="polite">
           {confirmingClose ? (
             <>
               <ThemedText type="smallBold">Close the vote for everyone?</ThemedText>

@@ -40,9 +40,12 @@ export function Stepper({
       accessibilityRole="adjustable"
       accessibilityLabel={label}
       accessibilityValue={{ min, max, now: value, text: format(value) }}
-      onAccessibilityAction={(event) =>
-        change(event.nativeEvent.actionName === 'increment' ? step : -step)
-      }
+      onAccessibilityAction={(event) => {
+        // Only the two actions listed below. Any other would have counted as a "decrement".
+        const action = event.nativeEvent.actionName;
+        if (action === 'increment') change(step);
+        else if (action === 'decrement') change(-step);
+      }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       style={[
         styles.row,

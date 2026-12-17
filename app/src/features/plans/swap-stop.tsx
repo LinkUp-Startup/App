@@ -162,7 +162,16 @@ function Options({
           <Pressable
             key={item.venue.id}
             accessibilityRole="button"
-            accessibilityLabel={`Swap to ${venueLabel(item.venue)}`}
+            // What the options differ in is the point of choosing, so it is all in the name, not only the venue.
+            accessibilityLabel={[
+              `Swap to ${venueLabel(item.venue)}`,
+              formatTimeRange(item.startTime, item.endTime).replace('-', ' to '),
+              item.venue.address,
+              item.estimatedCostPerPerson == null
+                ? 'Price unknown'
+                : `Estimated ${format(item.estimatedCostPerPerson)} per person`,
+              planChange(plan, option, format),
+            ].join(', ')}
             onPress={() => onChoose(option)}
             style={({ pressed }) => [
               styles.option,

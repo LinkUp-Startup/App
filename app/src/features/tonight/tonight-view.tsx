@@ -26,10 +26,14 @@ export function TonightView({ plan, now }: { plan: SavedPlan; now: Date }) {
   const moment = nightMoment(plan, now);
   return (
     <>
-      <ThemedText type="subtitle">{plan.title}</ThemedText>
+      <ThemedText type="subtitle" accessibilityRole="header">
+        {plan.title}
+      </ThemedText>
       <WeatherLine plan={plan} />
       <MomentCard moment={moment} />
-      {moment.phase !== 'over' && <NightMap stops={plan.items} activeIndex={activeStopIndex(moment)} />}
+      {moment.phase !== 'over' && (
+        <NightMap stops={plan.items} activeIndex={activeStopIndex(moment)} />
+      )}
       <ReminderSwitch plan={plan} now={now} />
       {moment.phase !== 'over' && <StopList stops={plan.items} moment={moment} />}
     </>
@@ -46,7 +50,7 @@ function MomentCard({ moment }: { moment: NightMoment }) {
   if (moment.phase === 'over')
     return (
       <ThemedView type="backgroundElement" style={styles.card}>
-        <ThemedText type="title" style={styles.big}>
+        <ThemedText type="title" style={styles.big} accessibilityRole="header">
           That&apos;s the night.
         </ThemedText>
         <ThemedText themeColor="textSecondary">
@@ -63,7 +67,8 @@ function MomentCard({ moment }: { moment: NightMoment }) {
             You&apos;re at
           </ThemedText>
           <StopTitle stop={moment.current} />
-          <ThemedText accessibilityLiveRegion="polite">
+          {/* Not a live region: the time left changes every minute, and a reader would speak it every time. */}
+          <ThemedText>
             Until {formatTime(new Date(moment.current.item.endTime))},{' '}
             {formatCountdown(moment.endsInMs)} left
           </ThemedText>
@@ -93,7 +98,7 @@ function MomentCard({ moment }: { moment: NightMoment }) {
         {moment.phase === 'before' ? 'First stop' : 'On the way to'}
       </ThemedText>
       <StopTitle stop={moment.next} />
-      <ThemedText type="title" style={styles.big} accessibilityLiveRegion="polite">
+      <ThemedText type="title" style={styles.big}>
         In {formatCountdown(moment.startsInMs)}
       </ThemedText>
       <ThemedText themeColor="textSecondary">
@@ -141,7 +146,7 @@ function StopList({ stops, moment }: { stops: SavedPlan['items']; moment: NightM
   const firstNotDone = currentIndex >= 0 ? currentIndex : nextIndex;
 
   return (
-    <View style={styles.list} accessibilityLabel="All stops tonight">
+    <View style={styles.list} testID="stop-list" accessibilityRole="list">
       {stops.map((item, index) => {
         const label =
           index === currentIndex
@@ -152,7 +157,12 @@ function StopList({ stops, moment }: { stops: SavedPlan['items']; moment: NightM
                 ? 'Done'
                 : 'Later';
         return (
-          <View key={`${item.venue.id}-${item.startTime}`} style={styles.listRow}>
+          // One stop for the reader: "20:00, Bar X, next", not the time, the name and the word on their own.
+          <View
+            key={`${item.venue.id}-${item.startTime}`}
+            style={styles.listRow}
+            accessible
+            accessibilityLabel={`${formatTime(new Date(item.startTime))}, ${venueLabel(item.venue)}, ${label.toLowerCase()}`}>
             <ThemedText type="smallBold" style={styles.listTime}>
               {formatTime(new Date(item.startTime))}
             </ThemedText>
@@ -179,6 +189,7 @@ const styles = StyleSheet.create({
   stopTitle: { gap: Spacing.one },
   list: { gap: Spacing.two },
   listRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.three },
-  listTime: { width: 48 },
+  // A minimum, not a width: with a larger system font the time needs more room than 48.
+  listTime: { minWidth: 48, flexShrink: 0 },
   listName: { flex: 1 },
 });

@@ -142,7 +142,8 @@ function Details({
     );
 
   const details = state.venue;
-  const level = priceLevelLabel(details.priceLevel ?? venue.priceLevel);
+  const levelNumber = details.priceLevel ?? venue.priceLevel;
+  const level = priceLevelLabel(levelNumber);
   const facts = venueFacts(details);
 
   return (
@@ -171,7 +172,8 @@ function Details({
                 key={row.day}
                 style={styles.hourRow}
                 accessible
-                accessibilityLabel={`${row.name}${row.today ? ', today' : ''}: ${row.hours}`}>
+                // "18:00 to 03:00": readers say a dash between times in different ways, or not at all.
+                accessibilityLabel={`${row.name}${row.today ? ', today' : ''}: ${row.hours.replace(/–/g, ' to ')}`}>
                 <ThemedText type={row.today ? 'smallBold' : 'small'}>
                   {row.name}
                   {row.today ? ' (today)' : ''}
@@ -190,7 +192,7 @@ function Details({
       <View style={styles.section}>
         <SectionHeader title="Price" icon="wallet-outline" />
         {level && (
-          <ThemedText accessibilityLabel={`Price level ${details.priceLevel} of 4`}>
+          <ThemedText accessibilityLabel={`Price level ${levelNumber} of 4`}>
             <ThemedText type="smallBold" themeColor="tint">
               {level}
             </ThemedText>

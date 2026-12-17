@@ -38,7 +38,7 @@ describe('WelcomeScreen', () => {
     expect(title(2)).toBeOnTheScreen();
     expect(screen.getByLabelText('Page 3 of 3')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Skip introduction' })).not.toBeOnTheScreen();
 
     // On to the default preferences, the onboarding's last step (#370)
     await fireEvent.press(screen.getByRole('button', { name: 'Get started' }));
@@ -60,7 +60,7 @@ describe('WelcomeScreen', () => {
   it('skips the pages to the default preferences', async () => {
     await open();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip introduction' }));
 
     expect(router.push).toHaveBeenCalledWith('/welcome-preferences');
   });

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { useAnnounce } from '@/hooks/use-announce';
 
 type FormFieldProps = {
   label: string;
@@ -13,6 +14,7 @@ type FormFieldProps = {
 };
 
 export function FormField({ label, hint, error, children }: FormFieldProps) {
+  useAnnounce(error);
   return (
     <View style={styles.field}>
       <ThemedText type="smallBold">{label}</ThemedText>

@@ -19,6 +19,7 @@ import { PlanCard } from '@/features/plans/plan-card';
 import { SavedPlanLimitMessage } from '@/features/plans/saved-plan-limit';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
 import { parseShareToken } from '@/features/plans/share-link';
+import { useAnnounce } from '@/hooks/use-announce';
 import { useTheme } from '@/hooks/use-theme';
 import { getSavedPlan } from '@/storage/saved-plans';
 import type { Plan } from '@/types/api';
@@ -69,7 +70,14 @@ export default function SharedPlanScreen() {
 
   async function save(shared: Plan) {
     setSaved('saving');
-    setSaved(await savePlanFor(shared, accessToken));
+    try {
+      setSaved(await savePlanFor(shared, accessToken));
+    } catch (failure) {
+      // Without this the button stayed on a disabled "Saving…" for ever, and nothing said what went wrong.
+      console.warn('Could not save the shared plan', failure);
+      setSaved('no');
+      setError('Couldn’t save the plan. Try again.');
+    }
   }
 
   return (
@@ -133,8 +141,17 @@ function SaveFooter({
 }) {
   const theme = useTheme();
   const openSaved = () => router.replace({ pathname: '/saved-plan/[id]', params: { id: planId } });
+  const messages = {
+    already: 'This plan is already in My plans.',
+    account: 'Saved to your plans. You keep it even if the person who shared it deletes theirs.',
+    device: 'Saved on this phone. You keep it even if the person who shared it deletes theirs.',
+    limit: SavedPlanLimitMessage,
+  };
+  const message = saved === 'no' || saved === 'saving' ? undefined : messages[saved];
+  // Say it on an iPhone too: the live region below only speaks on Android.
+  useAnnounce(message);
 
-  if (saved === 'no' || saved === 'saving') {
+  if (message === undefined) {
     return (
       <Button
         title={saved === 'saving' ? 'Saving…' : 'Save to my plans'}
@@ -144,13 +161,6 @@ function SaveFooter({
       />
     );
   }
-
-  const message = {
-    already: 'This plan is already in My plans.',
-    account: 'Saved to your plans. You keep it even if the person who shared it deletes theirs.',
-    device: 'Saved on this phone. You keep it even if the person who shared it deletes theirs.',
-    limit: SavedPlanLimitMessage,
-  }[saved];
 
   return (
     <>

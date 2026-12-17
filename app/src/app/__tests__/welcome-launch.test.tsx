@@ -109,7 +109,7 @@ describe('first launch (#369, #370)', () => {
   it('skips the welcome pages to the default preferences, not past them', async () => {
     await launch();
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Skip' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Skip introduction' }));
 
     expect(await preferencesStep()).toBeOnTheScreen();
     expect(screen.queryByText('The app')).not.toBeOnTheScreen();

@@ -67,9 +67,10 @@ describe('SavedPlansScreen', () => {
     // 30 October is over, so the plan is under Past (#409)
     await openPast();
     expect(await screen.findByText(weatherSummary)).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Open Tapas and drinks' })).toHaveProp(
-      'accessibilityHint',
-      weatherSummary,
+    // Part of the button's name, so it is read with the plan and not as a hint about what pressing does.
+    expect(screen.getByRole('button', { name: /^Open Tapas and drinks/ })).toHaveProp(
+      'accessibilityLabel',
+      expect.stringContaining(weatherSummary),
     );
   });
 
@@ -156,11 +157,11 @@ describe('SavedPlansScreen', () => {
         within(tonight).getByRole('button', { name: 'Walk there to Teresa Carles' }),
       ).toBeOnTheScreen();
       // Above everything else, and no button to open it any more
-      const [first] = screen.getAllByLabelText(/^(Tonight mode|Open Tapas and drinks)$/);
+      const [first] = screen.getAllByLabelText(/^(Tonight mode|Open Tapas and drinks)/);
       expect(first).toBe(tonight);
       expect(screen.queryByRole('button', { name: /^Tonight:/ })).not.toBeOnTheScreen();
       // The plan is still in the list too
-      expect(screen.getByRole('button', { name: 'Open Tapas and drinks' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: /^Open Tapas and drinks/ })).toBeOnTheScreen();
     });
 
     it('follows the night: at a stop, then on the way to the next', async () => {
@@ -199,7 +200,7 @@ describe('SavedPlansScreen', () => {
       if (past) await openPast();
 
       expect(
-        await screen.findByRole('button', { name: 'Open Tapas and drinks' }),
+        await screen.findByRole('button', { name: /^Open Tapas and drinks/ }),
       ).toBeOnTheScreen();
       expect(tonightMode()).not.toBeOnTheScreen();
     });
@@ -238,7 +239,9 @@ describe('SavedPlansScreen', () => {
         doNotFake: ['nextTick', 'setImmediate'],
       });
     const shownPlans = () =>
-      screen.queryAllByRole('button', { name: /^Open / }).map((el) => el.props.accessibilityLabel);
+      screen
+        .queryAllByRole('button', { name: /^Open / })
+        .map((el) => String(el.props.accessibilityLabel).split(', ')[0]);
 
     it('shows the nights to come in Current and the ones that are over in Past (#409)', async () => {
       // Between the two nights: 30 October is over, 20 November is coming.
@@ -256,7 +259,7 @@ describe('SavedPlansScreen', () => {
       expect(screen.getByRole('tab', { name: 'Current, 1 plan' })).not.toBeSelected();
       expect(shownPlans()).toEqual(['Open Tapas and drinks']);
       // A night that is over still opens like any saved plan.
-      await fireEvent.press(screen.getByRole('button', { name: 'Open Tapas and drinks' }));
+      await fireEvent.press(screen.getByRole('button', { name: /^Open Tapas and drinks/ }));
       expect(router.push).toHaveBeenCalledWith({
         pathname: '/saved-plan/[id]',
         params: { id: 'p1' },
@@ -361,7 +364,7 @@ describe('SavedPlansScreen', () => {
     await render(<SavedPlansScreen />);
     await openPast();
 
-    await user.press(await screen.findByRole('button', { name: 'Open Tapas and drinks' }));
+    await user.press(await screen.findByRole('button', { name: /^Open Tapas and drinks/ }));
 
     // The card shows when the night is, the route, how big it is and what it costs.
     expect(screen.getByText('Fri 30 Oct')).toBeOnTheScreen();
@@ -379,7 +382,7 @@ describe('SavedPlansScreen', () => {
     await render(<SavedPlansScreen />);
 
     await screen.findByText('Nothing saved yet');
-    expect(screen.queryByRole('button', { name: 'Open a shared link' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Open a shared link/ })).not.toBeOnTheScreen();
   });
 
   it('offers guests to log in so their plans are kept on the account', async () => {
@@ -430,7 +433,7 @@ describe('SavedPlansScreen', () => {
       await openPast();
 
       expect(
-        await screen.findByRole('button', { name: 'Open Tapas and drinks' }),
+        await screen.findByRole('button', { name: /^Open Tapas and drinks/ }),
       ).toBeOnTheScreen();
       expect(warn).toHaveBeenCalledWith('Could not load the plans friends sent', expect.any(Error));
       expect(screen.queryByRole('button', { name: /^Sent to you/ })).not.toBeOnTheScreen();
@@ -561,7 +564,7 @@ describe('SavedPlansScreen', () => {
         await render(<SavedPlansScreen />);
         await openPast();
 
-        expect(await screen.findByRole('button', { name: 'Open Plan 24' })).toBeOnTheScreen();
+        expect(await screen.findByRole('button', { name: /^Open Plan 24/ })).toBeOnTheScreen();
         expect(screen.queryByText(/of 20 saved plans/)).not.toBeOnTheScreen();
         expect(screen.queryByText(/Your free account is full/)).not.toBeOnTheScreen();
       });
@@ -575,7 +578,7 @@ describe('SavedPlansScreen', () => {
       await openPast();
 
       expect(
-        await screen.findByRole('button', { name: 'Open Tapas and drinks' }),
+        await screen.findByRole('button', { name: /^Open Tapas and drinks/ }),
       ).toBeOnTheScreen();
       expect(listSavedPlans).toHaveBeenCalledWith('token-1', expect.any(AbortSignal));
       expect(screen.queryByText(/Log in to keep your saved plans/)).toBeNull();
@@ -590,7 +593,7 @@ describe('SavedPlansScreen', () => {
 
       expect(await screen.findByText(/Couldn't reach your account/)).toBeOnTheScreen();
       await openPast();
-      expect(screen.getByRole('button', { name: 'Open Tapas and drinks' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: /^Open Tapas and drinks/ })).toBeOnTheScreen();
     });
   });
 
@@ -598,7 +601,7 @@ describe('SavedPlansScreen', () => {
     await savePlan(tapasPlan);
     await render(<SavedPlansScreen />);
     await openPast();
-    expect(await screen.findByRole('button', { name: 'Open Tapas and drinks' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: /^Open Tapas and drinks/ })).toBeOnTheScreen();
 
     await removePlan(tapasPlan.id); // deleted on the detail screen
     await act(async () => refocus());

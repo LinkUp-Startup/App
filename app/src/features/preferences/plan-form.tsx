@@ -24,6 +24,7 @@ import { AdvancedFiltersField } from '@/features/preferences/advanced-filters-fi
 import { StartLocationField } from '@/features/preferences/start-location-field';
 import { toggle, usePreferencesForm } from '@/features/preferences/use-preferences-form';
 import { usePlanPrefill } from '@/features/preferences/use-plan-prefill';
+import { useAnnounce } from '@/hooks/use-announce';
 import { useTheme } from '@/hooks/use-theme';
 import type { NightPreferences, Transport } from '@/types/api';
 
@@ -71,7 +72,10 @@ function LocationPill() {
   const theme = useTheme();
 
   return (
-    <View style={[styles.locationPill, { backgroundColor: theme.inputFill }]}>
+    <View
+      accessible
+      accessibilityLabel="Lleida, tonight"
+      style={[styles.locationPill, { backgroundColor: theme.inputFill }]}>
       <Icon name="location" size={16} color="highlight" />
       <ThemedText type="label">Lleida</ThemedText>
       <View style={[styles.dot, { backgroundColor: theme.accent }]} />
@@ -83,6 +87,7 @@ function LocationPill() {
 }
 
 function FieldError({ message }: { message?: string }) {
+  useAnnounce(message);
   return message ? (
     <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
       {message}
@@ -109,6 +114,7 @@ export function PlanForm({
   const { loading, message } = usePlanPrefill(accessToken, applyDefaults, hasDraft);
   const theme = useTheme();
   const hasErrors = Object.keys(errors).length > 0;
+  useAnnounce(hasErrors ? 'Fix the highlighted fields to continue.' : undefined);
   // The optional notes start folded away, unless there is something in them or something wrong with them.
   const [notesOpen, setNotesOpen] = useState(form.notes !== '');
   const showNotes = notesOpen || !!errors.notes || form.notes !== '';
@@ -132,7 +138,9 @@ export function PlanForm({
       {banner}
       <View style={styles.header}>
         <LocationPill />
-        <ThemedText type="subtitle">{title}</ThemedText>
+        <ThemedText type="subtitle" accessibilityRole="header">
+          {title}
+        </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           {intro}
         </ThemedText>
@@ -293,7 +301,8 @@ export function PlanForm({
       <Card>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Vibe and other wishes"
+          // The words on the button, so Voice Control ("tap Vibe and other wishes") finds it.
+          accessibilityLabel="Vibe & other wishes, optional"
           accessibilityState={{ expanded: showNotes }}
           onPress={() => setNotesOpen(!showNotes)}
           style={styles.collapsible}>
@@ -331,7 +340,7 @@ export function PlanForm({
       </Card>
 
       {hasErrors && (
-        <ThemedText type="small" themeColor="danger">
+        <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
           Fix the highlighted fields to continue.
         </ThemedText>
       )}

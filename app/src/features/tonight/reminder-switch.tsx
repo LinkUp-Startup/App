@@ -66,7 +66,10 @@ export function ReminderSwitch({ plan, now }: { plan: Plan; now: Date }) {
   return (
     <View style={styles.container}>
       <View style={styles.row}>
-        <ThemedText style={styles.label}>Remind me before each stop</ThemedText>
+        {/* The switch below has the same name; hidden here so a reader does not say it twice. */}
+        <ThemedText style={styles.label} accessibilityElementsHidden importantForAccessibility="no">
+          Remind me before each stop
+        </ThemedText>
         <Switch
           accessibilityLabel="Remind me before each stop"
           value={on}

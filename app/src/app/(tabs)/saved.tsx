@@ -97,8 +97,15 @@ export default function SavedPlansScreen() {
     <Screen gap={Spacing.four}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
-          <ThemedText type="subtitle">My plans</ThemedText>
-          {plans !== undefined && plans.length > 0 && <CountBadge count={plans.length} />}
+          <ThemedText type="subtitle" accessibilityRole="header">
+            My plans
+          </ThemedText>
+          {plans !== undefined && plans.length > 0 && (
+            <CountBadge
+              count={plans.length}
+              label={plans.length === 1 ? '1 plan' : `${plans.length} plans`}
+            />
+          )}
         </View>
         <ThemedText type="small" themeColor="textSecondary">
           Your nights, kept on this phone and in your account.
@@ -211,7 +218,9 @@ function EmptyTab({ tab, nothingSaved }: { tab: PlanTab; nothingSaved: boolean }
       <View style={[styles.emptyIcon, { backgroundColor: theme.backgroundSelected }]}>
         <Icon name={current ? 'bookmark' : 'time-outline'} size={28} color="highlight" />
       </View>
-      <ThemedText type="heading">{title}</ThemedText>
+      <ThemedText type="heading" accessibilityRole="header">
+        {title}
+      </ThemedText>
       <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
         {text}
       </ThemedText>
@@ -258,12 +267,24 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
   const night = plan.items[0] ? formatNightDate(plan.items[0].startTime) : undefined;
   const route = plan.items.map((item) => venueLabel(item.venue)).join('  →  ');
   const hasPromotion = plan.items.some((item) => item.venue.isPromoted === true);
+  // The whole card is one button, so its name carries what the card shows: the day, the stops in order (not the
+  // arrows, which a reader would speak), the price and the weather.
+  const label = [
+    `Open ${plan.title}`,
+    night,
+    plan.items.map((item) => venueLabel(item.venue)).join(', then '),
+    plan.estimatedCostPerPerson == null
+      ? 'Price unknown'
+      : `Estimated ${format(plan.estimatedCostPerPerson)} per person`,
+    typeof plan.weatherSummary === 'string' ? plan.weatherSummary : undefined,
+  ]
+    .filter((part) => part)
+    .join(', ');
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={hasPromotion ? `Open ${plan.title}, ${route}` : `Open ${plan.title}`}
-      accessibilityHint={typeof plan.weatherSummary === 'string' ? plan.weatherSummary : undefined}
+      accessibilityLabel={label}
       onPress={() => router.push({ pathname: '/saved-plan/[id]', params: { id: plan.id } })}
       style={({ pressed }) => ({ opacity: (pressed ? 0.85 : 1) * (past ? 0.75 : 1) })}>
       <Card style={styles.row}>

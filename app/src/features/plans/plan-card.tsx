@@ -104,7 +104,13 @@ export function SummaryStrip({ plan }: { plan: Plan }) {
   );
 
   return (
-    <View style={[styles.strip, { backgroundColor: theme.inputFill }]}>
+    // One element for a reader: "6 h, 3 stops, 2.1 km total", not three stops with a "bullet" between them.
+    <View
+      accessible
+      accessibilityLabel={[duration, stops, `${formatDistance(plan.totalDistanceKm)} total`]
+        .filter((part) => part)
+        .join(', ')}
+      style={[styles.strip, { backgroundColor: theme.inputFill }]}>
       {duration && (
         <>
           <View style={styles.stat}>
@@ -181,7 +187,17 @@ function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
         accessibilityRole="button"
         accessibilityHint="Shows opening hours, price and a map"
         onPress={onOpen}
-        accessibilityLabel={`Stop ${number}: ${venueLabel(item.venue)}, ${activityName(item.venue.category)}, ${time}, ${price}`}>
+        // The label replaces the text inside, so it has to hold all of it: the address and the walk too.
+        accessibilityLabel={[
+          `Stop ${number}: ${venueLabel(item.venue)}`,
+          activityName(item.venue.category),
+          item.venue.address,
+          time.replace('-', ' to '),
+          price,
+          leg,
+        ]
+          .filter((part) => part)
+          .join(', ')}>
         <View style={styles.spine} importantForAccessibility="no-hide-descendants">
           <View
             style={[styles.number, { backgroundColor: theme.inputFill, borderColor: theme.tint }]}>

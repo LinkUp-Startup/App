@@ -22,6 +22,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { activityName, formatNightDate } from '@/features/plans/format';
 import { allRated } from '@/features/ratings/last-night';
 import { useLastNight } from '@/features/ratings/use-last-night';
+import { useAnnounce } from '@/hooks/use-announce';
 import { useTheme } from '@/hooks/use-theme';
 import type { PlanItem } from '@/types/api';
 
@@ -69,6 +70,8 @@ function NightOverlay({ night, error, rate, dismiss }: NightOverlayProps) {
   const [gone] = useState(() => new Animated.Value(0));
   const thanks = skipped || allRated(plan, ratings);
   const firstStop = plan.items[0];
+  // The questions are hidden when the thanks shows, and a live region speaks on Android only.
+  useAnnounce(thanks ? 'Thanks!' : undefined);
 
   useEffect(() => {
     let current = true;
@@ -132,7 +135,8 @@ function NightOverlay({ night, error, rate, dismiss }: NightOverlayProps) {
       onRequestClose={() => setSkipped(true)}>
       <Animated.View style={[styles.backdrop, backdropStyle]} pointerEvents="none" />
       <View style={styles.center} pointerEvents={leaving ? 'none' : 'box-none'}>
-        <Animated.View style={[styles.sheet, cardStyle]}>
+        {/* A reader on an iPhone stays inside the card instead of moving on to the screen behind it. */}
+        <Animated.View style={[styles.sheet, cardStyle]} accessibilityViewIsModal>
           <Card accessibilityLabel="Rate last night">
             {/* Stays in place after the thanks, only unseen, so the card keeps its size. */}
             <View
