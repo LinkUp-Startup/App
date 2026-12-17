@@ -1,6 +1,6 @@
 # Advanced filters (issue #304)
 
-Premium users can narrow plan generation to venues that match price level, indoor or outdoor, dietary options and
+Premium users can narrow plan generation to venues that match indoor or outdoor, dietary options and
 wheelchair access (#302). The venue details come from [venue-details.md](venue-details.md). The plan form is #305.
 
 ## Request
@@ -10,7 +10,6 @@ An optional `filters` object in the plan preferences (`POST /api/plans/generate`
 
 ```json
 "filters": {
-  "maxPriceLevel": 2,
   "setting": "outdoor",
   "vegetarian": true,
   "vegan": false,
@@ -29,7 +28,6 @@ respects the filters.
 
 | Filter | A venue matches when |
 | --- | --- |
-| `maxPriceLevel` (1–4) | its price level is set and at most this. |
 | `setting: "indoor"` | it's `Indoor` or `IndoorAndOutdoor`. |
 | `setting: "outdoor"` | it's `Outdoor` or `IndoorAndOutdoor` (for example, a terrace). |
 | `vegetarian`, `vegan`, `glutenFree` | it offers that diet. This only applies to places where you eat: restaurants, bar-restaurants, cafés, bakeries and ice cream shops. Bars, pubs, clubs, museums, the library and the market aren't left out for having no menu. |

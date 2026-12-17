@@ -94,6 +94,7 @@ public sealed class SavedPlanService(AppDbContext db, TimeProvider clock, IOptio
             SourcePlanId = planId,
             Title = plan.Title.Trim(),
             Summary = plan.Summary.Trim(),
+            WeatherSummary = plan.WeatherSummary,
             EstimatedCostPerPerson = plan.EstimatedCostPerPerson,
             EstimatedTotalCost = plan.EstimatedTotalCost,
             TotalDistanceKm = plan.TotalDistanceKm,

@@ -1,3 +1,8 @@
+import Link from 'next/link';
+
+const linkClass =
+  'text-blush underline decoration-mauve/50 underline-offset-4 hover:decoration-blush';
+
 export function SiteFooter() {
   return (
     <footer className="mx-auto mt-24 max-w-6xl px-5 sm:mt-32 sm:px-8">
@@ -7,11 +12,14 @@ export function SiteFooter() {
           Made by four students at the Universitat de Lleida. The app is in testing for Android and
           iOS.
         </p>
-        <a
-          href="https://github.com/LinkUp-Startup/App"
-          className="text-blush underline decoration-mauve/50 underline-offset-4 hover:decoration-blush">
-          Source code on GitHub
-        </a>
+        <nav aria-label="Footer" className="flex flex-col items-start gap-3">
+          <Link href="/for-venue-owners" className={linkClass}>
+            For venue owners
+          </Link>
+          <a href="https://github.com/LinkUp-Startup/App" className={linkClass}>
+            Source code on GitHub
+          </a>
+        </nav>
       </div>
     </footer>
   );

@@ -38,16 +38,6 @@ export const TransportLabels: Record<Transport, string> = {
   taxi: 'Taxi',
 };
 
-/** Premium advanced filters (#305): 1 (cheap) to 4 (expensive), shown as € to €€€€. */
-export type PriceLevel = 1 | 2 | 3 | 4;
-
-export const PriceLevelLabels: Record<`${PriceLevel}`, string> = {
-  '1': '€',
-  '2': '€€',
-  '3': '€€€',
-  '4': '€€€€',
-};
-
 export const SettingLabels: Record<SettingFilter, string> = {
   indoor: 'Indoor',
   outdoor: 'Outdoor',
@@ -61,9 +51,8 @@ export const DietLabels: Record<Diet, string> = {
   glutenFree: 'Gluten-free',
 };
 
-/** The advanced filters as the API takes them. All off means no filters. */
-export type FormFilters = Required<Omit<AdvancedFilters, 'maxPriceLevel' | 'setting'>> & {
-  maxPriceLevel?: PriceLevel;
+/** The premium advanced filters (#305) as the API takes them. All off means no filters. */
+export type FormFilters = Required<Omit<AdvancedFilters, 'setting'>> & {
   setting?: SettingFilter;
 };
 
@@ -77,7 +66,6 @@ export const NoFilters: FormFilters = {
 /** Whether any advanced filter is on; the API needs premium only then. */
 export function hasFilters(filters: FormFilters): boolean {
   return (
-    filters.maxPriceLevel !== undefined ||
     filters.setting !== undefined ||
     filters.vegetarian ||
     filters.vegan ||

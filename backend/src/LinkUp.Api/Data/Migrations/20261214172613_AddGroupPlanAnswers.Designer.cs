@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace LinkUp.Api.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261213174216_AddWalkingLegs")]
-    partial class AddWalkingLegs
+    [Migration("20261214172613_AddGroupPlanAnswers")]
+    partial class AddGroupPlanAnswers
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -148,6 +148,42 @@ namespace LinkUp.Api.Data.Migrations
                     b.ToTable("GroupMembers", null, t =>
                         {
                             t.HasCheckConstraint("CK_GroupMembers_Role", "\"Role\" IN ('Owner', 'Member')");
+                        });
+                });
+
+            modelBuilder.Entity("LinkUp.Api.Data.Entities.GroupPlanAnswer", b =>
+                {
+                    b.Property<Guid>("GroupPlanRoundId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<bool>("Going")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("GroupPlanRoundId", "UserId");
+
+                    b.HasIndex("PlanId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("GroupPlanAnswers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_GroupPlanAnswers_UpdatedAt", "\"UpdatedAt\" >= \"CreatedAt\"");
                         });
                 });
 
@@ -457,6 +493,10 @@ namespace LinkUp.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
                     b.PrimitiveCollection<int[]>("DefaultActivities")
                         .HasColumnType("integer[]");
 
@@ -625,48 +665,6 @@ namespace LinkUp.Api.Data.Migrations
                     b.ToTable("VenueOpeningHours", (string)null);
                 });
 
-            modelBuilder.Entity("LinkUp.Api.Data.Entities.WalkingLeg", b =>
-                {
-                    b.Property<int>("FromVenueId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("ToVenueId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("DistanceMeters")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("DurationSeconds")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("EncodedPolyline")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<DateTimeOffset>("FetchedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasDefaultValueSql("now()");
-
-                    b.Property<string>("Signature")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("character varying(80)");
-
-                    b.HasKey("FromVenueId", "ToVenueId");
-
-                    b.HasIndex("FetchedAt");
-
-                    b.HasIndex("ToVenueId");
-
-                    b.ToTable("WalkingLegs", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_WalkingLegs_Distance", "\"DistanceMeters\" >= 0");
-
-                            t.HasCheckConstraint("CK_WalkingLegs_Duration", "\"DurationSeconds\" >= 0");
-                        });
-                });
-
             modelBuilder.Entity("LinkUp.Api.Data.Entities.Friendship", b =>
                 {
                     b.HasOne("LinkUp.Api.Data.Entities.User", null)
@@ -687,6 +685,27 @@ namespace LinkUp.Api.Data.Migrations
                     b.HasOne("LinkUp.Api.Data.Entities.Group", null)
                         .WithMany("Members")
                         .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LinkUp.Api.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LinkUp.Api.Data.Entities.GroupPlanAnswer", b =>
+                {
+                    b.HasOne("LinkUp.Api.Data.Entities.GroupPlanRound", null)
+                        .WithMany()
+                        .HasForeignKey("GroupPlanRoundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LinkUp.Api.Data.Entities.Plan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -810,21 +829,6 @@ namespace LinkUp.Api.Data.Migrations
                     b.HasOne("LinkUp.Api.Data.Entities.Venue", null)
                         .WithMany("OpeningHours")
                         .HasForeignKey("VenueId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("LinkUp.Api.Data.Entities.WalkingLeg", b =>
-                {
-                    b.HasOne("LinkUp.Api.Data.Entities.Venue", null)
-                        .WithMany()
-                        .HasForeignKey("FromVenueId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("LinkUp.Api.Data.Entities.Venue", null)
-                        .WithMany()
-                        .HasForeignKey("ToVenueId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

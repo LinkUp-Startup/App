@@ -18,7 +18,11 @@ async function pickCalendar(): Promise<string | null> {
   return (writable.find((calendar) => calendar.isPrimary) ?? writable[0])?.id ?? null;
 }
 
-export async function addPlanToCalendar(plan: Plan): Promise<AddToCalendarResult> {
+/** `format` shows the prices in the user's currency (#317); euros by default. */
+export async function addPlanToCalendar(
+  plan: Plan,
+  format: (euros: number) => string = formatEuros,
+): Promise<AddToCalendarResult> {
   const { status } = await Calendar.requestCalendarPermissionsAsync();
   if (status !== 'granted') return { status: 'denied' };
 
@@ -30,7 +34,7 @@ export async function addPlanToCalendar(plan: Plan): Promise<AddToCalendarResult
     const price =
       item.estimatedCostPerPerson == null
         ? 'Price unknown'
-        : `About ${formatEuros(item.estimatedCostPerPerson)} per person`;
+        : `About ${format(item.estimatedCostPerPerson)} per person`;
     await Calendar.createEventAsync(calendarId, {
       title: venue.name,
       startDate: new Date(item.startTime),

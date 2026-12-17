@@ -31,11 +31,16 @@ public static class PlanMapping
         plan.Items.OrderBy(i => i.Position).Select(i => ToDto(i, venueOf(i))).ToList(),
         plan.EstimatedCostPerPerson,
         plan.EstimatedTotalCost,
-        plan.TotalDistanceKm);
+        plan.TotalDistanceKm) { WeatherSummary = plan.WeatherSummary };
+
+    internal static VenueDto ToVenueDto(Venue venue, Activity activity) => new(
+        venue.Id.ToString(CultureInfo.InvariantCulture), venue.Name, activity, venue.Address,
+        venue.Latitude, venue.Longitude, venue.PriceLevel)
+    {
+        IsPromoted = venue.IsPromoted,
+    };
 
     private static PlanItemDto ToDto(PlanItem item, Venue venue) => new(
-        new VenueDto(
-            venue.Id.ToString(CultureInfo.InvariantCulture), venue.Name, item.Activity, venue.Address,
-            venue.Latitude, venue.Longitude, venue.PriceLevel),
+        ToVenueDto(venue, item.Activity),
         item.StartTime, item.EndTime, item.EstimatedCostPerPerson, item.DistanceKm);
 }

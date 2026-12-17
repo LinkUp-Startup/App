@@ -43,6 +43,15 @@ async function open(props: Partial<Parameters<typeof SwapStopSheet>[0]> = {}) {
 }
 
 describe('SwapStopSheet', () => {
+  it('discloses a promoted alternative as soon as the options load', async () => {
+    const [first, last] = swapped.items;
+    const items = [{ ...first, venue: { ...first.venue, isPromoted: true } }, last];
+    jest.mocked(swapOptions).mockResolvedValue({ options: [{ ...swapped, items }] });
+    await open();
+    expect(await screen.findByText('Sponsored')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Swap to Casa Pepe (Sponsored)' })).toBeOnTheScreen();
+  });
+
   it('shows the other places with what they change, and swaps to the one picked', async () => {
     jest.mocked(swapOptions).mockResolvedValue({ options: [swapped] });
     const user = userEvent.setup();

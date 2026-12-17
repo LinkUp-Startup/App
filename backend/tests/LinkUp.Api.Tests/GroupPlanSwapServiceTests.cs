@@ -97,7 +97,7 @@ public sealed class GroupPlanSwapServiceTests : IAsyncLifetime
 
     private Task<SwapStopResult> SwapAsync(
         Guid? user = null, Guid? planId = null, int stopIndex = 0, int venueId = 3) =>
-        new GroupPlanSwapService(_db, new PlanSwapService(_db, new PlanCostService()))
+        new GroupPlanSwapService(_db, new PlanSwapService(_db, new PlanCostService(), new TestForecast()))
             .SwapStopAsync(user ?? Member, _groupId, _roundId, planId ?? PlanId, stopIndex, venueId, default);
 
     private async Task<Plan> StoredPlanAsync()
@@ -122,6 +122,7 @@ public sealed class GroupPlanSwapServiceTests : IAsyncLifetime
         Assert.Equal(result.Plan.EstimatedCostPerPerson, stored.EstimatedCostPerPerson);
         Assert.Equal(result.Plan.EstimatedTotalCost, stored.EstimatedTotalCost);
         Assert.Equal(result.Plan.TotalDistanceKm, stored.TotalDistanceKm);
+        Assert.Equal("Forecast at planning · 15°C · Clear", stored.WeatherSummary);
         Assert.Equal("Dinner at Place 3, then drinks", stored.Title);
     }
 

@@ -2,6 +2,7 @@ import { activityLabel, directionsUrl, formatEuros, formatKm, formatTime } from 
 
 export type RouteStop = {
   name: string;
+  isPromoted?: boolean;
   activity: string;
   address: string;
   latitude: number;
@@ -67,10 +68,15 @@ export function Route({
               </p>
             </div>
 
-            <div className="min-w-0 px-4 py-4 sm:px-5">
+            <div className="min-w-0 px-4 py-4 wrap-anywhere sm:px-5">
               <h3 className="font-display text-2xl leading-none font-black uppercase sm:text-3xl">
                 {stop.name}
               </h3>
+              {stop.isPromoted === true && (
+                <span className="mt-1 inline-block max-w-full rounded-full bg-wine px-2.5 py-1 text-xs font-bold text-blush">
+                  Sponsored
+                </span>
+              )}
               <p className="mt-1.5 text-sm font-medium">
                 {activityLabel(stop.activity)}, {stop.address}
               </p>

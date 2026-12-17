@@ -45,6 +45,7 @@ public sealed class Venue
 
     // False hides the venue from plan generation without deleting it
     public bool IsActive { get; set; } = true;
+    public bool IsPromoted { get; set; }
 
     public List<VenueOpeningHours> OpeningHours { get; set; } = [];
 }

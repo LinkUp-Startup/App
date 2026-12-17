@@ -54,6 +54,27 @@ afterEach(() => {
 });
 
 describe('TonightScreen', () => {
+  it('keeps the original forecast when reopening a night from device storage', async () => {
+    at('2026-10-30T18:00:00Z');
+    const weatherSummary = 'Forecast at planning · 12°C · Rain expected';
+    await open({ ...tapasPlan, weatherSummary });
+    expect(screen.getByText(weatherSummary)).toBeVisible();
+  });
+
+  it('shows sponsorship on the upcoming stop and in the full route after reopening', async () => {
+    at('2026-10-30T18:00:00Z');
+    const [first, last] = tapasPlan.items;
+    await open({
+      ...tapasPlan,
+      items: [{ ...first, venue: { ...first.venue, isPromoted: true } }, last],
+    });
+    expect(screen.getByText('Sponsored')).toBeVisible();
+    expect(
+      within(screen.getByLabelText('All stops tonight')).getByText('Teresa Carles (Sponsored)'),
+    ).toBeVisible();
+    expect(screen.getByText('Pub Legend')).toBeOnTheScreen();
+  });
+
   it('counts down to the first stop and offers a walk to it', async () => {
     at('2026-10-30T18:00:00Z');
     const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);

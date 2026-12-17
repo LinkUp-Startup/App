@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
+using LinkUp.Api.Billing;
 using LinkUp.Api.Dtos;
 using LinkUp.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -37,6 +38,38 @@ public sealed class UsersController(IFriendService friends, IUserPreferencesServ
         if (CurrentUserId() is not { } userId) return Unauthorized();
         return await preferences.UpdateAsync(userId, request, cancellationToken) is { } saved
             ? Ok(saved) : Unauthorized();
+    }
+
+    [HttpPut("me/currency")]
+    [EndpointSummary("Choose the currency prices are shown in")]
+    [EndpointDescription(
+        "Premium (#317): prices are always stored in euros; the app converts them for display with " +
+        "/api/exchange-rates. Any of the European Central Bank's currencies, or EUR, which anyone may choose so an " +
+        "account whose premium ran out can switch back. 400 for another code, 403 with code \"premium_required\" " +
+        "for a free account. Returns the account with its new currency.")]
+    [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    public async Task<ActionResult<UserDto>> SetCurrency(SetCurrencyRequest request, CancellationToken cancellationToken)
+    {
+        if (CurrentUserId() is not { } userId) return Unauthorized();
+
+        switch (await preferences.SetCurrencyAsync(userId, request.Currency, cancellationToken))
+        {
+            case SetCurrencyResult.Updated updated:
+                return Ok(updated.User);
+            case SetCurrencyResult.Unsupported:
+                ModelState.AddModelError(nameof(request.Currency),
+                    $"\"{request.Currency}\" isn't a currency prices can be shown in.");
+                return ValidationProblem(ModelState);
+            case SetCurrencyResult.PremiumRequired:
+                return PremiumProblems.PremiumRequired(this, StatusCodes.Status403Forbidden,
+                    "Prices in your currency are a premium feature.",
+                    "Go premium to see every price in your own currency. Euros are always available.");
+            default:
+                return Unauthorized(); // the account behind the token has been deleted
+        }
     }
 
     [HttpGet("search")]

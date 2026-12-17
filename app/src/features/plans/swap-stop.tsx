@@ -7,7 +7,9 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
 import { activityName, formatEuros, formatTimeRange } from '@/features/plans/format';
+import { useMoney } from '@/features/currency/money-context';
 import { useTheme } from '@/hooks/use-theme';
 import type { GeoPoint, Plan } from '@/types/api';
 
@@ -89,7 +91,7 @@ export function SwapStopSheet({ plan, stopIndex, context, onChoose, onClose }: P
         {stop && stopIndex !== null && (
           <>
             <ThemedText type="subtitle" accessibilityRole="header">
-              Swap {stop.venue.name}
+              Swap {venueLabel(stop.venue)}
             </ThemedText>
             <ThemedText themeColor="textSecondary">
               Other {activityName(stop.venue.category).toLowerCase()} places open from{' '}
@@ -127,6 +129,7 @@ function Options({
   onRetry: () => void;
 }) {
   const theme = useTheme();
+  const { format } = useMoney();
   if (state.status === 'loading')
     return (
       <View style={styles.center} accessibilityLiveRegion="polite">
@@ -159,23 +162,24 @@ function Options({
           <Pressable
             key={item.venue.id}
             accessibilityRole="button"
-            accessibilityLabel={`Swap to ${item.venue.name}`}
+            accessibilityLabel={`Swap to ${venueLabel(item.venue)}`}
             onPress={() => onChoose(option)}
             style={({ pressed }) => [
               styles.option,
               { backgroundColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 },
             ]}>
             <ThemedText type="smallBold">{item.venue.name}</ThemedText>
+            <SponsoredLabel venue={item.venue} />
             <ThemedText type="small" themeColor="textSecondary">
               {formatTimeRange(item.startTime, item.endTime)} · {item.venue.address}
             </ThemedText>
             <ThemedText type="small">
               {item.estimatedCostPerPerson == null
                 ? 'Price unknown'
-                : `Estimated ${formatEuros(item.estimatedCostPerPerson)} per person`}
+                : `Estimated ${format(item.estimatedCostPerPerson)} per person`}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              {planChange(plan, option)}
+              {planChange(plan, option, format)}
             </ThemedText>
           </Pressable>
         );
@@ -184,15 +188,22 @@ function Options({
   );
 }
 
-/** "Plan: €2.50 less per person, 0.3 km more in total": what choosing this option changes. */
-export function planChange(before: Plan, after: Plan): string {
+/**
+ * "Plan: €2.50 less per person, 0.3 km more in total": what choosing this option changes. Prices go through
+ * `format`, so they show in the user's currency (#317).
+ */
+export function planChange(
+  before: Plan,
+  after: Plan,
+  format: (euros: number) => string = formatEuros,
+): string {
   const parts: string[] = [];
   if (before.estimatedCostPerPerson != null && after.estimatedCostPerPerson != null) {
     const cost = after.estimatedCostPerPerson - before.estimatedCostPerPerson;
     parts.push(
       Math.abs(cost) < 0.005
         ? 'same price'
-        : `${formatEuros(Math.abs(cost))} ${cost < 0 ? 'less' : 'more'} per person`,
+        : `${format(Math.abs(cost))} ${cost < 0 ? 'less' : 'more'} per person`,
     );
   }
   const km = after.totalDistanceKm - before.totalDistanceKm;

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using LinkUp.Api.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using static LinkUp.Api.Tests.GroupTestApi;
 
@@ -10,13 +11,13 @@ namespace LinkUp.Api.Tests;
 public sealed class AdvancedFiltersEndpointTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
 {
     // Matches enough of the seeded Lleida venues for the stub planner, also with wheelchair access required.
-    private static object PlanRequest(object? filters) => new
+    private static object PlanRequest(object? filters, string activity = "drinks") => new
     {
         preferences = new
         {
             budgetPerPerson = 30,
             groupSize = 2,
-            activities = new[] { "drinks" },
+            activities = new[] { activity },
             startTime = "2026-10-30T20:00:00Z",
             endTime = "2026-10-31T02:00:00Z",
             maxDistanceKm = 3,
@@ -97,7 +98,7 @@ public sealed class AdvancedFiltersEndpointTests(AuthApiFactory factory) : IClas
         await MakePremiumAsync(premium);
 
         var body = await JsonAsync(await premium.Client.PostAsJsonAsync("/api/plans/generate",
-            PlanRequest(new { wheelchairAccessible = true, maxPriceLevel = 2 })));
+            PlanRequest(new { wheelchairAccessible = true, setting = "indoor" })));
 
         var venueIds = body.GetProperty("plans").EnumerateArray()
             .SelectMany(plan => plan.GetProperty("items").EnumerateArray())
@@ -108,19 +109,9 @@ public sealed class AdvancedFiltersEndpointTests(AuthApiFactory factory) : IClas
         Assert.All(venues, venue =>
         {
             Assert.True(venue.WheelchairAccessible, $"{venue.Name} isn't known to be wheelchair accessible");
-            Assert.InRange(venue.PriceLevel!.Value, 1, 2);
+            Assert.True(venue.Setting is VenueSetting.Indoor or VenueSetting.IndoorAndOutdoor,
+                $"{venue.Name} isn't known to be indoors");
         });
-    }
-
-    [Fact]
-    public async Task A_price_level_outside_1_to_4_is_rejected()
-    {
-        var premium = await NewAccountAsync(factory);
-        await MakePremiumAsync(premium);
-
-        var response = await premium.Client.PostAsJsonAsync("/api/plans/generate", PlanRequest(new { maxPriceLevel = 5 }));
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
@@ -129,9 +120,10 @@ public sealed class AdvancedFiltersEndpointTests(AuthApiFactory factory) : IClas
         var premium = await NewAccountAsync(factory);
         await MakePremiumAsync(premium);
 
-        // So strict that too few of the seeded venues match.
+        // So strict that too few of the seeded venues match: hardly any club has an accessible terrace.
         var problem = await JsonAsync(
-            await premium.Client.PostAsJsonAsync("/api/plans/generate", PlanRequest(new { setting = "outdoor", vegan = true, glutenFree = true, maxPriceLevel = 1, wheelchairAccessible = true })),
+            await premium.Client.PostAsJsonAsync("/api/plans/generate",
+                PlanRequest(new { setting = "outdoor", wheelchairAccessible = true }, activity: "club")),
             HttpStatusCode.UnprocessableEntity);
 
         Assert.StartsWith("Try turning off some advanced filters.", problem.GetProperty("suggestion").GetString());

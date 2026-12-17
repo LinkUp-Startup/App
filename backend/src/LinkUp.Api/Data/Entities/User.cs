@@ -32,4 +32,10 @@ public sealed class User
 
     /// <summary>Premium until this moment; null or in the past means the free plan.</summary>
     public DateTimeOffset? PremiumUntil { get; set; }
+
+    /// <summary>
+    /// ISO 4217 code the app shows prices in (#317); null means euros. Only premium can set another one; it is kept
+    /// when premium runs out, but the app then shows euros again. Prices themselves are always stored in euros.
+    /// </summary>
+    public string? Currency { get; set; }
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, within } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import {
@@ -12,6 +12,55 @@ import { PlanCard } from '@/features/plans/plan-card';
 import { tapasPlan } from './fixtures/plans';
 
 describe('PlanCard', () => {
+  it('updates the visible forecast with the selected plan, including stale data', async () => {
+    const clear = 'Forecast at planning · 16°C · Partly cloudy';
+    const stale = 'Forecast (may be outdated) · Rain expected';
+    const view = await render(<PlanCard plan={{ ...tapasPlan, weatherSummary: clear }} />);
+    expect(screen.getByText(clear)).toBeVisible();
+    expect(screen.getByText(tapasPlan.title)).toBeVisible();
+    await view.rerender(<PlanCard plan={{ ...tapasPlan, id: 'later', weatherSummary: stale }} />);
+    expect(screen.queryByText(clear)).toBeNull();
+    expect(screen.getByText(stale)).toBeVisible();
+  });
+
+  it.each([undefined, null, '  ', { code: 0 }])(
+    'handles missing or invalid weather %p',
+    async (value) => {
+      const plan = JSON.parse(JSON.stringify({ ...tapasPlan, weatherSummary: value }));
+      await render(<PlanCard plan={plan} />);
+      expect(screen.getByText('Weather forecast unavailable')).toBeVisible();
+      expect(screen.queryByText(/°C/)).toBeNull();
+    },
+  );
+
+  it('keeps the disclosure on its venue when switching plans or refreshing a stop', async () => {
+    const [first, last] = tapasPlan.items;
+    const promoted = { ...last, venue: { ...last.venue, isPromoted: true } };
+    const view = await render(<PlanCard plan={{ ...tapasPlan, items: [first, promoted] }} />);
+    const stop = screen.getByLabelText(/^Stop 2: Pub Legend \(Sponsored\), Drinks/);
+    expect(within(stop).getByText('Sponsored')).toBeVisible();
+    expect(within(stop).getByText('Pub Legend')).toBeOnTheScreen();
+    expect(within(stop).getByText('Estimated €5.50 per person')).toBeOnTheScreen();
+    expect(screen.getAllByText('Sponsored')).toHaveLength(1);
+
+    await view.rerender(<PlanCard plan={{ ...tapasPlan, items: [promoted] }} />);
+    expect(screen.getByLabelText(/^Stop 1: Pub Legend \(Sponsored\)/)).toBeOnTheScreen();
+    expect(screen.getByText('Sponsored')).toBeVisible();
+
+    const ordinary = { ...last, venue: { ...last.venue, isPromoted: false } };
+    await view.rerender(<PlanCard plan={{ ...tapasPlan, items: [ordinary] }} />);
+    expect(screen.queryByText('Sponsored')).toBeNull();
+    expect(screen.queryByLabelText(/Sponsored/)).toBeNull();
+  });
+
+  it('does not infer sponsorship from missing or malformed flags', async () => {
+    const legacy = JSON.parse(JSON.stringify(tapasPlan));
+    legacy.items[0].venue.isPromoted = 'true';
+    await render(<PlanCard plan={legacy} />);
+    expect(screen.queryByText('Sponsored')).toBeNull();
+    expect(screen.queryByLabelText(/Sponsored/)).toBeNull();
+  });
+
   it.each([
     [12.5, 12.5], // One participant.
     [42, 168], // Four participants: use the API total, not another multiplication.

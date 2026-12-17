@@ -10,15 +10,28 @@ jest.mock('expo-router', () => ({
 }));
 
 /** Signs Ann in as soon as it mounts, standing in for a completed login. */
-function SignedInAsAnn() {
+function SignedInAsAnn({
+  isPremium = false,
+  currency = 'EUR',
+}: {
+  isPremium?: boolean;
+  currency?: string;
+}) {
   const { signIn } = useAuth();
   useEffect(() => {
     signIn({
       accessToken: 'token-1',
       expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(), // always in the future
-      user: { id: 'u1', email: 'ann@example.com', displayName: 'Ann', isPremium: false, premiumUntil: null },
+      user: {
+        id: 'u1',
+        email: 'ann@example.com',
+        displayName: 'Ann',
+        isPremium,
+        premiumUntil: isPremium ? new Date(Date.now() + 30 * 86_400_000).toISOString() : null,
+        currency,
+      },
     });
-  }, [signIn]);
+  }, [signIn, isPremium, currency]);
   return null;
 }
 
@@ -36,6 +49,32 @@ describe('AccountScreen', () => {
       );
       await userEvent.setup().press(screen.getByRole('button', { name: 'Default preferences' }));
       expect(router.push).toHaveBeenCalledWith('/default-preferences');
+    },
+  );
+  it.each([false, true])(
+    'opens a shared link, between default preferences and dark mode (signed in: %s)',
+    async (signedIn) => {
+      await render(
+        <AuthProvider>
+          {signedIn && <SignedInAsAnn />}
+          <AccountScreen />
+        </AuthProvider>,
+      );
+      const link = await screen.findByRole('button', { name: 'Open a shared link' });
+      if (signedIn) await screen.findByRole('button', { name: 'Groups' });
+
+      const order = screen
+        .getAllByLabelText(/^(Default preferences|Groups|Open a shared link|Dark mode)$/)
+        .map((el) => el.props.accessibilityLabel);
+      expect(order).toEqual([
+        'Default preferences',
+        ...(signedIn ? ['Groups'] : []),
+        'Open a shared link',
+        'Dark mode',
+      ]);
+
+      await userEvent.setup().press(link);
+      expect(router.push).toHaveBeenCalledWith('/shared-plan');
     },
   );
   it('tells a guest that everything works without an account', async () => {
@@ -104,5 +143,42 @@ describe('AccountScreen', () => {
     await user.press(await screen.findByRole('button', { name: 'Friends' }));
 
     expect(router.push).toHaveBeenCalledWith('/my-friends');
+  });
+
+  describe('currency (#318)', () => {
+    it('shows a premium account the currency its prices are in, and opens the choice', async () => {
+      await render(
+        <AuthProvider>
+          <SignedInAsAnn isPremium currency="USD" />
+          <AccountScreen />
+        </AuthProvider>,
+      );
+
+      expect(await screen.findByText('Prices in US dollar (USD)')).toBeOnTheScreen();
+      await userEvent.setup().press(screen.getByRole('button', { name: 'Currency' }));
+      expect(router.push).toHaveBeenCalledWith('/currency');
+    });
+
+    it('marks it premium for a free account, whatever currency is stored', async () => {
+      await render(
+        <AuthProvider>
+          <SignedInAsAnn currency="USD" />
+          <AccountScreen />
+        </AuthProvider>,
+      );
+
+      expect(await screen.findByText('Prices in your own currency · Premium')).toBeOnTheScreen();
+      expect(screen.queryByText(/US dollar/)).not.toBeOnTheScreen();
+    });
+
+    it('is not shown to a guest', async () => {
+      await render(
+        <AuthProvider>
+          <AccountScreen />
+        </AuthProvider>,
+      );
+
+      expect(screen.queryByRole('button', { name: 'Currency' })).not.toBeOnTheScreen();
+    });
   });
 });

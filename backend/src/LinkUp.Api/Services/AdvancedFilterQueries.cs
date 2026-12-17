@@ -24,9 +24,6 @@ public static class AdvancedFilterQueries
     {
         if (filters is null || !filters.HasAny()) return venues;
 
-        if (filters.MaxPriceLevel is { } maxPriceLevel)
-            venues = venues.Where(v => v.PriceLevel != null && v.PriceLevel <= maxPriceLevel);
-
         venues = filters.Setting switch
         {
             SettingFilter.Indoor => venues.Where(v =>

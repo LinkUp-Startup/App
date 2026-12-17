@@ -15,6 +15,65 @@ Listens on `http://0.0.0.0:5000` (what the app's `EXPO_PUBLIC_API_URL` expects; 
 - Health check: `GET /health` — `200` when the API and database are reachable, `503` otherwise
 - Generate plans: `POST /api/plans/generate`
 
+## Lleida weather (#343)
+
+Inject `IWeatherForecastService` and pass the plan's `StartTime`, `EndTime` and cancellation token to
+`GetForecastAsync`. The service uses the venue time zone
+(`Europe/Madrid`) and accepts windows up to the planner's 12-hour limit, within today and the next 15 local dates.
+
+[Open-Meteo](https://open-meteo.com/en/docs) reports precipitation over the preceding hour. For a 21:00–02:00
+visit the five intervals end at 22:00 through 02:00. Partial hours are included. UTC queries and Unix timestamps
+preserve skipped and repeated local hours. Temperature is measured at the interval end. Missing temperature,
+rain, showers or weather code remain null. Missing hourly totals, probabilities or timestamps invalidate the window.
+
+The in-process cache shares requests covering the same hourly intervals. `Fetched` and `Cached` are fresh.
+After a failed refresh, `Stale` preserves the original UTC `FetchedAt` until the maximum age. Failures pause
+retries for that window for one minute. `Unavailable` has no hours or retrieval time and implies no weather conditions.
+Restarts clear the cache. Instances do not share data.
+
+Override `WeatherOptions` defaults through the `Weather` configuration section or environment variables.
+
+| Variable | Default |
+| --- | --- |
+| `Weather__BaseUrl` | `https://api.open-meteo.com/v1/` |
+| `Weather__Latitude` | 41.6164 |
+| `Weather__Longitude` | 0.6236 |
+| `Weather__TimeoutSeconds` | 5 |
+| `Weather__RefreshMinutes` | 30 |
+| `Weather__MaxAgeMinutes` | 120 from retrieval, including fresh time |
+
+### Outdoor stops (#344)
+
+After the standard venue and price filters, the solo and group planners request one forecast for the night.
+`Indoor` and `IndoorAndOutdoor` venues can host guests inside.
+`Outdoor` and unknown settings need a dry interval, including promoted venues. No classification is guessed
+from the activity, name or tags. The existing outdoor preference matches venues with a terrace or outside space.
+
+An hour is unsuitable if the forecast shows any precipitation, rain or showers, a wet WMO code
+(drizzle, rain, rain showers or thunderstorms), or certain precipitation (100%). A probability below 100%
+alone does not establish rain. A required zero total can establish dry conditions when optional components
+are absent. Missing hours never count as dry. Only fresh fetched or cached forecasts support outdoor visits.
+Stale or unavailable forecasts leave indoor options eligible. Too few suitable venues returns HTTP 422.
+
+Adjacent dry hours form windows. Every outdoor stop must fit entirely inside a window, so a visit may end
+when rain starts or begin when rain ends. Candidates must have a usable dry opening slot before ranking.
+The AI receives the windows and the server checks each stop after trimming to opening hours on both attempts.
+Invalid stops are dropped before pricing. The local planner and swap suggestions also respect dry windows.
+
+### Weather on the plan (#345)
+
+`PlanDto.weatherSummary` is an optional display snapshot. Generation and swaps share one forecast across
+outdoor validation and all resulting plans, even when every venue has indoor space. For each final plan,
+the server selects the elapsed hours overlapping its first start through its last end, including travel.
+It averages the available hourly temperatures, counting partial hours once, and rounds to whole °C.
+Missing temperature is omitted. Wet conditions take precedence over clear or cloudy periods, using the
+same dry-hour decision as the outdoor filter.
+
+A stale forecast is explicitly marked as potentially outdated. A missing or incomplete forecast yields
+null, which both clients show as “Weather forecast unavailable”. Saved, shared, received and group plans
+retain the planning-time line without making fresh weather requests. Like the plan title and description,
+the saved snapshot is display text only. Eligibility always uses the server forecast.
+
 ## Local database
 
 PostgreSQL 18 runs in a container defined in `docker-compose.yml` at the repo root. The image is multi-arch (x86-64 and ARM64), so it works on every laptop and on the VPS.
@@ -106,6 +165,7 @@ To apply to another database (e.g. `project_dev`), set `ConnectionStrings__Defau
 | `GroupMembers` | One user in one group, with a `Role` (`Owner` or `Member`); exactly one owner, the creator | deleted with the group or the account; a user can be in several groups |
 | `GroupPlanRounds` | The 2-3 plans generated together for a group, with the group size (member count), who generated them and `ClosedAt` (set when the owner closes the vote) | deleted with the group (only the newest 20 are kept); `CreatedById` is cleared when that account is deleted |
 | `GroupPlanVotes` | One member's vote for one plan of a round; the key is round + member, so a member has one vote per round and changes it by updating the row | deleted with its round, its plan or the member's account; votes of members who left the group are kept but not counted |
+| `GroupPlanAnswers` | Whether one member is going to the plan the group chose; the key is round + member, so a member has one answer per round and changes it by updating the row | deleted with its round, its plan or the member's account; answers of members who left the group, or about a plan that is no longer the chosen one, are kept but not counted |
 | `SentPlans` | A plan a user sent to a friend: who sent it, who received it, when; owns the friend's copy in `Plans` | deleted with the recipient's account (only the newest 100 per recipient are kept); `SenderId` is cleared when the sender's account is deleted |
 
 Plan item times are stored in UTC; EF converts any offset on write. Read items sorted by `Position`.
@@ -212,6 +272,22 @@ On the server (Dokploy) set the environment variable `Ai__ApiKey`. Without a key
 
 ### Plan generation
 
+#### Promoted venues (#333)
+
+The database flag `Venues.IsPromoted` defaults to false. Only database operators can set it.
+After eligibility, pricing and taste filtering, each activity's weighted shuffle gives an ordinary
+venue weight 1, a promotion 1.5 and a liked venue 3. Weights do not stack. Disliked venues and
+categories get no promotion boost. When the whole list fits, all candidates reach the AI.
+The prompt uses promotion only to break ties after group preferences.
+
+Each plan may keep zero or one promoted stop. The validator keeps the earliest valid promoted
+visit, discards repeat visits and later promotions, then prices the remaining stops for the group.
+It applies the same checks to both AI attempts. The local stub considers eligible promotions first,
+fits visits to opening slots and checks pairs against the same budget and promotion limit.
+Swap options count promoted stops that would remain after replacement.
+
+#### Generation steps
+
 `POST /api/plans/generate`: filter venues → select candidates → `AiPlanService` → validate → plans.
 
 1. **Candidates** (`Planning/CandidateSelector.cs`): at most `PlanGeneration__MaxAiCandidates` (default 20) of the filtered venues go to the AI, split evenly across the selected activities and picked at random, so a broad request stays at about 3,500 input tokens (~$0.0007) and repeating it gives other venues. The AI may only use the venues it was sent.
@@ -298,6 +374,10 @@ Conventions: constructor injection, one interface per service, controllers never
     dotnet user-secrets clear --project backend/src/LinkUp.Api   # back to the local database
     ```
   - **Server** (Dokploy): set the environment variable `ConnectionStrings__Default`.
+
+## Error monitoring
+
+Unhandled errors, traces and logs go to Sentry (project `linkup-api`) when `Sentry:Dsn` is set. `appsettings.Production.json` sets it, so only the Docker image sends anything; local runs and tests don't. No personal data is sent: no IP addresses, users, cookies or request bodies. Setup: [docs/production.md](../docs/production.md).
 
 ## Premium (Stripe, test mode)
 
