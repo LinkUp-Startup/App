@@ -34,7 +34,16 @@ function failureMessage(error: unknown, account: boolean): string {
   return describeApiError(error);
 }
 
-export function DefaultPreferencesEditor({ accessToken }: { accessToken: string | null }) {
+type Props = {
+  accessToken: string | null;
+  /**
+   * As the last step of the onboarding (#370): worded for a first launch, with Skip for now, and `onDone` once saved
+   * or skipped. Without it, the screen in Account.
+   */
+  onboarding?: { onDone: () => void };
+};
+
+export function DefaultPreferencesEditor({ accessToken, onboarding }: Props) {
   const [form, setForm] = useState(() => defaultsToForm(emptyDefaults()));
   const [baseline, setBaseline] = useState('');
   const [loading, setLoading] = useState(true);
@@ -103,6 +112,7 @@ export function DefaultPreferencesEditor({ accessToken }: { accessToken: string 
       setForm(stored);
       setBaseline(JSON.stringify(stored));
       setSaved(true);
+      onboarding?.onDone();
     } catch (error) {
       if (active.current) setSaveError(failureMessage(error, !!accessToken));
     } finally {
@@ -117,6 +127,15 @@ export function DefaultPreferencesEditor({ accessToken }: { accessToken: string 
         <ThemedText accessibilityLiveRegion="polite">Loading preferences…</ThemedText>
       </Screen>
     );
+  const skip = onboarding && (
+    <Button
+      title="Skip for now"
+      variant="secondary"
+      disabled={saving}
+      onPress={onboarding.onDone}
+    />
+  );
+
   if (loadError)
     return (
       <Screen edges={[]}>
@@ -129,24 +148,42 @@ export function DefaultPreferencesEditor({ accessToken }: { accessToken: string 
             setRetry((value) => value + 1);
           }}
         />
+        {/* Never stuck on the last step of the onboarding */}
+        {skip}
       </Screen>
     );
 
   return (
     <Screen edges={[]} gap={Spacing.four}>
       <View style={styles.intro}>
-        <PageHeader
-          icon="options-outline"
-          title="Default preferences"
-          description={
-            accessToken
-              ? 'Saved to your account.'
-              : 'Saved only on this phone. Guest preferences are not uploaded when you sign in.'
-          }
-        />
-        <ThemedText type="small" themeColor="textSecondary">
-          All fields are optional. Leave numbers blank or deselect all options to clear a default.
-        </ThemedText>
+        {onboarding ? (
+          <>
+            <PageHeader
+              icon="options-outline"
+              title="Your usual night"
+              description="Tell us what you usually go for, and every new plan starts from it. You can change it any time in Account."
+            />
+            <ThemedText type="small" themeColor="textSecondary">
+              Everything is optional: fill in what you like, or skip it for now.
+            </ThemedText>
+          </>
+        ) : (
+          <>
+            <PageHeader
+              icon="options-outline"
+              title="Default preferences"
+              description={
+                accessToken
+                  ? 'Saved to your account.'
+                  : 'Saved only on this phone. Guest preferences are not uploaded when you sign in.'
+              }
+            />
+            <ThemedText type="small" themeColor="textSecondary">
+              All fields are optional. Leave numbers blank or deselect all options to clear a
+              default.
+            </ThemedText>
+          </>
+        )}
       </View>
       <Card pointerEvents={saving ? 'none' : 'auto'} style={styles.fields}>
         <FormField
@@ -214,7 +251,7 @@ export function DefaultPreferencesEditor({ accessToken }: { accessToken: string 
           />
         </FormField>
       </Card>
-      {dirty && (
+      {dirty && !onboarding && (
         <View style={styles.status}>
           <Icon name="ellipse" size={10} color="highlight" />
           <ThemedText type="small" themeColor="textSecondary">
@@ -233,13 +270,27 @@ export function DefaultPreferencesEditor({ accessToken }: { accessToken: string 
           </ThemedText>
         </View>
       )}
-      <Button
-        title={saving ? 'Saving preferences…' : 'Save preferences'}
-        size="large"
-        icon="save-outline"
-        disabled={saving || !dirty}
-        onPress={() => void save()}
-      />
+      {onboarding ? (
+        <>
+          <Button
+            title={saving ? 'Saving preferences…' : 'Save and continue'}
+            size="large"
+            icon="checkmark"
+            // Nothing changed is still a choice: it just carries on
+            disabled={saving}
+            onPress={() => (dirty ? void save() : onboarding.onDone())}
+          />
+          {skip}
+        </>
+      ) : (
+        <Button
+          title={saving ? 'Saving preferences…' : 'Save preferences'}
+          size="large"
+          icon="save-outline"
+          disabled={saving || !dirty}
+          onPress={() => void save()}
+        />
+      )}
     </Screen>
   );
 }

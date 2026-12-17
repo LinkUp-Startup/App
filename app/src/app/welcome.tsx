@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
   type NativeScrollEvent,
@@ -15,7 +16,6 @@ import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
-import { useWelcome } from '@/features/welcome/welcome-context';
 import { useTheme } from '@/hooks/use-theme';
 
 type Page = { icon: IconName; title: string; text: string };
@@ -40,11 +40,12 @@ export const WelcomePages: Page[] = [
 
 /**
  * Three short screens that explain LinkUp, shown the first time the app opens (#369). Swipe or tap Next; Skip
- * or Get started leaves them for good.
+ * or Get started goes on to the default preferences, the onboarding's last step (#370).
  */
 export default function WelcomeScreen() {
   const theme = useTheme();
-  const { finish } = useWelcome();
+  // The onboarding ends on the default preferences (#370); Skip leaves out these pages, not that.
+  const toPreferences = () => router.push('/welcome-preferences');
   const { width } = useWindowDimensions();
   const scroller = useRef<ScrollViewInstance>(null);
   const [page, setPage] = useState(0);
@@ -65,7 +66,7 @@ export default function WelcomeScreen() {
         {!last && (
           <Pressable
             accessibilityRole="button"
-            onPress={finish}
+            onPress={toPreferences}
             hitSlop={12}
             style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
             <ThemedText type="smallBold" themeColor="highlight">
@@ -120,7 +121,7 @@ export default function WelcomeScreen() {
           ))}
         </View>
         {last ? (
-          <Button title="Get started" icon="sparkles" onPress={finish} />
+          <Button title="Get started" icon="sparkles" onPress={toPreferences} />
         ) : (
           <Button title="Next" trailingIcon="arrow-forward" onPress={() => goTo(page + 1)} />
         )}

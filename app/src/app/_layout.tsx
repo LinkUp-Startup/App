@@ -107,6 +107,8 @@ function RootNavigator() {
       {/* The first time the app opens, the welcome screens (#369) are the only screen; afterwards, never again. */}
       <Stack.Protected guard={!welcomeSeen}>
         <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
+        {/* Then the default preferences (#370), which can be skipped */}
+        <Stack.Screen name="welcome-preferences" options={{ title: 'Your preferences' }} />
       </Stack.Protected>
       <Stack.Protected guard={welcomeSeen}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
