@@ -10,6 +10,10 @@ namespace LinkUp.Api.RateLimiting;
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class)]
 public sealed class AiGenerationAttribute : Attribute;
 
+/// <summary>Marks an endpoint that asks Google for walking routes, so its own limits apply to it.</summary>
+[AttributeUsage(AttributeTargets.Method | AttributeTargets.Class)]
+public sealed class RouteLookupAttribute : Attribute;
+
 public static class RateLimitingExtensions
 {
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services, IConfiguration configuration)
@@ -65,8 +69,35 @@ public static class RateLimitingExtensions
                     })
                     : RateLimitPartition.GetNoLimiter("other"));
 
+            // Walking routes: the same three levels, counted per account (the endpoint needs a login).
+            var routesBurst = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                IsRouteLookup(context)
+                    ? RateLimitPartition.GetFixedWindowLimiter(Requester(context), _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = settings.RoutesPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                    })
+                    : RateLimitPartition.GetNoLimiter("other"));
+            var routesHourly = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                IsRouteLookup(context)
+                    ? RateLimitPartition.GetSlidingWindowLimiter(Requester(context), _ => new SlidingWindowRateLimiterOptions
+                    {
+                        PermitLimit = settings.RoutesPerHour,
+                        Window = TimeSpan.FromHours(1),
+                        SegmentsPerWindow = 6,
+                    })
+                    : RateLimitPartition.GetNoLimiter("other"));
+            var routesTotal = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                IsRouteLookup(context)
+                    ? RateLimitPartition.GetFixedWindowLimiter("all", _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = settings.RoutesPerDay,
+                        Window = TimeSpan.FromDays(1),
+                    })
+                    : RateLimitPartition.GetNoLimiter("other"));
+
             options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
-                general, generationBurst, generationHourly, generationTotal);
+                general, generationBurst, generationHourly, generationTotal, routesBurst, routesHourly, routesTotal);
             options.OnRejected = WriteRejectionAsync;
         });
 
@@ -75,6 +106,9 @@ public static class RateLimitingExtensions
 
     private static bool IsAiGeneration(HttpContext context) =>
         context.GetEndpoint()?.Metadata.GetMetadata<AiGenerationAttribute>() is not null;
+
+    private static bool IsRouteLookup(HttpContext context) =>
+        context.GetEndpoint()?.Metadata.GetMetadata<RouteLookupAttribute>() is not null;
 
     // Logged-in users count per account, so a room of demo accounts behind one Wi-Fi doesn't share a limit.
     private static string Requester(HttpContext context) =>
@@ -102,7 +136,9 @@ public static class RateLimitingExtensions
                 Title = "Too many requests.",
                 Detail = IsAiGeneration(http)
                     ? "Too many plans were requested. Wait a while and try again."
-                    : "Too many requests from this device. Wait a while and try again.",
+                    : IsRouteLookup(http)
+                        ? "Too many routes were requested. Wait a while and try again."
+                        : "Too many requests from this device. Wait a while and try again.",
             },
             options: null,
             contentType: "application/problem+json",
