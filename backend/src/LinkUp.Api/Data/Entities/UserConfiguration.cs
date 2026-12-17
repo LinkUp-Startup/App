@@ -24,6 +24,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(u => u.PasswordHash);
         builder.Property(u => u.DisplayName).HasMaxLength(DisplayNameMaxLength);
+        builder.Property(u => u.Currency).HasMaxLength(3);
 
         builder.Property(u => u.DefaultBudgetPerPerson).HasPrecision(8, 2);
         // EF primitive collections use native integer[] columns with PostgreSQL and JSON with SQLite.

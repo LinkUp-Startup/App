@@ -116,4 +116,4 @@ API types, and `npx expo export --platform web` builds the web app.
 
 ## Native builds
 
-`android/` and `ios/` are generated (Continuous Native Generation) and git-ignored — configure native settings in `app.json`. Build installable binaries with EAS (`npx eas-cli@latest build:configure` once, then `npx eas-cli@latest build -p android`).
+`android/` and `ios/` are generated (Continuous Native Generation) and git-ignored — configure native settings in `app.json`. Build installable binaries with EAS. The `preview` profile in `eas.json` builds an Android APK for testers that uses the production API: `npx eas-cli@latest build -p android --profile preview`. First-time setup and the Sentry DSN are in [docs/production.md](../docs/production.md).

@@ -15,6 +15,7 @@ namespace LinkUp.Api.Tests;
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>
 {
+    public bool UseRealForecastService { get; init; }
     protected virtual HealthStatus DatabaseStatus => HealthStatus.Healthy;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -27,6 +28,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("RateLimiting:RequestsPerMinute", "100000");
         builder.UseSetting("RateLimiting:GenerationsPerMinute", "10000");
         builder.UseSetting("RateLimiting:GenerationsPerHour", "10000");
+        if (!UseRealForecastService)
+            builder.ConfigureServices(services => services.AddSingleton<IWeatherForecastService>(new TestForecast()));
         builder.ConfigureServices(services =>
             services.Configure<HealthCheckServiceOptions>(options =>
             {

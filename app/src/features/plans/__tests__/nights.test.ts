@@ -1,4 +1,4 @@
-import { splitByNight } from '@/features/plans/nights';
+import { isOver, splitByNight } from '@/features/plans/nights';
 import type { Plan } from '@/types/api';
 
 import { tapasPlan } from './fixtures/plans';
@@ -17,6 +17,17 @@ function planOn(id: string, day: string): Plan {
 }
 
 const ids = (plans: Plan[]) => plans.map((plan) => plan.id);
+
+describe('isOver', () => {
+  it('is true from the end of the last stop', () => {
+    expect(isOver(tapasPlan, new Date('2026-10-30T22:44:59Z'))).toBe(false);
+    expect(isOver(tapasPlan, new Date('2026-10-30T22:45:00Z'))).toBe(true);
+  });
+
+  it('is never true for a plan without stops', () => {
+    expect(isOver({ ...tapasPlan, items: [] }, new Date('2030-01-01T00:00:00Z'))).toBe(false);
+  });
+});
 
 describe('splitByNight', () => {
   // The tapas night runs 19:30–22:45 UTC on 30 October.

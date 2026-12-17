@@ -148,6 +148,42 @@ namespace LinkUp.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LinkUp.Api.Data.Entities.GroupPlanAnswer", b =>
+                {
+                    b.Property<Guid>("GroupPlanRoundId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<bool>("Going")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("GroupPlanRoundId", "UserId");
+
+                    b.HasIndex("PlanId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("GroupPlanAnswers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_GroupPlanAnswers_UpdatedAt", "\"UpdatedAt\" >= \"CreatedAt\"");
+                        });
+                });
+
             modelBuilder.Entity("LinkUp.Api.Data.Entities.GroupPlanRound", b =>
                 {
                     b.Property<Guid>("Id")
@@ -263,6 +299,10 @@ namespace LinkUp.Api.Data.Migrations
 
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("WeatherSummary")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.HasKey("Id");
 
@@ -454,6 +494,10 @@ namespace LinkUp.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
                     b.PrimitiveCollection<int[]>("DefaultActivities")
                         .HasColumnType("integer[]");
 
@@ -531,6 +575,11 @@ namespace LinkUp.Api.Data.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPromoted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<double>("Latitude")
                         .HasColumnType("double precision");
@@ -684,6 +733,27 @@ namespace LinkUp.Api.Data.Migrations
                     b.HasOne("LinkUp.Api.Data.Entities.Group", null)
                         .WithMany("Members")
                         .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LinkUp.Api.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LinkUp.Api.Data.Entities.GroupPlanAnswer", b =>
+                {
+                    b.HasOne("LinkUp.Api.Data.Entities.GroupPlanRound", null)
+                        .WithMany()
+                        .HasForeignKey("GroupPlanRoundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LinkUp.Api.Data.Entities.Plan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

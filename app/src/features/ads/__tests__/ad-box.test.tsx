@@ -15,6 +15,7 @@ const free: User = {
   displayName: 'Ann',
   isPremium: false,
   premiumUntil: null,
+  currency: 'EUR',
 };
 const placeholder = () => screen.queryByLabelText('Advertisement placeholder: ads go here');
 

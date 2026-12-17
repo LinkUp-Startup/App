@@ -1,10 +1,13 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent, within } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { ApiError, NetworkError } from '@/api/client';
 import { generatePlans, swapOptions } from '@/api/plans';
 import { putSavedPlan } from '@/api/saved-plans';
+import { getExchangeRates } from '@/api/currency';
 import PlanResultsScreen from '@/app/plans';
+import { MinGeneratingMs } from '@/features/plans/use-generate-plans';
+import { MoneyProvider } from '@/features/currency/money-context';
 import { getSavedPlans, savePlan } from '@/storage/saved-plans';
 import type { NightPreferences, Plan } from '@/types/api';
 
@@ -16,14 +19,29 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/api/plans', () => ({ generatePlans: jest.fn(), swapOptions: jest.fn() }));
 jest.mock('@/api/saved-plans');
+jest.mock('@/api/currency');
 // Guest by default; the signed-in tests set a token.
-const mockAuth = { accessToken: null as string | null, isPremium: false };
+const mockAuth = { accessToken: null as string | null, isPremium: false, currency: 'EUR' };
 jest.mock('@/features/auth/auth-context', () => ({
   useAuth: () => ({
     accessToken: mockAuth.accessToken,
-    user: mockAuth.isPremium ? { isPremium: true } : null,
+    user: mockAuth.isPremium ? { isPremium: true, currency: mockAuth.currency } : null,
   }),
 }));
+
+// No minimum time for the generating animation, so the results show straight away; one test keeps the screen's own.
+const mockMinimum: { ms: number | undefined } = { ms: 0 };
+jest.mock('@/features/plans/use-generate-plans', () => {
+  const actual = jest.requireActual<typeof import('@/features/plans/use-generate-plans')>(
+    '@/features/plans/use-generate-plans',
+  );
+  return {
+    ...actual,
+    useGeneratePlans: (
+      ...[preferences, token, minimum]: Parameters<typeof actual.useGeneratePlans>
+    ) => actual.useGeneratePlans(preferences, token, mockMinimum.ms ?? minimum),
+  };
+});
 
 const generatePlansMock = jest.mocked(generatePlans);
 
@@ -54,12 +72,89 @@ function withParams(params: { preferences?: string }) {
 }
 
 afterEach(() => {
+  mockMinimum.ms = 0;
   jest.clearAllMocks();
   mockAuth.accessToken = null;
   mockAuth.isPremium = false;
+  mockAuth.currency = 'EUR';
 });
 
 const ads = () => screen.queryAllByLabelText('Advertisement placeholder: ads go here');
+
+it('shows a separate forecast on each generated plan without opening a stop', async () => {
+  withParams({ preferences: JSON.stringify(preferences) });
+  const wet = 'Forecast at planning · 12°C · Rain expected';
+  const dry = 'Forecast at planning · 16°C · Clear';
+  generatePlansMock.mockResolvedValueOnce({
+    plans: [
+      { ...plan, weatherSummary: wet },
+      { ...plan, id: 'p2', title: 'Later drinks', weatherSummary: dry },
+    ],
+  });
+  await render(<PlanResultsScreen />);
+  expect(await screen.findByText(wet)).toBeVisible();
+  expect(screen.getByText(dry)).toBeVisible();
+  expect(screen.getByText('Later drinks')).toBeVisible();
+});
+
+it('keeps the disclosure on the right stop from generation through a swap and save', async () => {
+  const user = userEvent.setup();
+  withParams({ preferences: JSON.stringify(preferences) });
+  const [first, last] = tapasPlan.items;
+  const promoted = { ...last, venue: { ...last.venue, isPromoted: true } };
+  const generated = { ...tapasPlan, items: [first, promoted] };
+  const replacement = {
+    ...last,
+    venue: { ...last.venue, id: '90', name: 'Another pub', isPromoted: false },
+  };
+  const swapped = { ...generated, items: [first, replacement] };
+  const api = jest.requireActual<typeof import('@/api/plans')>('@/api/plans');
+  generatePlansMock.mockImplementationOnce(api.generatePlans);
+  jest.mocked(swapOptions).mockImplementationOnce(api.swapOptions);
+  const fetchMock = jest
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(new Response(JSON.stringify({ plans: [generated] })))
+    .mockResolvedValueOnce(new Response(JSON.stringify({ options: [swapped] })));
+  try {
+    await render(<PlanResultsScreen />);
+    const stop = await screen.findByLabelText(/^Stop 2: Pub Legend \(Sponsored\)/);
+    expect(within(stop).getByText('Sponsored')).toBeVisible();
+    expect(within(stop).getByText('Estimated €5.50 per person')).toBeVisible();
+    expect(screen.getAllByText('Sponsored')).toHaveLength(1);
+    await user.press(screen.getByRole('button', { name: 'Swap Pub Legend' }));
+    await user.press(await screen.findByRole('button', { name: 'Swap to Another pub' }));
+    expect(await screen.findByLabelText(/^Stop 2: Another pub, Drinks/)).toBeOnTheScreen();
+    expect(screen.queryByText('Sponsored')).toBeNull();
+    expect(screen.queryByLabelText(/Sponsored/)).toBeNull();
+    await user.press(screen.getByRole('button', { name: 'Save Tapas and drinks' }));
+    await screen.findByRole('button', { name: 'Tapas and drinks saved' });
+    expect((await getSavedPlans())[0].items).toEqual(swapped.items);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'http://api.test/api/plans/generate',
+      'http://api.test/api/plans/swap-options',
+    ]);
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
+
+it('discloses the promoted stop alongside ordinary generated plans', async () => {
+  withParams({ preferences: JSON.stringify(preferences) });
+  const [first, last] = tapasPlan.items;
+  const items = [{ ...first, venue: { ...first.venue, isPromoted: true } }];
+  generatePlansMock.mockResolvedValue({
+    plans: [
+      { ...tapasPlan, items },
+      { ...plan, id: 'p2', items: [last] },
+    ],
+  });
+  await render(<PlanResultsScreen />);
+
+  expect(await screen.findByText('Sponsored')).toBeVisible();
+  expect(screen.getAllByText('Sponsored')).toHaveLength(1);
+  expect(screen.getByLabelText(/^Stop 1: Teresa Carles \(Sponsored\)/)).toBeOnTheScreen();
+  expect(screen.getByLabelText(/^Stop 1: Pub Legend, Drinks/)).toBeOnTheScreen();
+});
 
 describe('ad placeholders', () => {
   it('fill the wait while the plans are generated', async () => {
@@ -103,6 +198,30 @@ describe('PlanResultsScreen', () => {
     expect(generatePlansMock).toHaveBeenCalledWith(preferences, expect.any(AbortSignal), null);
   });
 
+  it('keeps the animation on for at least 5 seconds, even when the plans come back sooner (#413)', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    try {
+      mockMinimum.ms = undefined;
+      withParams({ preferences: JSON.stringify(preferences) });
+      generatePlansMock.mockResolvedValue({ plans: [plan] });
+      await render(<PlanResultsScreen />);
+
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(MinGeneratingMs - 100);
+      });
+      expect(screen.getByText('Putting your night together…')).toBeOnTheScreen();
+      expect(screen.queryByText('Tapas and drinks')).not.toBeOnTheScreen();
+
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(100);
+      });
+      expect(screen.getByText('Tapas and drinks')).toBeOnTheScreen();
+      expect(screen.queryByText('Putting your night together…')).not.toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("sends the account's token, so a premium user's filters are accepted", async () => {
     mockAuth.accessToken = 'token-1';
     const filtered = {
@@ -130,6 +249,42 @@ describe('PlanResultsScreen', () => {
     expect(screen.getByText("Tonight's Curated Routes")).toBeOnTheScreen();
     expect(screen.getByText('Budget / person: €30')).toBeOnTheScreen();
     expect(screen.getByText(/^2 plans found for a group of /)).toBeOnTheScreen();
+  });
+
+  it('shows a premium user every price, and the budget, in the chosen currency (#318)', async () => {
+    mockAuth.isPremium = true;
+    mockAuth.currency = 'USD';
+    jest.mocked(getExchangeRates).mockResolvedValue({
+      base: 'EUR',
+      date: '2026-12-11',
+      rates: { EUR: 1, USD: 1.0801 },
+    });
+    withParams({ preferences: JSON.stringify(preferences) });
+    generatePlansMock.mockResolvedValue({ plans: [plan] });
+    await render(
+      <MoneyProvider>
+        <PlanResultsScreen />
+      </MoneyProvider>,
+    );
+
+    // €27.40 per person and €109.60 for the group; €30 budget.
+    expect(await screen.findByText('Estimated per person: US$29.59')).toBeOnTheScreen();
+    expect(screen.getByText('Estimated total for the group: US$118.38')).toBeOnTheScreen();
+    expect(screen.getByText('Budget / person: US$32.40')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Prices in US dollar, converted from euros at the European Central Bank's rate of 11 Dec. Venues charge in euros.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('says nothing about conversion while prices are in euros', async () => {
+    withParams({ preferences: JSON.stringify(preferences) });
+    generatePlansMock.mockResolvedValue({ plans: [plan] });
+    await render(<PlanResultsScreen />);
+
+    expect(await screen.findByText('Budget / person: €30')).toBeOnTheScreen();
+    expect(screen.queryByText(/converted from euros/)).not.toBeOnTheScreen();
   });
 
   it('shows each generated plan with its own venue prices and backend total', async () => {
@@ -255,7 +410,7 @@ describe('PlanResultsScreen', () => {
     await render(<PlanResultsScreen />);
 
     await user.press(screen.getByRole('button', { name: 'Change preferences' }));
-    await user.press(screen.getByRole('button', { name: 'View saved plans' }));
+    await user.press(screen.getByRole('button', { name: 'View my plans' }));
 
     expect(router.back).toHaveBeenCalled();
     expect(router.navigate).toHaveBeenCalledWith('/saved');

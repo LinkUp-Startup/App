@@ -8,6 +8,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-context';
+import { useMoney } from '@/features/currency/money-context';
 import { addPlanToCalendar } from '@/features/plans/add-to-calendar';
 import { formatNightDate } from '@/features/plans/format';
 import { PlanCard } from '@/features/plans/plan-card';
@@ -24,7 +25,7 @@ import { getSavedPlan, type SavedPlan } from '@/storage/saved-plans';
 import type { Plan } from '@/types/api';
 
 /**
- * One saved plan, opened from the Saved tab. Opens offline; deleting it also needs the account when signed in.
+ * One saved plan, opened from My plans. Opens offline; deleting it also needs the account when signed in.
  * Sharing (#154) needs an account, because the link points at the plan on the server; so does sending it to a
  * friend (#207). Both start from the share popup.
  */
@@ -33,6 +34,7 @@ export default function SavedPlanScreen() {
   // undefined while loading, null when the plan isn't saved (anymore).
   const [plan, setPlan] = useState<SavedPlan | null>();
   const { accessToken } = useAuth();
+  const { format } = useMoney();
   const theme = useTheme();
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -92,7 +94,7 @@ export default function SavedPlanScreen() {
   function addToCalendar(saved: SavedPlan) {
     setCalendarMessage(null);
     setAddingToCalendar(true);
-    addPlanToCalendar(saved)
+    addPlanToCalendar(saved, format)
       .then((result) => {
         if (result.status === 'added')
           setCalendarMessage(
@@ -190,7 +192,7 @@ export default function SavedPlanScreen() {
     return (
       <Screen edges={['bottom']}>
         <ThemedText themeColor="textSecondary">This plan is no longer saved.</ThemedText>
-        <Button title="Back to saved plans" variant="secondary" onPress={() => router.back()} />
+        <Button title="Back to My plans" variant="secondary" onPress={() => router.back()} />
       </Screen>
     );
   }

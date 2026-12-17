@@ -27,7 +27,14 @@ const response = (values: unknown = saved, status = 200) => ({
   text: async () => JSON.stringify(values),
 });
 function signedIn(id = 'a') {
-  mockAuth.user = { id, email: `${id}@example.com`, displayName: id, isPremium: false, premiumUntil: null };
+  mockAuth.user = {
+    id,
+    email: `${id}@example.com`,
+    displayName: id,
+    isPremium: false,
+    premiumUntil: null,
+    currency: 'EUR',
+  };
   mockAuth.accessToken = `token-${id}`;
 }
 async function ready() {

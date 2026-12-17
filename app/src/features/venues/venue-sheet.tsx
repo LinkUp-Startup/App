@@ -1,0 +1,241 @@
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Linking, Modal, StyleSheet, View } from 'react-native';
+
+import { describeApiError } from '@/api/errors';
+import { getVenue } from '@/api/venues';
+import { Button } from '@/components/button';
+import { Pill } from '@/components/pill';
+import { Screen } from '@/components/screen';
+import { SectionHeader } from '@/components/section-header';
+import { ThemedText } from '@/components/themed-text';
+import { Radius, Spacing } from '@/constants/theme';
+import { useMoney } from '@/features/currency/money-context';
+import { activityName, directionsUrl, formatTimeRange } from '@/features/plans/format';
+import { SponsoredLabel } from '@/features/plans/sponsored-label';
+import { VenueMap } from '@/features/venues/venue-map';
+import { openingWeek, priceLevelLabel, venueFacts } from '@/features/venues/venue-info';
+import { useTheme } from '@/hooks/use-theme';
+import type { PlanItem, VenueDetails } from '@/types/api';
+
+type Props = {
+  /** The stop whose venue to show; null keeps the sheet closed. */
+  stop: PlanItem | null;
+  /** Shows a Swap button that swaps this stop for another place (#229). */
+  onSwap?: () => void;
+  onClose: () => void;
+  /** iOS only: after the sheet has slid away, so another sheet can open. */
+  onDismiss?: () => void;
+  /** Today, for highlighting it in the opening hours. Tests pass a fixed date. */
+  now?: Date;
+};
+
+type State =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; venue: VenueDetails };
+
+/**
+ * Venue details (#372): opening hours, price level, address, a map and a button to swap the stop.
+ * The sheet stays mounted, so iOS can slide it away and call onDismiss; its content starts over for each stop.
+ */
+export function VenueSheet({ stop, onSwap, onClose, onDismiss, now }: Props) {
+  // Keeps showing the last stop while the sheet slides away, instead of an empty sheet.
+  const [shown, setShown] = useState(stop);
+  if (stop !== null && stop !== shown) setShown(stop);
+
+  return (
+    <Modal
+      testID="venue-sheet"
+      visible={stop !== null}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+      onDismiss={onDismiss}>
+      <Screen>
+        {shown && (
+          <VenueContent
+            key={`${shown.venue.id}-${shown.startTime}`}
+            stop={shown}
+            onSwap={onSwap}
+            now={now ?? new Date()}
+          />
+        )}
+        <Button title="Close" variant="secondary" onPress={onClose} />
+      </Screen>
+    </Modal>
+  );
+}
+
+function VenueContent({ stop, onSwap, now }: { stop: PlanItem; onSwap?: () => void; now: Date }) {
+  const [state, setState] = useState<State>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  const venueId = stop.venue.id;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getVenue(venueId, controller.signal)
+      .then((venue) => setState({ status: 'ready', venue }))
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        console.warn('Could not load the venue', error);
+        setState({ status: 'error', message: describeApiError(error) });
+      });
+    return () => controller.abort();
+  }, [venueId, attempt]);
+
+  return (
+    <>
+      <View style={styles.header}>
+        <ThemedText type="subtitle" accessibilityRole="header">
+          {stop.venue.name}
+        </ThemedText>
+        <SponsoredLabel venue={stop.venue} />
+        <ThemedText type="small" themeColor="textSecondary">
+          {activityName(stop.venue.category)} ·{' '}
+          {formatTimeRange(stop.startTime, stop.endTime).replace('-', ' – ')} in your plan
+        </ThemedText>
+      </View>
+      <Details
+        state={state}
+        stop={stop}
+        now={now}
+        onRetry={() => {
+          setState({ status: 'loading' });
+          setAttempt((value) => value + 1);
+        }}
+      />
+      {onSwap && <Button title="Swap this stop" icon="swap-horizontal" onPress={onSwap} />}
+    </>
+  );
+}
+
+function Details({
+  state,
+  stop,
+  now,
+  onRetry,
+}: {
+  state: State;
+  stop: PlanItem;
+  now: Date;
+  onRetry: () => void;
+}) {
+  const theme = useTheme();
+  const { format } = useMoney();
+  const { venue } = stop;
+
+  if (state.status === 'loading')
+    return (
+      <View style={styles.center} accessibilityLiveRegion="polite">
+        <ActivityIndicator color={theme.tint} />
+        <ThemedText type="small" themeColor="textSecondary">
+          Loading the place…
+        </ThemedText>
+      </View>
+    );
+  if (state.status === 'error')
+    return (
+      <View style={styles.section} accessibilityLiveRegion="polite">
+        <ThemedText themeColor="danger">{state.message}</ThemedText>
+        <Button title="Try again" onPress={onRetry} />
+      </View>
+    );
+
+  const details = state.venue;
+  const level = priceLevelLabel(details.priceLevel ?? venue.priceLevel);
+  const facts = venueFacts(details);
+
+  return (
+    <>
+      <View style={styles.section}>
+        <SectionHeader title="Where" icon="location-outline" />
+        <VenueMap name={venue.name} latitude={venue.latitude} longitude={venue.longitude} />
+        <ThemedText>{details.address}</ThemedText>
+        <Button
+          title="Directions"
+          variant="secondary"
+          icon="navigate-outline"
+          accessibilityLabel={`Directions to ${venue.name}`}
+          onPress={() => void Linking.openURL(directionsUrl(venue.latitude, venue.longitude))}
+        />
+      </View>
+
+      <View style={styles.section}>
+        <SectionHeader title="Opening hours" icon="time-outline" />
+        {details.openingHours.length === 0 ? (
+          <ThemedText themeColor="textSecondary">Opening hours unknown.</ThemedText>
+        ) : (
+          <View style={[styles.hours, { backgroundColor: theme.inputFill }]}>
+            {openingWeek(details.openingHours, now).map((row) => (
+              <View
+                key={row.day}
+                style={styles.hourRow}
+                accessible
+                accessibilityLabel={`${row.name}${row.today ? ', today' : ''}: ${row.hours}`}>
+                <ThemedText type={row.today ? 'smallBold' : 'small'}>
+                  {row.name}
+                  {row.today ? ' (today)' : ''}
+                </ThemedText>
+                <ThemedText
+                  type={row.today ? 'smallBold' : 'small'}
+                  themeColor={row.hours === 'Closed' ? 'textSecondary' : undefined}>
+                  {row.hours}
+                </ThemedText>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+
+      <View style={styles.section}>
+        <SectionHeader title="Price" icon="wallet-outline" />
+        {level && (
+          <ThemedText accessibilityLabel={`Price level ${details.priceLevel} of 4`}>
+            <ThemedText type="smallBold" themeColor="tint">
+              {level}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {' '}
+              of €€€€
+            </ThemedText>
+          </ThemedText>
+        )}
+        <ThemedText type="small">
+          {stop.estimatedCostPerPerson == null
+            ? 'Price unknown'
+            : `Estimated ${format(stop.estimatedCostPerPerson)} per person in this plan`}
+        </ThemedText>
+        {details.entranceType === 'free' && (
+          <ThemedText type="small" themeColor="textSecondary">
+            Free entrance
+          </ThemedText>
+        )}
+        {details.entranceType !== 'free' && details.entranceFee != null && (
+          <ThemedText type="small" themeColor="textSecondary">
+            Entrance {format(details.entranceFee)}
+          </ThemedText>
+        )}
+      </View>
+
+      {facts.length > 0 && (
+        <View style={styles.section}>
+          <SectionHeader title="Good to know" icon="information-circle-outline" />
+          <View style={styles.facts}>
+            {facts.map((fact) => (
+              <Pill key={fact} label={fact} tone="accent" />
+            ))}
+          </View>
+        </View>
+      )}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { gap: Spacing.half },
+  center: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
+  section: { gap: Spacing.two },
+  hours: { borderRadius: Radius.md, gap: Spacing.one, padding: Spacing.three },
+  hourRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+});

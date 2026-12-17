@@ -13,7 +13,7 @@ namespace LinkUp.Api.Planning;
 /// </summary>
 public sealed class PlanGenerator(
     IPlanService planService, IVenueFilteringService venueFilteringService, IPlanCostService costs,
-    IOptions<PlanGenerationOptions> options)
+    IOptions<PlanGenerationOptions> options, IWeatherForecastService weather)
 {
     public Task<PlanGenerationResult> GenerateAsync(
         NightPreferencesDto preferences, CancellationToken cancellationToken) =>
@@ -37,13 +37,27 @@ public sealed class PlanGenerator(
         if (candidates.Count < minimum)
             return new PlanGenerationResult.TooFewCandidates(CandidateProblem(preferences, candidates.Count, minimum));
 
+        var forecast = await weather.GetForecastAsync(preferences.StartTime, preferences.EndTime, cancellationToken);
+        var outdoor = OutdoorAvailability.FromForecast(forecast);
+        if (outdoor is not null)
+        {
+            candidates.RemoveAll(v => OutdoorAvailability.NeedsDryWeather(v) &&
+                outdoor.DrySlot(v, preferences.StartTime, preferences.EndTime) is null);
+            if (candidates.Count < minimum)
+            {
+                var problem = CandidateProblem(preferences, candidates.Count, minimum);
+                problem.Detail = "Too few venues have indoor space or a confirmed dry opening slot. Try another time.";
+                return new PlanGenerationResult.TooFewCandidates(problem);
+            }
+        }
+
         // After the check above, so a dislike never turns a request that has enough venues into a 422.
         if (taste is not null) candidates = taste.WithoutDisliked(candidates, minimum).ToList();
 
         try
         {
-            return new PlanGenerationResult.Generated(
-                await planService.GeneratePlansAsync(preferences, candidates, taste, cancellationToken));
+            var plans = await planService.GeneratePlansAsync(preferences, candidates, taste, outdoor, cancellationToken);
+            return new PlanGenerationResult.Generated(plans.Select(p => PlanWeather.Apply(p, forecast)).ToList());
         }
         catch (PlanBudgetException ex)
         {

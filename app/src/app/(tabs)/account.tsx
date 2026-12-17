@@ -12,6 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { DarkModeSwitch } from '@/features/appearance/dark-mode-switch';
 import { useAuth } from '@/features/auth/auth-context';
+import { currencyLabel, Euro } from '@/features/currency/currencies';
 import { PremiumCard } from '@/features/premium/premium-card';
 
 export default function AccountScreen() {
@@ -61,6 +62,19 @@ export default function AccountScreen() {
         />
         {user && (
           <LinkRow
+            title="Currency"
+            icon="cash-outline"
+            iconColor="accent"
+            description={
+              user.isPremium
+                ? `Prices in ${currencyLabel(user.currency ?? Euro)}`
+                : 'Prices in your own currency · Premium'
+            }
+            onPress={() => router.push('/currency')}
+          />
+        )}
+        {user && (
+          <LinkRow
             title="Friends"
             icon="people-outline"
             iconColor="accent"
@@ -77,6 +91,13 @@ export default function AccountScreen() {
             onPress={() => router.push('/groups')}
           />
         )}
+        <LinkRow
+          title="Open a shared link"
+          icon="link-outline"
+          iconColor="highlight"
+          description="See a plan someone sent you as a link, and save it"
+          onPress={() => router.push('/shared-plan')}
+        />
       </View>
 
       <DarkModeSwitch />

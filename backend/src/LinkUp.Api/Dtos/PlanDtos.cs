@@ -18,7 +18,12 @@ public sealed record PlanDto(
     // For the whole group: the cost per person times the group size. Null like the cost per person.
     decimal? EstimatedTotalCost,
     // Required so a save that leaves it out gets a 400 instead of silently storing 0.
-    [property: JsonRequired] double TotalDistanceKm);
+    [property: JsonRequired] double TotalDistanceKm)
+{
+    // Display snapshot for this schedule. Older plans and unavailable forecasts have no line.
+    [MaxLength(PlanWeather.MaxLength)]
+    public string? WeatherSummary { get; init; }
+}
 
 public sealed record PlanItemDto(
     VenueDto Venue,
@@ -36,7 +41,11 @@ public sealed record VenueDto(
     string Address,
     double Latitude,
     double Longitude,
-    int? PriceLevel);
+    int? PriceLevel)
+{
+    // Older plans can omit this. The server reads it from the venue on every response.
+    public bool IsPromoted { get; init; }
+}
 
 /// <summary>Replace one stop of a plan (#229). The plan comes from the app; everything else from the database.</summary>
 public sealed record SwapOptionsRequest(

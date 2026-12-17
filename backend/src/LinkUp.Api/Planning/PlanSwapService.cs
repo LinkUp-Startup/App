@@ -29,7 +29,7 @@ public interface IPlanSwapService
 /// <see cref="PlanValidator"/>), fully priced, within the budget, and not much further away than the original.
 /// Venues, prices and distances are read from the database; only the plan's shape comes from the app.
 /// </summary>
-public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs) : IPlanSwapService
+public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs, IWeatherForecastService weather) : IPlanSwapService
 {
     public const int MaxOptions = 5;
     /// <summary>How much longer the way to and from the new stop may be than to and from the old one.</summary>
@@ -53,6 +53,8 @@ public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs) : I
             throw new InvalidSwapException(nameof(request.Plan), "A place in this plan no longer exists.");
 
         var index = request.StopIndex;
+        var retainedPromotions = ids.Where((_, i) => i != index).Count(id => known[id].IsPromoted);
+        if (retainedPromotions > 1) return [];
         var stop = plan.Items[index];
         if (stop.EndTime <= stop.StartTime)
             throw new InvalidSwapException(nameof(request.Plan), "The stop ends before it starts.");
@@ -61,6 +63,7 @@ public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs) : I
         var candidates = await db.Venues.AsNoTracking()
             .Include(v => v.OpeningHours)
             .Where(v => v.IsActive && categories.Contains(v.Category) && !ids.Contains(v.Id))
+            .Where(v => retainedPromotions == 0 || !v.IsPromoted)
             .OpenDuring(stop.StartTime, stop.EndTime)
             .OrderBy(v => v.Id)
             .ToListAsync(cancellationToken);
@@ -80,14 +83,24 @@ public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs) : I
             ? rest + cost <= budget
             : originalCost is not { } old || cost <= old;
 
+        var retained = plan.Items.Select((item, i) => (Item: item, Venue: known[ids[i]]))
+            .Where((_, i) => i != index).ToList();
+        var forecast = await weather.GetForecastAsync(
+            plan.Items.Min(i => i.StartTime), plan.Items.Max(i => i.EndTime), cancellationToken);
+        var outdoor = OutdoorAvailability.FromForecast(forecast);
+        if (outdoor is not null && retained.Any(r =>
+            !outdoor.Allows(r.Venue, r.Item.StartTime, r.Item.EndTime))) return [];
+
         var groupSize = request.GroupSize ?? GroupSizeOf(plan);
         return candidates
             .Select(venue => (Venue: venue, Cost: CostPerPerson(venue), Legs: Legs(venue),
                 Slot: PlanValidator.FitToOpeningHours(venue, stop.StartTime, stop.EndTime)))
             .Where(c => c.Cost is { } cost && FitsBudget(cost) && c.Slot is not null && c.Legs <= maxLegs)
+            .Where(c => outdoor?.Allows(c.Venue, c.Slot!.Value.Start, c.Slot.Value.End) != false)
             .OrderBy(c => c.Legs).ThenBy(c => c.Venue.Id)
             .Take(MaxOptions)
             .Select(c => WithStop(request, known, ids, c.Venue, c.Slot!.Value, groupSize))
+            .Select(option => PlanWeather.Apply(option, forecast))
             .ToList();
     }
 
@@ -119,8 +132,7 @@ public sealed class PlanSwapService(AppDbContext db, IPlanCostService costs) : I
                 : request.StartLocation is { } start ? Km((start.Latitude, start.Longitude), Point(venue))
                 : i == index ? 0 : Math.Max(0, original.DistanceKm);
             items.Add(new PlanItemDto(
-                new VenueDto(venue.Id.ToString(CultureInfo.InvariantCulture), venue.Name, original.Venue.Category,
-                    venue.Address, venue.Latitude, venue.Longitude, venue.PriceLevel),
+                PlanMapping.ToVenueDto(venue, original.Venue.Category),
                 i == index ? slot.Start : original.StartTime,
                 i == index ? slot.End : original.EndTime,
                 estimate.ItemCostsPerPerson[i],

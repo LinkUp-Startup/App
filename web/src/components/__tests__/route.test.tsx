@@ -29,6 +29,17 @@ const night = [
 ];
 
 describe('Route', () => {
+  it('requires an explicit true for each stop, including a one-stop route', () => {
+    const promoted = stop({ isPromoted: true });
+    const view = render(<Route stops={[promoted]} />);
+    expect(screen.getByText('Sponsored')).toBeVisible();
+    view.rerender(<Route stops={[promoted, { ...night[1], isPromoted: true }]} />);
+    expect(screen.getAllByText('Sponsored')).toHaveLength(2);
+    const invalid = JSON.parse('{"isPromoted":"true"}');
+    view.rerender(<Route stops={[stop(invalid), { ...night[1], isPromoted: false }]} />);
+    expect(screen.queryByText('Sponsored')).toBeNull();
+  });
+
   it('lists the stops in order with their times, activity, address and price', () => {
     render(<Route stops={night} />);
 

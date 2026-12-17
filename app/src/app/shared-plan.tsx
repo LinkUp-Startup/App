@@ -146,7 +146,7 @@ function SaveFooter({
   }
 
   const message = {
-    already: 'This plan is already in your saved plans.',
+    already: 'This plan is already in My plans.',
     account: 'Saved to your plans. You keep it even if the person who shared it deletes theirs.',
     device: 'Saved on this phone. You keep it even if the person who shared it deletes theirs.',
     limit: SavedPlanLimitMessage,
@@ -164,7 +164,7 @@ function SaveFooter({
           {message}
         </ThemedText>
       </View>
-      <Button title="Open in saved plans" icon="bookmark" variant="secondary" onPress={openSaved} />
+      <Button title="Open in My plans" icon="bookmark" variant="secondary" onPress={openSaved} />
     </>
   );
 }

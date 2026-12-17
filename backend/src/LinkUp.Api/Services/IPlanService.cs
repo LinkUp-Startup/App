@@ -15,11 +15,10 @@ public interface IPlanService
         NightPreferencesDto preferences, IReadOnlyList<Venue> candidates, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The same, for a person whose ratings (#340) say what they like. Implementations that don't use taste, like the
-    /// sample planner, can leave this as it is.
+    /// Combine candidates using the person's ratings and the dry intervals established for this request.
     /// </summary>
     Task<IReadOnlyList<PlanDto>> GeneratePlansAsync(
         NightPreferencesDto preferences, IReadOnlyList<Venue> candidates, TasteProfile? taste,
-        CancellationToken cancellationToken) =>
+        OutdoorAvailability? outdoor, CancellationToken cancellationToken) =>
         GeneratePlansAsync(preferences, candidates, cancellationToken);
 }

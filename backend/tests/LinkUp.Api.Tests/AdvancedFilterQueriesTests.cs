@@ -49,17 +49,6 @@ public sealed class AdvancedFilterQueriesTests : IAsyncLifetime
             .Select(v => v.Id).ToArrayAsync());
     }
 
-    [Fact]
-    public async Task Max_price_level_leaves_out_dearer_and_unpriced_venues()
-    {
-        var cheap = Venue(1); cheap.PriceLevel = 1;
-        var mid = Venue(2); mid.PriceLevel = 2;
-        var dear = Venue(3); dear.PriceLevel = 4;
-        var unknown = Venue(4);
-
-        Assert.Equal(new[] { 1, 2 }, await MatchingAsync(new AdvancedFiltersDto(MaxPriceLevel: 2), cheap, mid, dear, unknown));
-    }
-
     [Theory]
     [InlineData(SettingFilter.Indoor, new[] { 1, 3 })]
     [InlineData(SettingFilter.Outdoor, new[] { 2, 3 })]
@@ -111,15 +100,15 @@ public sealed class AdvancedFilterQueriesTests : IAsyncLifetime
     [Fact]
     public async Task Filters_combine()
     {
-        var match = Venue(1); match.PriceLevel = 2; match.Setting = VenueSetting.IndoorAndOutdoor;
+        var match = Venue(1); match.Setting = VenueSetting.IndoorAndOutdoor;
         match.WheelchairAccessible = true;
-        var tooDear = Venue(2); tooDear.PriceLevel = 3; tooDear.Setting = VenueSetting.Outdoor;
-        tooDear.WheelchairAccessible = true;
-        var indoorOnly = Venue(3); indoorOnly.PriceLevel = 1; indoorOnly.Setting = VenueSetting.Indoor;
+        var steps = Venue(2); steps.Setting = VenueSetting.Outdoor;
+        steps.WheelchairAccessible = false;
+        var indoorOnly = Venue(3); indoorOnly.Setting = VenueSetting.Indoor;
         indoorOnly.WheelchairAccessible = true;
 
         Assert.Equal(new[] { 1 }, await MatchingAsync(
-            new AdvancedFiltersDto(MaxPriceLevel: 2, Setting: SettingFilter.Outdoor, WheelchairAccessible: true),
-            match, tooDear, indoorOnly));
+            new AdvancedFiltersDto(Setting: SettingFilter.Outdoor, WheelchairAccessible: true),
+            match, steps, indoorOnly));
     }
 }

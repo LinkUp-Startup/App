@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Icon } from '@/components/icon';
@@ -8,10 +8,13 @@ import { Radius, Spacing } from '@/constants/theme';
 import {
   activityName,
   formatDistance,
-  formatEuros,
   formatTimeRange,
   planDuration,
 } from '@/features/plans/format';
+import { useMoney } from '@/features/currency/money-context';
+import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
+import { WeatherLine } from '@/features/plans/weather-line';
+import { VenueSheet } from '@/features/venues/venue-sheet';
 import { useTheme } from '@/hooks/use-theme';
 import type { Plan, PlanItem } from '@/types/api';
 
@@ -23,9 +26,26 @@ type PlanCardProps = {
   onSwapStop?: (index: number) => void;
 };
 
-/** A plan with its stops in order: times, venue, price and the distance from the previous stop. */
+/**
+ * A plan with its stops in order: times, venue, price and the distance from the previous stop.
+ * Tapping a stop opens its venue details (#372).
+ */
 export function PlanCard({ plan, footer, onSwapStop }: PlanCardProps) {
   const theme = useTheme();
+  const [openStop, setOpenStop] = useState<number | null>(null);
+  // Swap from the venue sheet: on iOS one sheet can't open while another is still sliding away, so the swap sheet
+  // opens once the venue sheet is gone (onDismiss, iOS only). Android has no such limit.
+  const pendingSwap = useRef<number | null>(null);
+  const runPendingSwap = () => {
+    const index = pendingSwap.current;
+    pendingSwap.current = null;
+    if (index !== null) onSwapStop?.(index);
+  };
+  const swapFromSheet = () => {
+    pendingSwap.current = openStop;
+    setOpenStop(null);
+    if (Platform.OS !== 'ios') runPendingSwap();
+  };
 
   return (
     <Card style={styles.card}>
@@ -35,6 +55,7 @@ export function PlanCard({ plan, footer, onSwapStop }: PlanCardProps) {
         <ThemedText type="subtitle" accessibilityRole="header">
           {plan.title}
         </ThemedText>
+        <WeatherLine plan={plan} />
         {plan.summary ? (
           <ThemedText type="small" themeColor="textSecondary">
             {plan.summary}
@@ -54,11 +75,19 @@ export function PlanCard({ plan, footer, onSwapStop }: PlanCardProps) {
             number={index + 1}
             last={index === plan.items.length - 1}
             onSwap={onSwapStop && (() => onSwapStop(index))}
+            onOpen={() => setOpenStop(index)}
           />
         ))}
       </View>
 
       {footer}
+
+      <VenueSheet
+        stop={openStop === null ? null : (plan.items[openStop] ?? null)}
+        onSwap={onSwapStop && swapFromSheet}
+        onClose={() => setOpenStop(null)}
+        onDismiss={runPendingSwap}
+      />
     </Card>
   );
 }
@@ -101,6 +130,7 @@ export function SummaryStrip({ plan }: { plan: Plan }) {
 /** The group total in purple and the price per person in cyan, side by side in a dark inset box. */
 function Totals({ plan }: { plan: Plan }) {
   const theme = useTheme();
+  const { format } = useMoney();
 
   return (
     <View style={[styles.totals, { backgroundColor: theme.background }]}>
@@ -108,9 +138,7 @@ function Totals({ plan }: { plan: Plan }) {
       <ThemedText type="micro" themeColor="textSecondary" style={styles.total}>
         {'Estimated total for the group:\n'}
         <ThemedText type="heading" style={{ color: theme.tint }}>
-          {plan.estimatedTotalCost == null
-            ? 'price unavailable'
-            : formatEuros(plan.estimatedTotalCost)}
+          {plan.estimatedTotalCost == null ? 'price unavailable' : format(plan.estimatedTotalCost)}
         </ThemedText>
       </ThemedText>
       <ThemedText type="micro" themeColor="textSecondary" style={styles.perPerson}>
@@ -118,7 +146,7 @@ function Totals({ plan }: { plan: Plan }) {
         <ThemedText type="smallBold" style={{ color: theme.accent }}>
           {plan.estimatedCostPerPerson == null
             ? 'price unknown'
-            : formatEuros(plan.estimatedCostPerPerson)}
+            : format(plan.estimatedCostPerPerson)}
         </ThemedText>
       </ThemedText>
     </View>
@@ -131,24 +159,29 @@ type StopProps = {
   last: boolean;
   /** Swaps this stop for another venue (#229). */
   onSwap?: () => void;
+  /** Opens the venue details (#372). */
+  onOpen: () => void;
 };
 
-function Stop({ item, number, last, onSwap }: StopProps) {
+function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
   const theme = useTheme();
+  const { format } = useMoney();
   const time = formatTimeRange(item.startTime, item.endTime);
   const price =
     item.estimatedCostPerPerson == null
       ? 'Price unknown'
-      : `Estimated ${formatEuros(item.estimatedCostPerPerson)} per person`;
+      : `Estimated ${format(item.estimatedCostPerPerson)} per person`;
   const leg = legLabel(item, number);
 
   return (
     <View style={styles.stop}>
       {/* The details are one group for a screen reader; the Swap button is its own control beside them. */}
-      <View
-        style={styles.stopDetails}
-        accessible
-        accessibilityLabel={`Stop ${number}: ${item.venue.name}, ${activityName(item.venue.category)}, ${time}, ${price}`}>
+      <Pressable
+        style={({ pressed }) => [styles.stopDetails, { opacity: pressed ? 0.7 : 1 }]}
+        accessibilityRole="button"
+        accessibilityHint="Shows opening hours, price and a map"
+        onPress={onOpen}
+        accessibilityLabel={`Stop ${number}: ${venueLabel(item.venue)}, ${activityName(item.venue.category)}, ${time}, ${price}`}>
         <View style={styles.spine} importantForAccessibility="no-hide-descendants">
           <View
             style={[styles.number, { backgroundColor: theme.inputFill, borderColor: theme.tint }]}>
@@ -169,10 +202,18 @@ function Stop({ item, number, last, onSwap }: StopProps) {
               {time.replace('-', ' – ')}
             </ThemedText>
           </View>
+          <SponsoredLabel venue={item.venue} />
           <ThemedText type="small" themeColor="textSecondary">
             {activityName(item.venue.category)} · {item.venue.address}
           </ThemedText>
           <ThemedText type="small">{price}</ThemedText>
+          {/* Shows the stop opens its venue (#372); the whole stop is the button. */}
+          <View style={styles.details} importantForAccessibility="no-hide-descendants">
+            <ThemedText type="label" themeColor="tint">
+              View details
+            </ThemedText>
+            <Icon name="chevron-forward" size={14} color="tint" />
+          </View>
           {leg !== '' && (
             <View style={[styles.leg, { backgroundColor: theme.inputFill }]}>
               <Icon name="walk" size={14} color="textSecondary" />
@@ -182,7 +223,7 @@ function Stop({ item, number, last, onSwap }: StopProps) {
             </View>
           )}
         </View>
-      </View>
+      </Pressable>
       {onSwap && (
         <Pressable
           accessibilityRole="button"
@@ -303,11 +344,19 @@ const styles = StyleSheet.create({
   stopTitle: {
     alignItems: 'baseline',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.two,
     justifyContent: 'space-between',
   },
   venue: {
     flexShrink: 1,
+  },
+  details: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    gap: Spacing.half,
+    marginTop: Spacing.half,
   },
   leg: {
     alignItems: 'center',
