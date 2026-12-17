@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getSharedPlan, hasSavedPlan, SessionExpiredError } from '@/lib/api';
 import { getSession } from '@/lib/session';
@@ -29,6 +29,92 @@ beforeEach(() => {
 });
 
 describe('shared plan page', () => {
+  it.each([
+    'Forecast at planning · 16°C · Partly cloudy',
+    'Forecast at planning · 12°C · Rain expected',
+    'Forecast (may be outdated) · Rain expected',
+  ])('shows the shared itinerary weather alongside its title — %s', async (weatherSummary) => {
+    vi.mocked(getSharedPlan).mockResolvedValueOnce({ ...samplePlan, weatherSummary });
+    render(await SharedPlanPage({ params }));
+    const main = within(screen.getByRole('main'));
+    expect(main.getByRole('heading', { name: samplePlan.title })).toBeVisible();
+    expect(main.getByText(weatherSummary)).toBeVisible();
+    expect(main.getByText(samplePlan.summary)).toBeVisible();
+  });
+
+  it.each([undefined, null, ' ', { temperature: 0 }])(
+    'handles unavailable weather %j',
+    async (value) => {
+      vi.mocked(getSharedPlan).mockResolvedValueOnce(
+        JSON.parse(JSON.stringify({ ...samplePlan, weatherSummary: value })),
+      );
+      render(await SharedPlanPage({ params }));
+      expect(screen.getByText('Weather forecast unavailable')).toBeVisible();
+      expect(screen.queryByText(/°C/)).toBeNull();
+    },
+  );
+
+  it('keeps the disclosure on the right ticket when two places have the same name', async () => {
+    const api = await vi.importActual<typeof import('@/lib/api')>('@/lib/api');
+    const [first, last] = samplePlan.items;
+    const items = [
+      { ...first, venue: { ...first.venue, isPromoted: true } },
+      { ...last, venue: { ...last.venue, name: first.venue.name, isPromoted: false } },
+    ];
+    const fetchPlan = vi.fn(async () => Response.json({ plan: { ...samplePlan, items } }));
+    vi.stubGlobal('fetch', fetchPlan);
+    try {
+      vi.mocked(getSharedPlan).mockImplementationOnce(api.getSharedPlan);
+      render(await SharedPlanPage({ params }));
+      expect(fetchPlan).toHaveBeenCalledWith(
+        expect.stringMatching(/\/api\/shared-plans\/abc$/),
+        expect.objectContaining({ cache: 'no-store' }),
+      );
+      const [promoted, ordinary] = screen.getAllByRole('article');
+      expect(screen.getAllByRole('heading', { name: first.venue.name })).toHaveLength(2);
+      expect(promoted).toHaveTextContent(first.venue.address);
+      expect(within(promoted).getByText('Sponsored')).toBeVisible();
+      expect(ordinary).toHaveTextContent(last.venue.address);
+      expect(within(ordinary).queryByText('Sponsored')).toBeNull();
+      expect(screen.getAllByText('Sponsored')).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('offers the venue owner explanation from the footer of a real plan page', async () => {
+    vi.mocked(getSharedPlan).mockResolvedValueOnce(samplePlan);
+    render(await SharedPlanPage({ params }));
+
+    const footer = within(screen.getByRole('contentinfo'));
+    const owners = footer.getByRole('link', { name: 'For venue owners' });
+    expect(owners).toHaveAttribute('href', '/for-venue-owners');
+    owners.focus();
+    expect(owners).toHaveFocus();
+    expect(screen.queryByText('Sponsored')).toBeNull();
+  });
+
+  it('identifies only the promoted venue from the API and updates when the link is reopened', async () => {
+    const [first, last] = samplePlan.items;
+    vi.mocked(getSharedPlan).mockResolvedValueOnce({
+      ...samplePlan,
+      items: [first, { ...last, venue: { ...last.venue, isPromoted: true } }],
+    });
+    const view = render(await SharedPlanPage({ params }));
+    const tickets = screen.getAllByRole('article');
+    expect(screen.getAllByText('Sponsored')).toHaveLength(1);
+    expect(within(tickets[1]).getByText('Sponsored')).toBeVisible();
+    expect(within(tickets[1]).getByRole('heading', { name: last.venue.name })).toBeVisible();
+    expect(within(tickets[1]).getByText('About €20 per person')).toBeVisible();
+    const link = within(tickets[1]).getByRole('link', { name: /Directions to Traganits/ });
+    link.focus();
+    expect(link).toHaveFocus();
+
+    vi.mocked(getSharedPlan).mockResolvedValueOnce(samplePlan);
+    view.rerender(await SharedPlanPage({ params }));
+    expect(screen.queryByText('Sponsored')).toBeNull();
+  });
+
   it('shows the plan with when, prices, distance and every stop', async () => {
     vi.mocked(getSharedPlan).mockResolvedValue(samplePlan);
 

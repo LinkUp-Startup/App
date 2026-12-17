@@ -30,6 +30,18 @@ beforeEach(() => {
 });
 
 describe('savePlanFor', () => {
+  it('keeps the server’s promotion flag when saving an older copy', async () => {
+    const saved = remote('a', '2026-11-01T10:00:00.000Z');
+    const first = saved.plan.items[0];
+    saved.plan.items = [
+      { ...first, venue: { ...first.venue, isPromoted: true } },
+      saved.plan.items[1],
+    ];
+    putMock.mockResolvedValueOnce(saved);
+    await savePlanFor(plan('a'), token);
+    expect((await getSavedPlans())[0].items[0].venue.isPromoted).toBe(true);
+  });
+
   it('keeps a guest plan on the device only', async () => {
     await expect(savePlanFor(plan('a'), null)).resolves.toBe('device');
 

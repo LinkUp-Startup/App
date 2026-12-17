@@ -28,6 +28,14 @@ describe('plan card', () => {
 });
 
 describe('share card', () => {
+  it('discloses a promoted stop in the link preview', () => {
+    const [first, last] = samplePlan.items;
+    const items = [{ ...first, venue: { ...first.venue, isPromoted: true } }, last];
+    render(<ShareCardView {...planCard({ ...samplePlan, items })} />);
+    expect(screen.getByText('Dinner · Sponsored')).toBeVisible();
+    expect(screen.getByText('Club')).toBeVisible();
+  });
+
   it('shows the heading, the lines and a ticket per stop', () => {
     render(<ShareCardView {...planCard(samplePlan)} />);
 

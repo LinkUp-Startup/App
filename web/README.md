@@ -3,6 +3,7 @@
 The LinkUp website, live at https://linkup.th7bo.dev. Next.js (App Router) + TypeScript + Tailwind CSS.
 
 - `/` explains LinkUp with an example night.
+- `/for-venue-owners` explains sponsorship and links to the example night. Owner signup and a business contact are still pending.
 - `/plan/<token>` shows a plan someone shared from the app (read-only, no account needed). Coming with #156.
 
 ## Run it

@@ -735,6 +735,258 @@
         ]
       }
     },
+    "/api/groups/{groupId}/rounds/{roundId}/answers": {
+      "get": {
+        "tags": [
+          "GroupAnswers"
+        ],
+        "summary": "Who is going to the chosen plan",
+        "description": "Every member of the group with their answer: going, not going, or null when they haven't answered. chosenPlanId is the plan the answers are about: the only winner once the owner has closed the vote. It is null while the vote is open, after a tie and when nobody voted. Should the chosen plan change because a member left, answers about the earlier plan no longer count. 404 when the round doesn't exist, belongs to another group, or you are not a member.",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "roundId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupAnswersDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupAnswersDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupAnswersDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/groups/{groupId}/rounds/{roundId}/answers/me": {
+      "put": {
+        "tags": [
+          "GroupAnswers"
+        ],
+        "summary": "Say whether you are going, or change your answer",
+        "description": "One answer per member per round: answering again replaces it. Returns everyone's answers. 404 when the round isn't found (as for the answers), 409 while the group has no chosen plan.",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "roundId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerPlanRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerPlanRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupAnswersDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupAnswersDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupAnswersDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/groups": {
       "get": {
         "tags": [
@@ -3444,6 +3696,112 @@
         ]
       }
     },
+    "/api/users/me/currency": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Choose the currency prices are shown in",
+        "description": "Premium (#317): prices are always stored in euros; the app converts them for display with /api/exchange-rates. Any of the European Central Bank's currencies, or EUR, which anyone may choose so an account whose premium ran out can switch back. 400 for another code, 403 with code \"premium_required\" for a free account. Returns the account with its new currency.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCurrencyRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCurrencyRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCurrencyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/users/search": {
       "get": {
         "tags": [
@@ -3647,13 +4005,6 @@
       "AdvancedFiltersDto": {
         "type": "object",
         "properties": {
-          "maxPriceLevel": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
           "setting": {
             "oneOf": [
               {
@@ -3679,6 +4030,17 @@
           "wheelchairAccessible": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "AnswerPlanRequest": {
+        "required": [
+          "going"
+        ],
+        "type": "object",
+        "properties": {
+          "going": {
+            "type": "boolean"
           }
         }
       },
@@ -3967,6 +4329,45 @@
           }
         }
       },
+      "GroupAnswersDto": {
+        "required": [
+          "roundId",
+          "chosenPlanId",
+          "goingCount",
+          "myAnswer",
+          "members"
+        ],
+        "type": "object",
+        "properties": {
+          "roundId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "chosenPlanId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "goingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "myAnswer": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberAnswerDto"
+            }
+          }
+        }
+      },
       "GroupDto": {
         "required": [
           "id",
@@ -4251,6 +4652,29 @@
           }
         }
       },
+      "MemberAnswerDto": {
+        "required": [
+          "userId",
+          "displayName",
+          "going"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "going": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "NightPreferencesDto": {
         "required": [
           "budgetPerPerson",
@@ -4388,6 +4812,13 @@
           "totalDistanceKm": {
             "type": "number",
             "format": "double"
+          },
+          "weatherSummary": {
+            "maxLength": 120,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -4655,6 +5086,17 @@
           }
         }
       },
+      "SetCurrencyRequest": {
+        "required": [
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
       "SettingFilter": {
         "enum": [
           "indoor",
@@ -4851,7 +5293,8 @@
           "email",
           "displayName",
           "isPremium",
-          "premiumUntil"
+          "premiumUntil",
+          "currency"
         ],
         "type": "object",
         "properties": {
@@ -4874,6 +5317,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "currency": {
+            "type": "string"
           }
         }
       },
@@ -5041,7 +5487,12 @@
           "isActive",
           "openingHours",
           "estimatedSpendPerPerson",
-          "currency"
+          "currency",
+          "setting",
+          "vegetarianOptions",
+          "veganOptions",
+          "glutenFreeOptions",
+          "wheelchairAccessible"
         ],
         "type": "object",
         "properties": {
@@ -5127,6 +5578,40 @@
           },
           "currency": {
             "type": "string"
+          },
+          "setting": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VenueSetting"
+              }
+            ]
+          },
+          "vegetarianOptions": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "veganOptions": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "glutenFreeOptions": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "wheelchairAccessible": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -5168,8 +5653,19 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "isPromoted": {
+            "type": "boolean"
           }
         }
+      },
+      "VenueSetting": {
+        "enum": [
+          "indoor",
+          "outdoor",
+          "indoorAndOutdoor",
+          null
+        ]
       },
       "WalkingRouteRequest": {
         "required": [
@@ -5222,6 +5718,9 @@
     },
     {
       "name": "Friends"
+    },
+    {
+      "name": "GroupAnswers"
     },
     {
       "name": "Groups"

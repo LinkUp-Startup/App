@@ -75,6 +75,7 @@ public sealed class GroupPlanSwapService(AppDbContext db, IPlanSwapService swaps
     {
         plan.Title = chosen.Title;
         plan.Summary = chosen.Summary;
+        plan.WeatherSummary = chosen.WeatherSummary;
         plan.EstimatedCostPerPerson = chosen.EstimatedCostPerPerson;
         plan.EstimatedTotalCost = chosen.EstimatedTotalCost;
         plan.TotalDistanceKm = chosen.TotalDistanceKm;

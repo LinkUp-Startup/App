@@ -27,6 +27,30 @@ public sealed class AiPlanServiceTests
 
     private static readonly string ValidJson = PlansJson([1], [2]);
 
+    [Fact]
+    public async Task Repairs_promotions_before_pricing_and_revalidates_the_retry()
+    {
+        var first = Venue(1);
+        var second = Venue(2);
+        first.IsPromoted = second.IsPromoted = true;
+        first.EntranceFee = 20;
+        second.EntranceFee = 21;
+        var ordinary = Venue(3);
+        ordinary.EntranceFee = 10;
+        var ai = new FakeAi(
+            Returns(PlansJson([1, 2, 3], [2, 1, 3])),
+            Returns(PlansJson([2, 1, 3], [3], [2, 1])));
+
+        var plans = await Create(ai).Service.GeneratePlansAsync(
+            Preferences(), [first, second, ordinary], CancellationToken.None);
+
+        Assert.Equal(2, ai.Requests.Count);
+        Assert.Contains("\"isPromoted\":true", ai.Requests[0].Input);
+        Assert.Equal(["1,3", "3", "2"], plans.Select(PlanValidator.VenueKey));
+        Assert.Equal([true, false, false, true], plans.SelectMany(p => p.Items).Select(i => i.Venue.IsPromoted));
+        Assert.Equal([120m, 40m, 84m], plans.Select(p => p.EstimatedTotalCost));
+    }
+
     private sealed class FakeAi(params Func<CancellationToken, Task<AiJsonResponse>>[] responses) : IAiClient
     {
         public List<AiJsonRequest> Requests { get; } = [];

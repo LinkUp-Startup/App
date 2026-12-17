@@ -27,6 +27,7 @@ public sealed class PlanConfiguration : IEntityTypeConfiguration<Plan>
 
         builder.Property(p => p.Title).HasMaxLength(TitleMaxLength);
         builder.Property(p => p.Summary).HasMaxLength(SummaryMaxLength);
+        builder.Property(p => p.WeatherSummary).HasMaxLength(Planning.PlanWeather.MaxLength);
         builder.Property(p => p.ShareToken).HasMaxLength(ShareTokenMaxLength);
         builder.Property(p => p.EstimatedCostPerPerson).HasPrecision(8, 2);
         builder.Property(p => p.EstimatedTotalCost).HasPrecision(10, 2);

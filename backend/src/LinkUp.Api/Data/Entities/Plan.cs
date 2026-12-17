@@ -21,6 +21,7 @@ public sealed class Plan
 
     public required string Title { get; set; }
     public required string Summary { get; set; }
+    public string? WeatherSummary { get; set; }
 
     // Null when the price of any stop is unknown
     public decimal? EstimatedCostPerPerson { get; set; }

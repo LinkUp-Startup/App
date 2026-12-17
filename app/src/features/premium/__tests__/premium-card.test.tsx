@@ -14,7 +14,14 @@ const mockAuth: { user: User | null; accessToken: string | null; refreshUser: je
 jest.mock('@/features/auth/auth-context', () => ({ useAuth: () => mockAuth }));
 jest.mock('@/api/billing', () => ({ startCheckout: jest.fn() }));
 
-const free: User = { id: 'u1', email: 'ann@example.com', displayName: 'Ann', isPremium: false, premiumUntil: null };
+const free: User = {
+  id: 'u1',
+  email: 'ann@example.com',
+  displayName: 'Ann',
+  isPremium: false,
+  premiumUntil: null,
+  currency: 'EUR',
+};
 
 let appStateListener: ((state: string) => void) | undefined;
 
@@ -60,7 +67,9 @@ describe('PremiumCard', () => {
   });
 
   it('opens Checkout and fetches the account again when the user comes back', async () => {
-    jest.mocked(startCheckout).mockResolvedValue({ url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
+    jest
+      .mocked(startCheckout)
+      .mockResolvedValue({ url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
     await render(<PremiumCard />);
 
     await userEvent.setup().press(screen.getByRole('button', { name: 'Go premium' }));
@@ -78,7 +87,10 @@ describe('PremiumCard', () => {
   });
 
   it.each([
-    [new ApiError(503, 'Payments are not available right now.'), 'Payments are not available right now.'],
+    [
+      new ApiError(503, 'Payments are not available right now.'),
+      'Payments are not available right now.',
+    ],
     [new TypeError('Network request failed'), /Could not open the payment page/],
   ])('explains when Checkout cannot be opened (%s)', async (error, message) => {
     jest.mocked(startCheckout).mockRejectedValue(error);

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
@@ -9,11 +9,14 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { AdBox } from '@/features/ads/ad-box';
 import { useAuth } from '@/features/auth/auth-context';
+import { CurrencyNames, Euro, formatRateDay } from '@/features/currency/currencies';
+import { useMoney } from '@/features/currency/money-context';
+import { GeneratingNight } from '@/features/plans/generating-night';
 import { PlanCard } from '@/features/plans/plan-card';
 import { SavedPlanLimitNote } from '@/features/plans/saved-plan-limit-note';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
 import { SwapStopSheet, type SwapContext } from '@/features/plans/swap-stop';
-import { useGeneratePlans } from '@/features/plans/use-generate-plans';
+import { MinGeneratingMs, useGeneratePlans } from '@/features/plans/use-generate-plans';
 import { useTheme } from '@/hooks/use-theme';
 import { getSavedPlans } from '@/storage/saved-plans';
 import type { NightPreferences, Plan } from '@/types/api';
@@ -39,7 +42,7 @@ export default function PlanResultsScreen() {
         onPress={() => router.back()}
       />
       <Button
-        title="View saved plans"
+        title="View my plans"
         icon="bookmark-outline"
         variant="secondary"
         onPress={() => router.navigate('/saved')}
@@ -49,21 +52,15 @@ export default function PlanResultsScreen() {
 }
 
 function Results({ preferences }: { preferences: NightPreferences }) {
-  const theme = useTheme();
   const { accessToken } = useAuth();
-  const { state, retry } = useGeneratePlans(preferences, accessToken);
+  // The animation stays at least 5 s, even when the plans come back sooner (#413).
+  const { state, retry } = useGeneratePlans(preferences, accessToken, MinGeneratingMs);
 
   switch (state.status) {
     case 'loading':
       return (
         <>
-          <View style={styles.loading} accessibilityLiveRegion="polite">
-            <ActivityIndicator size="large" color={theme.tint} />
-            <ThemedText type="smallBold">Putting your night together…</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              This can take a few seconds.
-            </ThemedText>
-          </View>
+          <GeneratingNight activities={preferences.activities} />
           <AdBox size="tall" />
         </>
       );
@@ -118,6 +115,7 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
     setSwapping(null);
   }
   const theme = useTheme();
+  const { format, currency, ratesDate } = useMoney();
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   // Saved while signed in, but the account couldn't be reached: only on this device until the next sync.
   const [deviceOnly, setDeviceOnly] = useState<ReadonlySet<string>>(new Set());
@@ -208,9 +206,14 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
             •
           </ThemedText>
           <ThemedText type="label" style={{ color: theme.highlight }}>
-            {`Budget / person: €${preferences.budgetPerPerson}`}
+            {`Budget / person: ${currency === Euro ? `€${preferences.budgetPerPerson}` : format(preferences.budgetPerPerson)}`}
           </ThemedText>
         </View>
+        {currency !== Euro && (
+          <ThemedText type="caption" themeColor="textSecondary">
+            {`Prices in ${CurrencyNames[currency] ?? currency}, converted from euros at the European Central Bank's rate${ratesDate ? ` of ${formatRateDay(ratesDate)}` : ''}. Venues charge in euros.`}
+          </ThemedText>
+        )}
       </View>
       {cards}
       {swapping && (
@@ -237,11 +240,6 @@ function parsePreferences(value: string | undefined): NightPreferences | undefin
 }
 
 const styles = StyleSheet.create({
-  loading: {
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.five,
-  },
   error: {
     gap: Spacing.two,
   },

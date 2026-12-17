@@ -12,7 +12,7 @@ import type { Plan, SavedPlanDto } from '@/types/api';
 /**
  * Keeps the plans on this device and the signed-in account's plans together (#88).
  *
- * Plans are always kept on the device first, so the Saved tab works offline. A guest has only the device
+ * Plans are always kept on the device first, so My plans works offline. A guest has only the device
  * copy. When signed in, a save also goes to the account, and syncing:
  *  - uploads plans that are only on this device (saved as a guest, or while offline), which is how a
  *    guest's plans move to the account on login;
@@ -50,7 +50,11 @@ async function savePlanNow(plan: Plan, accessToken: string | null): Promise<Save
     try {
       const saved = await putSavedPlan(accessToken, plan);
       // Saving a shared plan again keeps its link.
-      await savePlan(plan, { savedAt: saved.savedAt, synced: true, shareUrl: saved.shareUrl });
+      await savePlan(saved.plan, {
+        savedAt: saved.savedAt,
+        synced: true,
+        shareUrl: saved.shareUrl,
+      });
       return 'account';
     } catch (error) {
       // A full free account, offline, signed out meanwhile, or a server problem: keep it here, the next sync

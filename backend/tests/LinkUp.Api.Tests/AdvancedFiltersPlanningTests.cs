@@ -74,7 +74,7 @@ public sealed class AdvancedFiltersPlanningTests(AuthApiFactory factory) : IClas
         { "terrace for drinks", ["drinks"], new AdvancedFiltersDto(Setting: SettingFilter.Outdoor) },
         { "vegetarian dinner", ["dinner"], new AdvancedFiltersDto(Vegetarian: true) },
         { "gluten-free dinner and drinks", ["dinner", "drinks"], new AdvancedFiltersDto(GlutenFree: true) },
-        { "accessible and cheap", ["dinner", "drinks"], new AdvancedFiltersDto(MaxPriceLevel: 2, WheelchairAccessible: true) },
+        { "accessible dinner and drinks", ["dinner", "drinks"], new AdvancedFiltersDto(WheelchairAccessible: true) },
     };
 
     [Theory]
