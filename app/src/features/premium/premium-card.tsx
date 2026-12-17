@@ -14,10 +14,19 @@ import { useTheme } from '@/hooks/use-theme';
 /** What one premium period costs; the server's Stripe settings decide the real price at Checkout. */
 export const PremiumPrice = '€3.99 for 30 days';
 
-const Perks = ['No ads', 'More filters when planning', 'Your full plan history'];
+const Perks = [
+  'No ads',
+  'More filters when planning',
+  'Your full plan history',
+  'Prices in your currency',
+];
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
 /**

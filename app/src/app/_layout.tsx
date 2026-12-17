@@ -14,20 +14,28 @@ import { useEffect } from 'react';
 import { Colors, FontFamily } from '@/constants/theme';
 import { ColorSchemeProvider } from '@/features/appearance/color-scheme-context';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
+import { MoneyProvider } from '@/features/currency/money-context';
+import { initSentry, wrapRoot } from '@/features/monitoring/sentry';
 import { useSyncSavedPlans } from '@/features/plans/use-sync-saved-plans';
 import { useOpenReminders } from '@/features/tonight/use-open-reminders';
+import { useWelcome, WelcomeProvider } from '@/features/welcome/welcome-context';
 import { useTheme } from '@/hooks/use-theme';
 
 // Rejects if the splash screen was already hidden (e.g. after a fast refresh); safe to ignore.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export default function RootLayout() {
+const sentryOn = initSentry();
+
+function RootLayout() {
   return (
     <ColorSchemeProvider>
       <ThemedRoot />
     </ColorSchemeProvider>
   );
 }
+
+// Wrapped so crashes during rendering are reported too.
+export default sentryOn ? wrapRoot(RootLayout) : RootLayout;
 
 function ThemedRoot() {
   const colors = useTheme();
@@ -49,7 +57,12 @@ function ThemedRoot() {
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <AuthProvider>
-        <RootNavigator />
+        {/* Prices in the account's currency (#317); needs the account, so inside AuthProvider. */}
+        <MoneyProvider>
+          <WelcomeProvider>
+            <RootNavigator />
+          </WelcomeProvider>
+        </MoneyProvider>
       </AuthProvider>
     </ThemeProvider>
   );
@@ -58,6 +71,7 @@ function ThemedRoot() {
 function RootNavigator() {
   const { status, accessToken } = useAuth();
   const colors = useTheme();
+  const { seen: welcomeSeen } = useWelcome();
   useSyncSavedPlans(accessToken);
   useOpenReminders();
 
@@ -72,13 +86,15 @@ function RootNavigator() {
   });
   const fontsReady = fontsLoaded || fontError !== null;
 
-  // Keep the splash screen up until the saved session and the fonts have been read, so a signed-in user
-  // never sees the app flash as a guest first, and text never swaps fonts under the user's eyes.
+  // Keep the splash screen up until the saved session, the fonts and whether the welcome was seen have been read,
+  // so a signed-in user never sees the app flash as a guest first, text never swaps fonts under the user's eyes,
+  // and a first launch doesn't flash the app before the welcome.
+  const welcomeKnown = welcomeSeen !== undefined;
   useEffect(() => {
-    if (status === 'ready' && fontsReady) SplashScreen.hideAsync().catch(() => {});
-  }, [status, fontsReady]);
+    if (status === 'ready' && fontsReady && welcomeKnown) SplashScreen.hideAsync().catch(() => {});
+  }, [status, fontsReady, welcomeKnown]);
 
-  if (!fontsReady) return null;
+  if (!fontsReady || !welcomeKnown) return null;
 
   return (
     // Without a back title iOS shows the previous route's name, which for the tabs is "(tabs)".
@@ -88,23 +104,30 @@ function RootNavigator() {
         headerTintColor: colors.text,
         headerTitleStyle: { fontFamily: FontFamily.display, fontSize: 22 },
       }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="plans" options={{ title: 'Your plans' }} />
-      <Stack.Screen name="saved-plan/[id]" options={{ title: 'Saved plan' }} />
-      <Stack.Screen name="tonight/[id]" options={{ title: 'Tonight' }} />
-      <Stack.Screen name="shared-plan" options={{ title: 'Open a shared plan' }} />
-      <Stack.Screen name="login" options={{ title: 'Log in' }} />
-      <Stack.Screen name="register" options={{ title: 'Create account' }} />
-      <Stack.Screen name="my-friends" options={{ title: 'Friends' }} />
-      <Stack.Screen name="friends" options={{ title: 'Add friends' }} />
-      <Stack.Screen name="groups" options={{ title: 'Groups' }} />
-      <Stack.Screen name="new-group" options={{ title: 'New group' }} />
-      <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
-      <Stack.Screen name="group-plan" options={{ title: 'Plan for the group' }} />
-      <Stack.Screen name="group-vote" options={{ title: 'Vote on the plans' }} />
-      <Stack.Screen name="add-group-members" options={{ title: 'Add friends' }} />
-      <Stack.Screen name="received-plans" options={{ title: 'Sent to you' }} />
-      <Stack.Screen name="default-preferences" options={{ title: 'Default preferences' }} />
+      {/* The first time the app opens, the welcome screens (#369) are the only screen; afterwards, never again. */}
+      <Stack.Protected guard={!welcomeSeen}>
+        <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={welcomeSeen}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="plans" options={{ title: 'Your plans' }} />
+        <Stack.Screen name="saved-plan/[id]" options={{ title: 'Saved plan' }} />
+        <Stack.Screen name="tonight/[id]" options={{ title: 'Tonight' }} />
+        <Stack.Screen name="shared-plan" options={{ title: 'Open a shared plan' }} />
+        <Stack.Screen name="login" options={{ title: 'Log in' }} />
+        <Stack.Screen name="register" options={{ title: 'Create account' }} />
+        <Stack.Screen name="my-friends" options={{ title: 'Friends' }} />
+        <Stack.Screen name="friends" options={{ title: 'Add friends' }} />
+        <Stack.Screen name="groups" options={{ title: 'Groups' }} />
+        <Stack.Screen name="new-group" options={{ title: 'New group' }} />
+        <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
+        <Stack.Screen name="group-plan" options={{ title: 'Plan for the group' }} />
+        <Stack.Screen name="group-vote" options={{ title: 'Vote on the plans' }} />
+        <Stack.Screen name="add-group-members" options={{ title: 'Add friends' }} />
+        <Stack.Screen name="received-plans" options={{ title: 'Sent to you' }} />
+        <Stack.Screen name="default-preferences" options={{ title: 'Default preferences' }} />
+        <Stack.Screen name="currency" options={{ title: 'Currency' }} />
+      </Stack.Protected>
     </Stack>
   );
 }

@@ -14,7 +14,11 @@ RUN npm ci --ignore-scripts
 COPY shared/ /repo/shared/
 COPY web/ ./
 # public/ is empty for now and git doesn't keep empty folders; the runtime stage copies it.
-RUN mkdir -p public && npm run build
+# Optional: with the build secret SENTRY_AUTH_TOKEN the build uploads source maps, so production errors show
+# readable stack traces. A secret mount is never stored in an image layer; without it the build skips the upload.
+RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,required=false \
+    mkdir -p public \
+    && SENTRY_AUTH_TOKEN="$(cat /run/secrets/SENTRY_AUTH_TOKEN 2>/dev/null)" npm run build
 
 FROM node:22-alpine AS runtime
 WORKDIR /app

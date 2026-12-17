@@ -21,10 +21,8 @@ public enum SettingFilter { Indoor, Outdoor }
 /// bakeries, ice cream shops), so bars, clubs and museums aren't excluded for having no menu. See
 /// docs/advanced-filters.md.
 /// </summary>
-/// <param name="MaxPriceLevel">1 (cheap) to 4 (expensive): leave out venues above this price level.</param>
 /// <param name="Setting">Indoor: venues with an inside. Outdoor: venues with an outside (a terrace).</param>
 public sealed record AdvancedFiltersDto(
-    [Range(1, 4)] int? MaxPriceLevel = null,
     SettingFilter? Setting = null,
     bool Vegetarian = false,
     bool Vegan = false,
@@ -33,7 +31,7 @@ public sealed record AdvancedFiltersDto(
 {
     /// <summary>False when every filter is off, which is the same as sending no filters.</summary>
     public bool HasAny() =>
-        MaxPriceLevel is not null || Setting is not null || Vegetarian || Vegan || GlutenFree || WheelchairAccessible;
+        Setting is not null || Vegetarian || Vegan || GlutenFree || WheelchairAccessible;
 }
 
 /// <summary>What the user wants from their night. Sent by the app's preference form.</summary>

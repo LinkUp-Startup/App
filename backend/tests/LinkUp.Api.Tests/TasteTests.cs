@@ -174,7 +174,7 @@ public sealed class TasteTests
         [Fact]
         public void The_instructions_are_the_same_for_everyone_and_explain_taste()
         {
-            Assert.Equal("plans-v4", PlanPrompt.Version);
+            Assert.Equal("plans-v6", PlanPrompt.Version);
             Assert.Contains("11. `taste`", PlanPrompt.Instructions);
             Assert.Contains("likedVenueIds", PlanPrompt.Instructions);
             Assert.Contains("dislikedCategories", PlanPrompt.Instructions);
@@ -251,11 +251,11 @@ public sealed class TasteTests
 
             public Task<IReadOnlyList<PlanDto>> GeneratePlansAsync(
                 NightPreferencesDto preferences, IReadOnlyList<Venue> candidates, CancellationToken cancellationToken) =>
-                GeneratePlansAsync(preferences, candidates, null, cancellationToken);
+                GeneratePlansAsync(preferences, candidates, null, null, cancellationToken);
 
             public Task<IReadOnlyList<PlanDto>> GeneratePlansAsync(
                 NightPreferencesDto preferences, IReadOnlyList<Venue> candidates, TasteProfile? taste,
-                CancellationToken cancellationToken)
+                OutdoorAvailability? outdoor, CancellationToken cancellationToken)
             {
                 Candidates = candidates;
                 Taste = taste;
@@ -268,7 +268,7 @@ public sealed class TasteTests
             var plans = new RecordingPlanService();
             var generator = new PlanGenerator(
                 plans, new FakeFilter(venues), new PlanCostService(),
-                Microsoft.Extensions.Options.Options.Create(new PlanGenerationOptions { MinimumCandidateCount = 2 }));
+                Microsoft.Extensions.Options.Options.Create(new PlanGenerationOptions { MinimumCandidateCount = 2 }), new TestForecast());
             return (generator, plans);
         }
 

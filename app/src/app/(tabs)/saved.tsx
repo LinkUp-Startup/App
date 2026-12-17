@@ -1,29 +1,35 @@
 import { router, useFocusEffect } from 'expo-router';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { listReceivedPlans } from '@/api/received-plans';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { CountBadge } from '@/components/count-badge';
 import { Icon, type IconName } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { AdBox } from '@/features/ads/ad-box';
 import { useAuth } from '@/features/auth/auth-context';
-import { formatEuros, formatNightDate } from '@/features/plans/format';
+import { useMoney } from '@/features/currency/money-context';
+import { formatNightDate } from '@/features/plans/format';
 import { splitByNight } from '@/features/plans/nights';
 import { SummaryStrip } from '@/features/plans/plan-card';
+import { PlanTabs, type PlanTab } from '@/features/plans/plan-tabs';
 import { FreeSavedPlanLimit } from '@/features/plans/saved-plan-limit';
 import { syncSavedPlans } from '@/features/plans/saved-plans-sync';
+import { venueLabel } from '@/features/plans/sponsored-label';
+import { WeatherLine } from '@/features/plans/weather-line';
 import { isTonight } from '@/features/tonight/night';
+import { TonightView } from '@/features/tonight/tonight-view';
 import { useNow } from '@/features/tonight/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { getSavedPlans, type SavedPlan } from '@/storage/saved-plans';
 
 /**
- * Plans saved on this device, shown from local storage first so it works offline (#74). When signed in, they
- * are then synced with the account, which adds plans saved on other devices (#88).
+ * My plans (#408): the plans saved on this device, shown from local storage first so it works offline (#74). When signed in, they
+ * are then synced with the account, which adds plans saved on other devices (#88). On the day of a plan, Tonight mode is at the top.
  */
 export default function SavedPlansScreen() {
   const { accessToken, user } = useAuth();
@@ -35,10 +41,15 @@ export default function SavedPlansScreen() {
   const [syncFailed, setSyncFailed] = useState(false);
   // How many plans friends sent you (#207); 0 until known
   const [receivedCount, setReceivedCount] = useState(0);
-  const now = useNow(60_000);
-  const tonight = plans?.find((plan) => isTonight(plan, now));
-  // Coming nights first, then the ones that are over (#309)
+  // Every 15 s, so Tonight mode's countdown keeps up.
+  const now = useNow();
+  // Current: tonight and the nights to come. Past: the nights that are over (#309, #409)
   const nights = useMemo(() => plans && splitByNight(plans, now), [plans, now]);
+  // On the day of a plan, Tonight mode opens at the top (#407): the one starting soonest if there are two.
+  const tonight = nights?.coming.find((plan) => isTonight(plan, now));
+  // Kept while the screen stays open, also when the tab is shown again
+  const [tab, setTab] = useState<PlanTab>('current');
+  const shown = nights && (tab === 'current' ? nights.coming : nights.past);
 
   // Reload whenever the tab is shown, so plans saved or deleted elsewhere appear.
   useFocusEffect(
@@ -86,7 +97,7 @@ export default function SavedPlansScreen() {
     <Screen gap={Spacing.four}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
-          <ThemedText type="subtitle">Saved plans</ThemedText>
+          <ThemedText type="subtitle">My plans</ThemedText>
           {plans !== undefined && plans.length > 0 && <CountBadge count={plans.length} />}
         </View>
         <ThemedText type="small" themeColor="textSecondary">
@@ -98,6 +109,17 @@ export default function SavedPlansScreen() {
           </ThemedText>
         )}
       </View>
+      {tonight && (
+        <View style={styles.tonight} accessibilityLabel="Tonight mode">
+          <View style={styles.tonightTitle}>
+            <Icon name="moon-outline" size={20} color="highlight" />
+            <ThemedText type="heading" accessibilityRole="header">
+              Tonight
+            </ThemedText>
+          </View>
+          <TonightView plan={tonight} now={now} />
+        </View>
+      )}
       {accountFull && (
         <>
           <Notice icon="bookmark-outline" tone="highlight">
@@ -113,14 +135,6 @@ export default function SavedPlansScreen() {
         </>
       )}
 
-      {tonight && (
-        <Button
-          title={`Tonight: ${tonight.title}`}
-          icon="moon-outline"
-          accessibilityHint="Opens Tonight mode for this plan"
-          onPress={() => router.push({ pathname: '/tonight/[id]', params: { id: tonight.id } })}
-        />
-      )}
       {accessToken && receivedCount > 0 && (
         <Button
           title={`Sent to you (${receivedCount})`}
@@ -129,51 +143,29 @@ export default function SavedPlansScreen() {
           onPress={() => router.push('/received-plans')}
         />
       )}
-      <Button
-        title="Open a shared link"
-        icon="link-outline"
-        variant="secondary"
-        onPress={() => router.push('/shared-plan')}
-      />
       {syncFailed && (
         <Notice icon="cloud-offline-outline" tone="highlight">
           Couldn&apos;t reach your account. Showing the plans on this device.
         </Notice>
       )}
-      {plans?.length === 0 && (
-        <Card style={styles.empty}>
-          <EmptyIcon />
-          <ThemedText type="heading">Nothing saved yet</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-            No saved plans yet. Save a plan from your results to find it here, even offline.
-          </ThemedText>
-          <Button
-            title="Plan a night"
-            icon="sparkles"
-            onPress={() => router.navigate('/')}
-            style={styles.emptyButton}
+      {nights && shown && (
+        <>
+          <PlanTabs
+            selected={tab}
+            counts={{ current: nights.coming.length, past: nights.past.length }}
+            onSelect={setTab}
           />
-        </Card>
-      )}
-      {nights && nights.coming.length > 0 && (
-        <Section title="Coming up" count={nights.coming.length}>
-          {nights.coming.map((plan) => (
-            <SavedPlanRow key={plan.id} plan={plan} />
-          ))}
-        </Section>
-      )}
-      {plans !== undefined && plans.length > 0 && <AdBox />}
-      {nights && nights.coming.length === 0 && nights.past.length > 0 && (
-        <Notice icon="calendar-outline" tone="highlight">
-          No nights coming up. Plan one and save it to find it here.
-        </Notice>
-      )}
-      {nights && nights.past.length > 0 && (
-        <Section title="Past nights" count={nights.past.length}>
-          {nights.past.map((plan) => (
-            <SavedPlanRow key={plan.id} plan={plan} past />
-          ))}
-        </Section>
+          {shown.length === 0 ? (
+            <EmptyTab tab={tab} nothingSaved={plans?.length === 0} />
+          ) : (
+            <View style={styles.list}>
+              {shown.map((plan) => (
+                <SavedPlanRow key={plan.id} plan={plan} past={tab === 'past'} />
+              ))}
+              <AdBox />
+            </View>
+          )}
+        </>
       )}
       {plans !== undefined && !accessToken && (
         <Card style={styles.login}>
@@ -196,51 +188,42 @@ export default function SavedPlansScreen() {
   );
 }
 
-/** How many plans are saved, as a purple bubble next to the title. */
-function CountBadge({ count }: { count: number }) {
+/**
+ * What a tab says when it has no plans. Current points to planning a night; when nothing is saved at all, it also
+ * explains how saving works. Past says what will appear there.
+ */
+function EmptyTab({ tab, nothingSaved }: { tab: PlanTab; nothingSaved: boolean }) {
   const theme = useTheme();
+  const current = tab === 'current';
+  const title = current
+    ? nothingSaved
+      ? 'Nothing saved yet'
+      : 'Nothing coming up'
+    : 'No past nights yet';
+  const text = current
+    ? nothingSaved
+      ? 'No saved plans yet. Save a plan from your results to find it here, even offline.'
+      : 'No nights coming up. Plan one and save it to find it here.'
+    : 'Plans move here once their night is over, so you can look back at them.';
 
   return (
-    <View style={[styles.badge, { backgroundColor: theme.tint }]}>
-      <ThemedText type="label" style={{ color: theme.onTint }}>
-        {count}
-      </ThemedText>
-    </View>
-  );
-}
-
-/** A heading with how many plans it holds, above that group's plans. */
-function Section({
-  title,
-  count,
-  children,
-}: {
-  title: string;
-  count: number;
-  children: ReactNode;
-}) {
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionTitle}>
-        <ThemedText type="heading" accessibilityRole="header">
-          {title}
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {count}
-        </ThemedText>
+    <Card style={styles.empty}>
+      <View style={[styles.emptyIcon, { backgroundColor: theme.backgroundSelected }]}>
+        <Icon name={current ? 'bookmark' : 'time-outline'} size={28} color="highlight" />
       </View>
-      {children}
-    </View>
-  );
-}
-
-function EmptyIcon() {
-  const theme = useTheme();
-
-  return (
-    <View style={[styles.emptyIcon, { backgroundColor: theme.backgroundSelected }]}>
-      <Icon name="bookmark" size={28} color="highlight" />
-    </View>
+      <ThemedText type="heading">{title}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+        {text}
+      </ThemedText>
+      {current && (
+        <Button
+          title="Plan a night"
+          icon="sparkles"
+          onPress={() => router.navigate('/')}
+          style={styles.emptyButton}
+        />
+      )}
+    </Card>
   );
 }
 
@@ -271,13 +254,16 @@ function Notice({
 /** `past` dims the card a little, so nights that are over sit back behind the coming ones. */
 function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean }) {
   const theme = useTheme();
+  const { format } = useMoney();
   const night = plan.items[0] ? formatNightDate(plan.items[0].startTime) : undefined;
-  const route = plan.items.map((item) => item.venue.name).join('  →  ');
+  const route = plan.items.map((item) => venueLabel(item.venue)).join('  →  ');
+  const hasPromotion = plan.items.some((item) => item.venue.isPromoted === true);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Open ${plan.title}`}
+      accessibilityLabel={hasPromotion ? `Open ${plan.title}, ${route}` : `Open ${plan.title}`}
+      accessibilityHint={typeof plan.weatherSummary === 'string' ? plan.weatherSummary : undefined}
       onPress={() => router.push({ pathname: '/saved-plan/[id]', params: { id: plan.id } })}
       style={({ pressed }) => ({ opacity: (pressed ? 0.85 : 1) * (past ? 0.75 : 1) })}>
       <Card style={styles.row}>
@@ -297,8 +283,12 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
           <Icon name="chevron-forward" size={20} color="textSecondary" />
         </View>
         <ThemedText type="heading">{plan.title}</ThemedText>
+        <WeatherLine plan={plan} />
         {route !== '' && (
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+          <ThemedText
+            type="small"
+            themeColor="textSecondary"
+            numberOfLines={hasPromotion ? undefined : 2}>
             {route}
           </ThemedText>
         )}
@@ -308,7 +298,7 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
           <ThemedText type="label" style={{ color: theme.accent }}>
             {plan.estimatedCostPerPerson == null
               ? 'Price unknown'
-              : `Estimated ${formatEuros(plan.estimatedCostPerPerson)} per person`}
+              : `Estimated ${format(plan.estimatedCostPerPerson)} per person`}
           </ThemedText>
         </View>
       </Card>
@@ -325,22 +315,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
   },
-  badge: {
-    alignItems: 'center',
-    borderRadius: Radius.full,
-    height: 24,
-    justifyContent: 'center',
-    minWidth: 24,
-    paddingHorizontal: Spacing.two,
-  },
   flex: {
     flex: 1,
   },
-  section: {
+  list: {
     gap: Spacing.three,
   },
-  sectionTitle: {
-    alignItems: 'baseline',
+  tonight: {
+    gap: Spacing.three,
+  },
+  tonightTitle: {
+    alignItems: 'center',
     flexDirection: 'row',
     gap: Spacing.two,
   },

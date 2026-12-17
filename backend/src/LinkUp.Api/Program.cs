@@ -22,6 +22,20 @@ using LinkUp.Api.Data.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Errors, traces and logs go to Sentry (project linkup-api) when Sentry:Dsn is set: appsettings.Production.json
+// sets it for the server; local runs and tests leave it empty, so Sentry stays off there.
+// Unhandled errors reach it through the error log in ExceptionHandlingMiddleware.
+builder.WebHost.UseSentry(options =>
+{
+    options.Environment = builder.Environment.EnvironmentName.ToLowerInvariant();
+    // No personal data: no IP addresses, user names, cookies or request bodies.
+    options.SendDefaultPii = false;
+    options.MaxRequestBodySize = Sentry.Extensibility.RequestSize.None;
+    options.EnableLogs = true;
+    // Every request traced while developing, 10% on the server.
+    options.TracesSampleRate = builder.Environment.IsProduction() ? 0.1 : 1.0;
+});
+
 var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() ?? new CorsOptions();
 
 var enumConverter = new JsonStringEnumConverter(JsonNamingPolicy.CamelCase);
@@ -88,6 +102,7 @@ builder.Services.AddScoped<ISavedPlanService, SavedPlanService>();
 builder.Services.AddScoped<IFriendService, FriendService>();
 builder.Services.AddScoped<IGroupService, GroupService>();
 builder.Services.AddScoped<IGroupVoteService, GroupVoteService>();
+builder.Services.AddScoped<IGroupAnswerService, GroupAnswerService>();
 builder.Services.AddScoped<IReceivedPlanService, ReceivedPlanService>();
 builder.Services.AddScoped<IStopRatingService, StopRatingService>();
 builder.Services.AddScoped<ITasteService, TasteService>();
@@ -113,6 +128,22 @@ builder.Services.AddHttpClient<IExchangeRateSource, FrankfurterRateSource>((prov
 });
 // Singleton: it holds the in-memory cache.
 builder.Services.AddSingleton<IExchangeRateService, ExchangeRateService>();
+
+builder.Services.AddOptions<WeatherOptions>()
+    .Bind(builder.Configuration.GetSection(WeatherOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(o => o.BaseUrl.IsAbsoluteUri && o.BaseUrl.Scheme == Uri.UriSchemeHttps
+        && o.BaseUrl.AbsolutePath.EndsWith('/') && o.MaxAgeMinutes >= o.RefreshMinutes,
+        "Weather requires an HTTPS base directory and a maximum age at least as long as the refresh interval.")
+    .ValidateOnStart();
+builder.Services.AddHttpClient<OpenMeteoClient>((provider, client) =>
+{
+    var settings = provider.GetRequiredService<IOptions<WeatherOptions>>().Value;
+    client.BaseAddress = settings.BaseUrl;
+    client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+});
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IWeatherForecastService, WeatherForecastService>();
 
 // JWT access tokens (#84). The signing key comes from configuration (Jwt__SigningKey on the server) and is
 // validated at startup, so a deploy without it fails loudly instead of running with no or a weak key.

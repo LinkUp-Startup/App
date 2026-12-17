@@ -604,6 +604,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/groups/{groupId}/rounds/{roundId}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who is going to the chosen plan
+         * @description Every member of the group with their answer: going, not going, or null when they haven't answered. chosenPlanId is the plan the answers are about: the only winner once the owner has closed the vote. It is null while the vote is open, after a tie and when nobody voted. Should the chosen plan change because a member left, answers about the earlier plan no longer count. 404 when the round doesn't exist, belongs to another group, or you are not a member.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    groupId: string;
+                    roundId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GroupAnswersDto"];
+                        "application/json": components["schemas"]["GroupAnswersDto"];
+                        "text/json": components["schemas"]["GroupAnswersDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/groups/{groupId}/rounds/{roundId}/answers/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say whether you are going, or change your answer
+         * @description One answer per member per round: answering again replaces it. Returns everyone's answers. 404 when the round isn't found (as for the answers), 409 while the group has no chosen plan.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    groupId: string;
+                    roundId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AnswerPlanRequest"];
+                    "text/json": components["schemas"]["AnswerPlanRequest"];
+                    "application/*+json": components["schemas"]["AnswerPlanRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GroupAnswersDto"];
+                        "application/json": components["schemas"]["GroupAnswersDto"];
+                        "text/json": components["schemas"]["GroupAnswersDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/groups": {
         parameters: {
             query?: never;
@@ -2448,6 +2608,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/me/currency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the currency prices are shown in
+         * @description Premium (#317): prices are always stored in euros; the app converts them for display with /api/exchange-rates. Any of the European Central Bank's currencies, or EUR, which anyone may choose so an account whose premium ran out can switch back. 400 for another code, 403 with code "premium_required" for a free account. Returns the account with its new currency.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetCurrencyRequest"];
+                    "text/json": components["schemas"]["SetCurrencyRequest"];
+                    "application/*+json": components["schemas"]["SetCurrencyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UserDto"];
+                        "application/json": components["schemas"]["UserDto"];
+                        "text/json": components["schemas"]["UserDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/search": {
         parameters: {
             query?: never;
@@ -2607,8 +2845,6 @@ export interface components {
         /** @enum {unknown} */
         Activity: "dinner" | "drinks" | "club" | "concert" | "cinema" | "games" | "outdoor";
         AdvancedFiltersDto: {
-            /** Format: int32 */
-            maxPriceLevel?: null | number;
             setting?: null | components["schemas"]["SettingFilter"];
             /** @default false */
             vegetarian: boolean;
@@ -2618,6 +2854,9 @@ export interface components {
             glutenFree: boolean;
             /** @default false */
             wheelchairAccessible: boolean;
+        };
+        AnswerPlanRequest: {
+            going: boolean;
         };
         AuthResponse: {
             accessToken: string;
@@ -2695,6 +2934,16 @@ export interface components {
             latitude: number;
             /** Format: double */
             longitude: number;
+        };
+        GroupAnswersDto: {
+            /** Format: uuid */
+            roundId: string;
+            /** Format: uuid */
+            chosenPlanId: null | string;
+            /** Format: int32 */
+            goingCount: number;
+            myAnswer: null | boolean;
+            members: components["schemas"]["MemberAnswerDto"][];
         };
         GroupDto: {
             /** Format: uuid */
@@ -2775,6 +3024,12 @@ export interface components {
             email: string;
             password: string;
         };
+        MemberAnswerDto: {
+            /** Format: uuid */
+            userId: string;
+            displayName: string;
+            going: null | boolean;
+        };
         NightPreferencesDto: {
             /** Format: double */
             budgetPerPerson: number;
@@ -2810,6 +3065,7 @@ export interface components {
             estimatedTotalCost: null | number;
             /** Format: double */
             totalDistanceKm: number;
+            weatherSummary?: null | string;
         };
         PlanItemDto: {
             venue: components["schemas"]["VenueDto"];
@@ -2872,6 +3128,9 @@ export interface components {
         SavedPlansResponse: {
             plans: components["schemas"]["SavedPlanDto"][];
         };
+        SetCurrencyRequest: {
+            currency: string;
+        };
         /** @enum {unknown} */
         SettingFilter: "indoor" | "outdoor" | null;
         SharedPlanDto: {
@@ -2931,6 +3190,7 @@ export interface components {
             isPremium: boolean;
             /** Format: date-time */
             premiumUntil: null | string;
+            currency: string;
         };
         UserPreferencesDto: {
             /** Format: double */
@@ -2990,6 +3250,11 @@ export interface components {
             /** Format: double */
             estimatedSpendPerPerson: null | number;
             currency: string;
+            setting: null | components["schemas"]["VenueSetting"];
+            vegetarianOptions: null | boolean;
+            veganOptions: null | boolean;
+            glutenFreeOptions: null | boolean;
+            wheelchairAccessible: null | boolean;
         };
         VenueDto: {
             id: string;
@@ -3002,7 +3267,10 @@ export interface components {
             longitude: number;
             /** Format: int32 */
             priceLevel: null | number;
+            isPromoted?: boolean;
         };
+        /** @enum {unknown} */
+        VenueSetting: "indoor" | "outdoor" | "indoorAndOutdoor" | null;
     };
     responses: never;
     parameters: never;

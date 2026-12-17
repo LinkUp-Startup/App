@@ -3,6 +3,7 @@ import { Route } from '@/components/route';
 import { exampleNight } from '@/lib/example-night';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { Steps } from '@/components/steps';
 
 // What the group asked for. The example night above is one of the plans LinkUp could make from it.
 const request = ['4 of us', '€40 each', 'from 20:30', 'on foot', 'dinner, drinks, a club'];
@@ -46,7 +47,7 @@ export default function Home() {
             </p>
           </div>
 
-          <figure>
+          <figure id="example-night" className="scroll-mt-8">
             <figcaption className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <span className="font-display text-2xl font-black uppercase">
                 An example Friday night
@@ -74,26 +75,7 @@ export default function Home() {
           </ul>
         </section>
 
-        <section aria-labelledby="how" className="mt-24 sm:mt-32">
-          <h2
-            id="how"
-            className="font-display text-5xl leading-none font-black text-butter uppercase sm:text-6xl">
-            How it works
-          </h2>
-          <ol className="mt-10 grid sm:grid-cols-3">
-            {steps.map((step, index) => (
-              <li
-                key={step.title}
-                className="border-dashed border-plum py-6 not-first:border-t-[3px] sm:px-8 sm:py-2 sm:first:pl-0 sm:not-first:border-t-0 sm:not-first:border-l-[3px]">
-                <p className="font-display text-xl font-black text-coral">Step {index + 1}</p>
-                <h3 className="mt-1 font-display text-3xl leading-none font-black uppercase">
-                  {step.title}
-                </h3>
-                <p className="mt-3 leading-relaxed text-mauve">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <Steps title="How it works" steps={steps} />
 
         <section
           id="app"

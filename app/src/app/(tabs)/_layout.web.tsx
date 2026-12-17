@@ -25,8 +25,9 @@ export default function TabLayout() {
         tabBarIconStyle: { display: 'none' },
         tabBarItemStyle: { justifyContent: 'center', borderRadius: Radius.md, margin: 6 },
       }}>
+      {/* My plans first (#408); "/" still opens on Plan */}
+      <Tabs.Screen name="saved" options={{ title: 'My plans' }} />
       <Tabs.Screen name="index" options={{ title: 'Plan' }} />
-      <Tabs.Screen name="saved" options={{ title: 'Saved' }} />
       <Tabs.Screen name="account" options={{ title: 'Account' }} />
     </Tabs>
   );

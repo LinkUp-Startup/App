@@ -1,9 +1,11 @@
 import { apiRequest } from '@/api/client';
 import {
   addGroupMember,
+  answerPlan,
   createGroup,
   generateGroupPlans,
   getGroup,
+  getGroupAnswers,
   listGroupPlans,
   listGroups,
   removeGroupMember,
@@ -68,6 +70,26 @@ describe('groups endpoints', () => {
     await listGroupPlans('token-1', 'g1');
 
     expect(apiRequest).toHaveBeenCalledWith('/api/groups/g1/plans', { headers, signal: undefined });
+  });
+
+  it('getGroupAnswers gets the answers of the round, both ids escaped', async () => {
+    await getGroupAnswers('token-1', 'g/1', 'r 1');
+
+    expect(apiRequest).toHaveBeenCalledWith('/api/groups/g%2F1/rounds/r%201/answers', {
+      headers,
+      signal: undefined,
+    });
+  });
+
+  it.each([true, false])('answerPlan puts your answer (going: %s)', async (going) => {
+    await answerPlan('token-1', 'g1', 'r1', going);
+
+    expect(apiRequest).toHaveBeenCalledWith('/api/groups/g1/rounds/r1/answers/me', {
+      method: 'PUT',
+      body: { going },
+      headers,
+      signal: undefined,
+    });
   });
 
   it('generateGroupPlans posts the preferences with the longer generation timeout', async () => {
