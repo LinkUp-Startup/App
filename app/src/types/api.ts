@@ -62,3 +62,6 @@ export type AnswerPlanRequest = Schemas['AnswerPlanRequest'];
 export type GroupAnswers = Schemas['GroupAnswersDto'];
 export type ReceivedPlan = Schemas['ReceivedPlanDto'];
 export type ReceivedPlansResponse = Schemas['ReceivedPlansResponse'];
+export type WalkingRouteRequest = Schemas['WalkingRouteRequest'];
+export type RouteLeg = Schemas['RouteLegDto'];
+export type WalkingRouteResponse = Schemas['WalkingRouteResponse'];
