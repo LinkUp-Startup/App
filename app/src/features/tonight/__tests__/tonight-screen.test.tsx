@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { AppState, Linking, Platform } from 'react-native';
 
 import TonightScreen from '@/app/tonight/[id]';
+import { Colors } from '@/constants/theme';
 import { tapasPlan } from '@/features/plans/__tests__/fixtures/plans';
 import * as storage from '@/storage/saved-plans';
 import type { Plan } from '@/types/api';
@@ -133,6 +134,48 @@ describe('TonightScreen', () => {
     expect(screen.queryByText(/from here$/)).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Walk there to Pub Legend' })).toBeOnTheScreen();
     expect(rowLabels()).toEqual(['Done', 'Now']);
+  });
+
+  it('shows the stops on a map, with the stop to go to pointed out', async () => {
+    at('2026-10-30T20:35:00Z');
+    await open(threeStops);
+
+    const pins = screen.getAllByTestId('map-marker');
+    expect(pins.map((pin) => pin.props.title)).toEqual([
+      '1. Teresa Carles',
+      '2. Pub Legend',
+      '3. Club Nit',
+    ]);
+    // At the first stop, so that is the one pointed out
+    expect(pins.map((pin) => pin.props.pinColor)).toEqual([
+      Colors.light.tint,
+      Colors.light.accent,
+      Colors.light.accent,
+    ]);
+  });
+
+  it('points out the next stop on the map before the night starts and between stops', async () => {
+    at('2026-10-30T18:00:00Z');
+    await open(threeStops);
+    expect(
+      screen.getAllByTestId('map-marker').map((pin) => pin.props.pinColor === Colors.light.tint),
+    ).toEqual([true, false, false]);
+  });
+
+  it('points out the second stop on the map while on the way to it', async () => {
+    at('2026-10-30T21:05:00Z');
+    await open(threeStops);
+
+    expect(
+      screen.getAllByTestId('map-marker').map((pin) => pin.props.pinColor === Colors.light.tint),
+    ).toEqual([false, true, false]);
+  });
+
+  it('takes the map away when the night is over', async () => {
+    at('2026-10-30T23:00:00Z');
+    await open();
+
+    expect(screen.queryByTestId('night-map')).toBeNull();
   });
 
   it('says the night is over after the last stop', async () => {
