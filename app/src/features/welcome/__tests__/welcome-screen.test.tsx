@@ -1,23 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Dimensions, Text } from 'react-native';
+import { router } from 'expo-router';
+import { Dimensions } from 'react-native';
 
 import WelcomeScreen, { WelcomePages } from '@/app/welcome';
-import { useWelcome, WelcomeProvider } from '@/features/welcome/welcome-context';
 
-/** Shows whether the welcome is done, as the layout would act on it. */
-function Seen() {
-  const { seen } = useWelcome();
-  return <Text>{`seen: ${seen}`}</Text>;
-}
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+afterEach(() => jest.clearAllMocks());
 
 async function open() {
-  await render(
-    <WelcomeProvider>
-      <WelcomeScreen />
-      <Seen />
-    </WelcomeProvider>,
-  );
-  await screen.findByText('seen: false');
+  await render(<WelcomeScreen />);
 }
 
 const title = (index: number) => screen.queryByRole('header', { name: WelcomePages[index].title });
@@ -49,8 +40,9 @@ describe('WelcomeScreen', () => {
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeOnTheScreen();
 
+    // On to the default preferences, the onboarding's last step (#370)
     await fireEvent.press(screen.getByRole('button', { name: 'Get started' }));
-    expect(await screen.findByText('seen: true')).toBeOnTheScreen();
+    expect(router.push).toHaveBeenCalledWith('/welcome-preferences');
   });
 
   it('follows a swipe to another page', async () => {
@@ -65,11 +57,11 @@ describe('WelcomeScreen', () => {
     expect(screen.getByRole('button', { name: 'Get started' })).toBeOnTheScreen();
   });
 
-  it('can be skipped from the first page', async () => {
+  it('skips the pages to the default preferences', async () => {
     await open();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
 
-    expect(await screen.findByText('seen: true')).toBeOnTheScreen();
+    expect(router.push).toHaveBeenCalledWith('/welcome-preferences');
   });
 });

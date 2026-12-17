@@ -103,6 +103,7 @@ builder.Services.AddScoped<IFriendService, FriendService>();
 builder.Services.AddScoped<IGroupService, GroupService>();
 builder.Services.AddScoped<IGroupVoteService, GroupVoteService>();
 builder.Services.AddScoped<IGroupAnswerService, GroupAnswerService>();
+builder.Services.AddScoped<IGroupRatingService, GroupRatingService>();
 builder.Services.AddScoped<IReceivedPlanService, ReceivedPlanService>();
 builder.Services.AddScoped<IStopRatingService, StopRatingService>();
 builder.Services.AddScoped<ITasteService, TasteService>();
