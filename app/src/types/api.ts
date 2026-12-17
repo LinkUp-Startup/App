@@ -65,3 +65,4 @@ export type ReceivedPlansResponse = Schemas['ReceivedPlansResponse'];
 export type WalkingRouteRequest = Schemas['WalkingRouteRequest'];
 export type RouteLeg = Schemas['RouteLegDto'];
 export type WalkingRouteResponse = Schemas['WalkingRouteResponse'];
+export type OriginLeg = Schemas['OriginLegDto'];
