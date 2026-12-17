@@ -19,7 +19,9 @@ namespace LinkUp.Api.Tests;
 // Walking routes between stops (#380), against a real PostgreSQL with a fake Google and clock.
 public sealed class RoutesEndpointTests : IDisposable
 {
-    private static readonly DateTimeOffset Start = new(2026, 12, 13, 17, 0, 0, TimeSpan.Zero);
+    // The real time, because the access tokens the API hands out are checked against it. A fixed date would make
+    // every token expired as soon as the real clock passes it.
+    private static readonly DateTimeOffset Start = DateTimeOffset.UtcNow;
 
     private readonly AuthApiFactory _database = new();
     private readonly FakeRouteSource _source = new();
