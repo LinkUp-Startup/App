@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
 import { ApiError, NetworkError } from '@/api/client';
@@ -92,6 +92,29 @@ describe("the group's rating on the group page", () => {
     await render(<GroupScreen />);
 
     expect(await screen.findByText(/^Nobody has rated it yet\./)).toBeOnTheScreen();
+  });
+
+  it('shows a night nobody liked as 0%, not as nobody having rated', async () => {
+    jest.mocked(getGroupRating).mockResolvedValue(rating(0, 1));
+    await render(<GroupScreen />);
+
+    expect(await screen.findByText('They liked 0% of the stops, on average')).toBeOnTheScreen();
+    expect(screen.getByText('1 of 2 members rated it')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Nobody has rated/)).toBeNull();
+  });
+
+  it('loads the group again when the account no longer owns it', async () => {
+    jest
+      .mocked(getGroup)
+      .mockResolvedValueOnce(crew)
+      .mockResolvedValue({ ...crew, myRole: 'member' });
+    jest.mocked(getGroupRating).mockRejectedValueOnce(new ApiError(403, 'Not the owner'));
+    await render(<GroupScreen />);
+
+    // The group as a member sees it: no rating, and nothing to try again
+    await waitFor(() => expect(screen.queryByText(heading)).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(getGroup).toHaveBeenCalledTimes(2);
   });
 
   it('shows new ratings as they come in', async () => {

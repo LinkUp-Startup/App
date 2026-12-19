@@ -82,8 +82,8 @@ public sealed class GroupRatingEndpointTests(AuthApiFactory factory) : IClassFix
         distanceKm = position == 0 ? 0 : 0.8,
     };
 
-    // Saves the plan under its id, as following the group's plan does, then rates its stops in order
-    private async Task RateAsync(Account who, Guid planId, params bool[] liked)
+    // Saves the plan under its id, as following the group's plan does
+    private async Task SaveAsync(Account who, Guid planId)
     {
         var venues = await factory.WithDbAsync(db =>
             db.Venues.OrderBy(v => v.Id).Select(v => v.Id).Take(3).ToArrayAsync());
@@ -98,9 +98,21 @@ public sealed class GroupRatingEndpointTests(AuthApiFactory factory) : IClassFix
             totalDistanceKm = 1.6,
         });
         saved.EnsureSuccessStatusCode();
+    }
+
+    // Rates the stops of a plan already saved, in order; a stop rated before changes its rating
+    private static async Task RateSavedAsync(Account who, Guid planId, params bool[] liked)
+    {
         using var rated = await who.Client.PutAsJsonAsync($"/api/saved-plans/{planId}/ratings",
             new { ratings = liked.Select((l, position) => new { position, liked = l }) });
         rated.EnsureSuccessStatusCode();
+    }
+
+    // Saves the plan, then rates its stops in order
+    private async Task RateAsync(Account who, Guid planId, params bool[] liked)
+    {
+        await SaveAsync(who, planId);
+        await RateSavedAsync(who, planId, liked);
     }
 
     private static async Task<JsonElement> RatingAsync(Account who, Round round) =>
@@ -231,5 +243,113 @@ public sealed class GroupRatingEndpointTests(AuthApiFactory factory) : IClassFix
         var problem = await ReadAsync(await owner.Client.GetAsync(Url(round, "rating")), HttpStatusCode.Conflict);
 
         Assert.Equal("The group hasn't chosen a plan yet.", problem.GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task Disliking_every_stop_is_an_average_of_zero_not_no_average()
+    {
+        var (owner, ann) = (await NewAccountAsync(), await NewAccountAsync());
+        var round = await NewDecidedRoundAsync(owner, ann);
+        await RateAsync(ann, round.PlanA, false, false, false);
+
+        var rating = await RatingAsync(owner, round);
+
+        Assert.Equal(0, Average(rating));
+        Assert.Equal(1, rating.GetProperty("ratedCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Following_the_plan_without_rating_it_is_not_rating_it()
+    {
+        var (owner, ann) = (await NewAccountAsync(), await NewAccountAsync());
+        var round = await NewDecidedRoundAsync(owner, ann);
+        await SaveAsync(ann, round.PlanA);
+
+        var rating = await RatingAsync(owner, round);
+
+        Assert.Null(Average(rating));
+        Assert.Equal(0, rating.GetProperty("ratedCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task A_changed_rating_changes_the_average()
+    {
+        var (owner, ann) = (await NewAccountAsync(), await NewAccountAsync());
+        var round = await NewDecidedRoundAsync(owner, ann);
+        await RateAsync(ann, round.PlanA, true, true);
+        Assert.Equal(1, Average(await RatingAsync(owner, round)));
+
+        await RateSavedAsync(ann, round.PlanA, false, true);
+
+        var rating = await RatingAsync(owner, round);
+        Assert.Equal(0.5, Average(rating));
+        Assert.Equal(1, rating.GetProperty("ratedCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task The_owner_rating_counts_like_any_member()
+    {
+        var (owner, ann) = (await NewAccountAsync(), await NewAccountAsync());
+        var round = await NewDecidedRoundAsync(owner, ann);
+        await RateAsync(owner, round.PlanA, false, false);
+        await RateAsync(ann, round.PlanA, true, true);
+
+        var rating = await RatingAsync(owner, round);
+
+        Assert.Equal(0.5, Average(rating));
+        Assert.Equal(2, rating.GetProperty("ratedCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Members_are_refused_whatever_the_vote()
+    {
+        var (owner, ann) = (await NewAccountAsync(), await NewAccountAsync());
+        var open = await NewRoundAsync(owner, ann);
+        var decided = await NewDecidedRoundAsync(owner, ann);
+
+        // Not "no plan yet" for an open vote: the rating is never theirs to see
+        await AssertStatusAsync(HttpStatusCode.Forbidden, ann.Client.GetAsync(Url(open, "rating")));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, ann.Client.GetAsync(Url(decided, "rating")));
+    }
+
+    [Fact]
+    public async Task When_the_owner_leaves_the_new_owner_sees_the_rating()
+    {
+        var (owner, ann, bob) = (await NewAccountAsync(), await NewAccountAsync(), await NewAccountAsync());
+        var round = await NewRoundAsync(owner, ann, bob);
+        // Everyone votes, so plan A stays the winner once the owner's vote no longer counts
+        foreach (var member in new[] { owner, ann, bob })
+            await ReadAsync(await member.Client.PutAsJsonAsync(Url(round, "votes/me"), new { planId = round.PlanA }));
+        await ReadAsync(await owner.Client.PostAsync(Url(round, "close"), null));
+        await RateAsync(owner, round.PlanA, true, true);
+        await RateAsync(bob, round.PlanA, true, false);
+
+        await AssertStatusAsync(HttpStatusCode.NoContent,
+            owner.Client.DeleteAsync($"/api/groups/{round.GroupId}/members/{owner.Id}"));
+
+        // Ann joined first, so she owns the group now. The one who left no longer counts, nor sees it
+        var rating = await RatingAsync(ann, round);
+        Assert.Equal(0.5, Average(rating));
+        Assert.Equal(1, rating.GetProperty("ratedCount").GetInt32());
+        Assert.Equal(2, rating.GetProperty("memberCount").GetInt32());
+        await AssertStatusAsync(HttpStatusCode.NotFound, owner.Client.GetAsync(Url(round, "rating")));
+    }
+
+    [Theory]
+    [InlineData("tie")]
+    [InlineData("nobody voted")]
+    public async Task A_closed_vote_without_one_winner_has_no_rating(string outcome)
+    {
+        var (owner, ann) = (await NewAccountAsync(), await NewAccountAsync());
+        var round = await NewRoundAsync(owner, ann);
+        if (outcome == "tie")
+        {
+            await ReadAsync(await owner.Client.PutAsJsonAsync(Url(round, "votes/me"), new { planId = round.PlanA }));
+            await ReadAsync(await ann.Client.PutAsJsonAsync(Url(round, "votes/me"), new { planId = round.PlanB }));
+        }
+        await ReadAsync(await owner.Client.PostAsync(Url(round, "close"), null));
+        await RateAsync(ann, round.PlanA, true, true);
+
+        await AssertStatusAsync(HttpStatusCode.Conflict, owner.Client.GetAsync(Url(round, "rating")));
     }
 }
