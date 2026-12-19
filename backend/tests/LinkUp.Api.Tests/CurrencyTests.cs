@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using LinkUp.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +11,7 @@ namespace LinkUp.Api.Tests;
 /// Prices in your currency (#315, #318): which currencies exist, and how the choice lives on the account. The setting's
 /// basic rules are in CurrencySettingEndpointTests, the rates in ExchangeRatesTests.
 /// </summary>
-public sealed partial class CurrencyTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
+public sealed class CurrencyTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
 {
     private const string Password = "correct-horse-battery";
 
@@ -69,14 +68,21 @@ public sealed partial class CurrencyTests(AuthApiFactory factory) : IClassFixtur
         Assert.Equal(["EUR", .. EcbCurrencies], Currencies.Supported.Order(StringComparer.Ordinal).OrderBy(c => c != "EUR"));
     }
 
-    [Fact]
-    public void The_app_offers_exactly_the_currencies_the_server_accepts()
+    [Theory]
+    [InlineData("en")]
+    [InlineData("es")]
+    [InlineData("ca")]
+    public void The_app_offers_exactly_the_currencies_the_server_accepts(string locale)
     {
-        // app/src/features/currency/currencies.ts names each currency: "  USD: 'US dollar',".
-        var source = File.ReadAllText(Path.Combine(RepositoryRoot(), "app", "src", "features", "currency", "currencies.ts"));
-        var appCodes = CurrencyNameEntry().Matches(source).Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal);
+        // currencyName checks the English catalog and looks up the label in the active locale.
+        var path = Path.Combine(RepositoryRoot(), "app", "src", "i18n", "locales", $"{locale}.json");
+        using var catalog = JsonDocument.Parse(File.ReadAllText(path));
+        var currencies = catalog.RootElement.GetProperty("currencies").EnumerateObject().ToArray();
+        var appCodes = currencies.Select(entry => entry.Name).Order(StringComparer.Ordinal);
 
         Assert.Equal(Currencies.Supported.Order(StringComparer.Ordinal), appCodes);
+        Assert.All(currencies, entry => Assert.False(string.IsNullOrWhiteSpace(entry.Value.GetString()),
+            $"Missing {locale} currency name for {entry.Name}"));
     }
 
     [Theory]
@@ -173,7 +179,4 @@ public sealed partial class CurrencyTests(AuthApiFactory factory) : IClassFixtur
                 return dir.FullName;
         throw new InvalidOperationException("Can't find the repository root from " + AppContext.BaseDirectory);
     }
-
-    [GeneratedRegex(@"^\s+([A-Z]{3}): '", RegexOptions.Multiline)]
-    private static partial Regex CurrencyNameEntry();
 }

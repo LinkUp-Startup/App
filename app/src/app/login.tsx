@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -13,6 +14,7 @@ import { closeAuthScreen } from '@/features/auth/navigation';
 import { useAuthForm } from '@/features/auth/use-auth-form';
 
 export default function LoginScreen() {
+  const i18n = useI18n();
   const { form, errors, serverError, submitting, setField, submit } = useAuthForm('login');
 
   const onSubmit = async () => {
@@ -23,14 +25,14 @@ export default function LoginScreen() {
     <Screen edges={['bottom']} gap={Spacing.four}>
       <PageHeader
         icon="log-in-outline"
-        title="Welcome back"
-        description="Log in to use your account. You can keep planning nights without one."
+        title={i18n.t('auth.welcome')}
+        description={i18n.t('auth.loginHint')}
       />
 
       <Card style={styles.form}>
-        <FormField label="Email" error={errors.email}>
+        <FormField label={i18n.t('auth.email')} error={errors.email}>
           <TextField
-            accessibilityLabel="Email"
+            accessibilityLabel={i18n.t('auth.email')}
             value={form.email}
             onChangeText={(email) => setField('email', email)}
             keyboardType="email-address"
@@ -42,9 +44,9 @@ export default function LoginScreen() {
           />
         </FormField>
 
-        <FormField label="Password" error={errors.password}>
+        <FormField label={i18n.t('auth.password')} error={errors.password}>
           <TextField
-            accessibilityLabel="Password"
+            accessibilityLabel={i18n.t('auth.password')}
             value={form.password}
             onChangeText={(password) => setField('password', password)}
             secureTextEntry
@@ -61,14 +63,14 @@ export default function LoginScreen() {
 
       <View style={styles.actions}>
         <Button
-          title={submitting ? 'Logging in…' : 'Log in'}
+          title={submitting ? i18n.t('auth.loggingIn') : i18n.t('account.login')}
           size="large"
           icon="log-in-outline"
           onPress={onSubmit}
           disabled={submitting}
         />
         <Button
-          title="Create an account"
+          title={i18n.t('auth.create')}
           variant="secondary"
           onPress={() => router.replace('/register')}
           disabled={submitting}

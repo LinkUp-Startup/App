@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -19,6 +20,7 @@ import type { FriendRequest, FriendsResponse } from '@/types/api';
 
 /* Your friends and pending friend requests: accept or decline the ones you received */
 export default function FriendsScreen() {
+  const i18n = useI18n();
   const { accessToken } = useAuth();
   const [friends, setFriends] = useState<FriendsResponse>();
   const [loadError, setLoadError] = useState<string>();
@@ -58,7 +60,7 @@ export default function FriendsScreen() {
     } catch (caught) {
       setActionError(
         caught instanceof ApiError && caught.status === 404
-          ? 'This request is no longer pending.'
+          ? i18n.t('friends.resolved')
           : describeFriendError(caught),
       );
     } finally {
@@ -74,10 +76,14 @@ export default function FriendsScreen() {
         <Card style={styles.message}>
           <Icon name="lock-closed-outline" size={22} color="highlight" />
           <ThemedText themeColor="textSecondary" style={styles.flex}>
-            Log in to see your friends.
+            {i18n.t('friends.signIn')}
           </ThemedText>
         </Card>
-        <Button title="Log in" icon="log-in-outline" onPress={() => router.push('/login')} />
+        <Button
+          title={i18n.t('account.login')}
+          icon="log-in-outline"
+          onPress={() => router.push('/login')}
+        />
       </Screen>
     );
   }
@@ -85,7 +91,7 @@ export default function FriendsScreen() {
   return (
     <Screen edges={['bottom']} gap={Spacing.four}>
       <Button
-        title="Add friends"
+        title={i18n.t('navigation.addFriends')}
         icon="person-add-outline"
         onPress={() => router.push('/friends')}
       />
@@ -95,31 +101,37 @@ export default function FriendsScreen() {
       {loadError && (
         <>
           <ErrorNote>{loadError}</ErrorNote>
-          <Button title="Try again" variant="secondary" onPress={() => load()} />
+          <Button title={i18n.t('common.retry')} variant="secondary" onPress={() => load()} />
         </>
       )}
 
-      {!friends && !loadError && <ThemedText themeColor="textSecondary">Loading…</ThemedText>}
+      {!friends && !loadError && (
+        <ThemedText themeColor="textSecondary">{i18n.t('common.loading')}</ThemedText>
+      )}
 
       {friends && (
         <>
           {friends.incoming.length > 0 && (
-            <Section title="Friend requests" icon="mail-unread-outline" tone="highlight">
+            <Section title={i18n.t('friends.requests')} icon="mail-unread-outline" tone="highlight">
               {friends.incoming.map((request) => (
                 <Row key={request.userId} name={request.displayName}>
                   <View style={styles.actions}>
                     <Button
-                      title="Accept"
+                      title={i18n.t('friends.accept')}
                       icon="checkmark"
-                      accessibilityLabel={`Accept friend request from ${request.displayName}`}
+                      accessibilityLabel={i18n.t('friends.acceptFrom', {
+                        value: request.displayName,
+                      })}
                       disabled={answering === request.userId}
                       onPress={() => answer(request, true)}
                       style={styles.action}
                     />
                     <Button
-                      title="Decline"
+                      title={i18n.t('friends.decline')}
                       variant="secondary"
-                      accessibilityLabel={`Decline friend request from ${request.displayName}`}
+                      accessibilityLabel={i18n.t('friends.declineFrom', {
+                        value: request.displayName,
+                      })}
                       disabled={answering === request.userId}
                       onPress={() => answer(request, false)}
                       style={styles.action}
@@ -130,13 +142,12 @@ export default function FriendsScreen() {
             </Section>
           )}
 
-          <Section title="Friends" icon="people-outline" tone="tint">
+          <Section title={i18n.t('account.friends')} icon="people-outline" tone="tint">
             {friends.friends.length === 0 ? (
               <Card style={styles.message}>
                 <Icon name="happy-outline" size={22} color="accent" />
                 <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
-                  You haven&apos;t added any friends yet. Search for people you know to plan nights
-                  together.
+                  {i18n.t('friends.empty')}
                 </ThemedText>
               </Card>
             ) : (
@@ -145,11 +156,14 @@ export default function FriendsScreen() {
           </Section>
 
           {friends.outgoing.length > 0 && (
-            <Section title="Sent requests" icon="paper-plane-outline" tone="accent">
+            <Section
+              title={i18n.t('friends.sentRequests')}
+              icon="paper-plane-outline"
+              tone="accent">
               {friends.outgoing.map((request) => (
                 <Row key={request.userId} name={request.displayName}>
                   <ThemedText type="caption" themeColor="textSecondary">
-                    Waiting for an answer
+                    {i18n.t('friends.waiting')}
                   </ThemedText>
                 </Row>
               ))}

@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -60,15 +61,14 @@ function nextAfterCurrent(moment: NightMoment) {
 }
 
 function MomentCard({ moment }: { moment: NightMoment }) {
+  const i18n = useI18n();
   if (moment.phase === 'over')
     return (
       <ThemedView type="backgroundElement" style={styles.card}>
         <ThemedText type="title" style={styles.big}>
-          That&apos;s the night.
+          {i18n.t('tonight.done')}
         </ThemedText>
-        <ThemedText themeColor="textSecondary">
-          Every stop of this plan is done. Get home safe.
-        </ThemedText>
+        <ThemedText themeColor="textSecondary">{i18n.t('tonight.safe')}</ThemedText>
       </ThemedView>
     );
 
@@ -77,26 +77,33 @@ function MomentCard({ moment }: { moment: NightMoment }) {
       <>
         <ThemedView type="backgroundElement" style={styles.card}>
           <ThemedText type="small" themeColor="textSecondary">
-            You&apos;re at
+            {i18n.t('tonight.current')}
           </ThemedText>
           <StopTitle stop={moment.current} />
           <ThemedText accessibilityLiveRegion="polite">
-            Until {formatTime(new Date(moment.current.item.endTime))},{' '}
-            {formatCountdown(moment.endsInMs)} left
+            {i18n.t('tonight.until', {
+              time: formatTime(new Date(moment.current.item.endTime)),
+              remaining: formatCountdown(moment.endsInMs),
+            })}
           </ThemedText>
           {!moment.next && <Directions stop={moment.current} />}
         </ThemedView>
         {moment.next && (
           <ThemedView type="backgroundElement" style={styles.card}>
             <ThemedText type="small" themeColor="textSecondary">
-              Next
+              {i18n.t('common.next')}
             </ThemedText>
             <StopTitle stop={moment.next} />
             <ThemedText>
-              At {formatTime(new Date(moment.next.item.startTime))}
-              {moment.next.item.distanceKm > 0
-                ? `, ${formatDistance(moment.next.item.distanceKm)} from here`
-                : ''}
+              {i18n.t('tonight.at', {
+                time: formatTime(new Date(moment.next.item.startTime)),
+                distance:
+                  moment.next.item.distanceKm > 0
+                    ? i18n.t('tonight.away', {
+                        distance: formatDistance(moment.next.item.distanceKm),
+                      })
+                    : '',
+              })}
             </ThemedText>
             <Directions stop={moment.next} />
           </ThemedView>
@@ -107,14 +114,14 @@ function MomentCard({ moment }: { moment: NightMoment }) {
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
       <ThemedText type="small" themeColor="textSecondary">
-        {moment.phase === 'before' ? 'First stop' : 'On the way to'}
+        {moment.phase === 'before' ? i18n.t('tonight.first') : i18n.t('tonight.next')}
       </ThemedText>
       <StopTitle stop={moment.next} />
       <ThemedText type="title" style={styles.big} accessibilityLiveRegion="polite">
-        In {formatCountdown(moment.startsInMs)}
+        {i18n.t('tonight.in', { value: formatCountdown(moment.startsInMs) })}
       </ThemedText>
       <ThemedText themeColor="textSecondary">
-        Starts at {formatTime(new Date(moment.next.item.startTime))}
+        {i18n.t('tonight.start', { value: formatTime(new Date(moment.next.item.startTime)) })}
       </ThemedText>
       <Directions stop={moment.next} />
     </ThemedView>
@@ -137,12 +144,13 @@ function StopTitle({ stop }: { stop: Stop }) {
 }
 
 function Directions({ stop }: { stop: Stop }) {
+  const i18n = useI18n();
   const { venue } = stop.item;
   return (
     <Button
-      title="Walk there"
+      title={i18n.t('tonight.walk')}
       icon="walk"
-      accessibilityLabel={`Walk there to ${venue.name}`}
+      accessibilityLabel={i18n.t('tonight.walkTo', { value: venue.name })}
       onPress={() =>
         void Linking.openURL(walkingDirectionsUrl(venue.latitude, venue.longitude, Platform.OS))
       }
@@ -152,22 +160,23 @@ function Directions({ stop }: { stop: Stop }) {
 
 /** Every stop of the night, marked done, now or next. */
 function StopList({ stops, moment }: { stops: SavedPlan['items']; moment: NightMoment }) {
+  const i18n = useI18n();
   const currentIndex = moment.phase === 'at' ? moment.current.index : -1;
   const nextIndex =
     moment.phase === 'at' ? (moment.next?.index ?? -1) : 'next' in moment ? moment.next.index : -1;
   const firstNotDone = currentIndex >= 0 ? currentIndex : nextIndex;
 
   return (
-    <View style={styles.list} accessibilityLabel="All stops tonight">
+    <View style={styles.list} accessibilityLabel={i18n.t('tonight.all')}>
       {stops.map((item, index) => {
         const label =
           index === currentIndex
-            ? 'Now'
+            ? i18n.t('tonight.now')
             : index === nextIndex
-              ? 'Next'
+              ? i18n.t('common.next')
               : index < firstNotDone
-                ? 'Done'
-                : 'Later';
+                ? i18n.t('common.done')
+                : i18n.t('tonight.later');
         return (
           <View key={`${item.venue.id}-${item.startTime}`} style={styles.listRow}>
             <ThemedText type="smallBold" style={styles.listTime}>
@@ -176,7 +185,7 @@ function StopList({ stops, moment }: { stops: SavedPlan['items']; moment: NightM
             <ThemedText
               type="small"
               style={styles.listName}
-              themeColor={label === 'Done' ? 'textSecondary' : undefined}>
+              themeColor={index < firstNotDone ? 'textSecondary' : undefined}>
               {venueLabel(item.venue)}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">

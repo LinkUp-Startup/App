@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -27,6 +28,7 @@ import { PlanTabs, type PlanTab } from '@/features/plans/plan-tabs';
 
 /* A group: its plans, newest first, and its members, the owner first. The owner can remove members; anyone can leave. */
 export default function GroupScreen() {
+  const i18n = useI18n();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { accessToken, user } = useAuth();
   const { group, rounds, error, reload, refresh } = useGroup(accessToken, id);
@@ -56,8 +58,8 @@ export default function GroupScreen() {
   if (!accessToken) {
     return (
       <Screen edges={['bottom']}>
-        <ThemedText themeColor="textSecondary">Log in to see your groups.</ThemedText>
-        <Button title="Log in" onPress={() => router.push('/login')} />
+        <ThemedText themeColor="textSecondary">{i18n.t('groups.login')}</ThemedText>
+        <Button title={i18n.t('account.login')} onPress={() => router.push('/login')} />
       </Screen>
     );
   }
@@ -68,7 +70,7 @@ export default function GroupScreen() {
         <ThemedText themeColor="danger" accessibilityLiveRegion="polite">
           {error}
         </ThemedText>
-        <Button title="Try again" variant="secondary" onPress={reload} />
+        <Button title={i18n.t('common.retry')} variant="secondary" onPress={reload} />
       </Screen>
     );
   }
@@ -76,7 +78,7 @@ export default function GroupScreen() {
   if (!group || !rounds) {
     return (
       <Screen edges={['bottom']}>
-        <ThemedText themeColor="textSecondary">Loading…</ThemedText>
+        <ThemedText themeColor="textSecondary">{i18n.t('common.loading')}</ThemedText>
       </Screen>
     );
   }
@@ -93,11 +95,11 @@ export default function GroupScreen() {
       <ThemedText type="subtitle">{group.name}</ThemedText>
       <ThemedText themeColor="textSecondary">
         {memberCount(group.members.length)}
-        {group.myRole === 'owner' ? ' · You own this group' : ''}
+        {group.myRole === 'owner' ? i18n.t('groups.ownerHint') : ''}
       </ThemedText>
 
       <Button
-        title="Plan a night together"
+        title={i18n.t('groupPlan.together')}
         onPress={() =>
           router.push({
             pathname: '/group-plan',
@@ -107,18 +109,16 @@ export default function GroupScreen() {
       />
 
       <Button
-        title="Vote on the plans"
+        title={i18n.t('navigation.vote')}
         variant="secondary"
         onPress={() => router.push({ pathname: '/group-vote', params: { groupId: group.id } })}
       />
 
       {/* Always here for the owner, so how the group liked its nights can be looked up at any time (#417) */}
       {group.myRole === 'owner' && (
-        <Section title="How the group liked it">
+        <Section title={i18n.t('groups.rating')}>
           {pastNights.length === 0 ? (
-            <ThemedText themeColor="textSecondary">
-              After a night out together, you&apos;ll see here how the group rated it.
-            </ThemedText>
+            <ThemedText themeColor="textSecondary">{i18n.t('groups.ratingHint')}</ThemedText>
           ) : (
             <GroupRatingCarousel
               nights={pastNights}
@@ -131,7 +131,7 @@ export default function GroupScreen() {
         </Section>
       )}
 
-      <Section title="Plans">
+      <Section title={i18n.t('groups.plans')}>
         <PlanTabs
           selected={tab}
           counts={{ current: split.current.length, past: split.past.length }}
@@ -140,10 +140,10 @@ export default function GroupScreen() {
         {shownRounds.length === 0 ? (
           <ThemedText themeColor="textSecondary">
             {tab === 'past'
-              ? 'No nights out yet. The nights the group has been out on will be here.'
+              ? i18n.t('groups.noPast')
               : rounds.length === 0
-                ? 'No plans yet. Plan a night and everyone in the group will see the plans here.'
-                : 'Nothing coming up. Plan a night together and everyone in the group will see the plans here.'}
+                ? i18n.t('groups.empty')
+                : i18n.t('groups.upcoming')}
           </ThemedText>
         ) : (
           shownRounds.map((round) => {
@@ -154,7 +154,7 @@ export default function GroupScreen() {
                 <ThemedText type="small" themeColor="textSecondary">
                   {roundLine(round, user?.id)}
                 </ThemedText>
-                {winner && <Pill icon="trophy" tone="highlight" label="The group's plan" />}
+                {winner && <Pill icon="trophy" tone="highlight" label={i18n.t('groups.chosen')} />}
                 {(winner ? [winner] : round.plans).map((plan) => (
                   <PlanCard
                     key={plan.id}
@@ -186,15 +186,15 @@ export default function GroupScreen() {
         )}
       </Section>
 
-      <Section title="Members">
+      <Section title={i18n.t('groups.members')}>
         {removeError && <ErrorNote>{removeError}</ErrorNote>}
         {group.members.map((member) => {
           const isMe = member.userId === user?.id;
           return (
             <MemberRow
               key={member.userId}
-              name={isMe ? `${member.displayName} (you)` : member.displayName}
-              detail={member.role === 'owner' ? 'Owner' : undefined}
+              name={isMe ? i18n.t('groups.you', { name: member.displayName }) : member.displayName}
+              detail={member.role === 'owner' ? i18n.t('groups.owner') : undefined}
               // Only the owner removes members, and never themselves: leaving is a different thing
               removal={
                 group.myRole === 'owner' && !isMe
@@ -214,7 +214,7 @@ export default function GroupScreen() {
           );
         })}
         <Button
-          title="Add friends to the group"
+          title={i18n.t('groups.add')}
           variant="secondary"
           icon="person-add-outline"
           onPress={() =>

@@ -1,3 +1,4 @@
+import { translate, useI18n } from '@/i18n';
 import { useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -16,7 +17,6 @@ import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
 import { WeatherLine } from '@/features/plans/weather-line';
 import { VenueSheet } from '@/features/venues/venue-sheet';
 import { useTheme } from '@/hooks/use-theme';
-import { useI18n } from '@/i18n';
 import type { Plan, PlanItem } from '@/types/api';
 
 type PlanCardProps = {
@@ -134,6 +134,7 @@ export function SummaryStrip({ plan }: { plan: Plan }) {
 
 /** The group total in purple and the price per person in cyan, side by side in a dark inset box. */
 function Totals({ plan }: { plan: Plan }) {
+  const i18n = useI18n();
   const theme = useTheme();
   const { format } = useMoney();
 
@@ -141,16 +142,18 @@ function Totals({ plan }: { plan: Plan }) {
     <View style={[styles.totals, { backgroundColor: theme.background }]}>
       {/* Each is one text, so a screen reader reads it as a sentence; the amount is emphasised inside it. */}
       <ThemedText type="micro" themeColor="textSecondary" style={styles.total}>
-        {'Estimated total for the group:\n'}
+        {i18n.t('summary.total')}
         <ThemedText type="heading" style={{ color: theme.tint }}>
-          {plan.estimatedTotalCost == null ? 'price unavailable' : format(plan.estimatedTotalCost)}
+          {plan.estimatedTotalCost == null
+            ? i18n.t('summary.unavailable')
+            : format(plan.estimatedTotalCost)}
         </ThemedText>
       </ThemedText>
       <ThemedText type="micro" themeColor="textSecondary" style={styles.perPerson}>
-        {'Estimated per person:\n'}
+        {i18n.t('summary.perPerson')}
         <ThemedText type="smallBold" style={{ color: theme.accent }}>
           {plan.estimatedCostPerPerson == null
-            ? 'price unknown'
+            ? i18n.t('common.unknownPrice')
             : format(plan.estimatedCostPerPerson)}
         </ThemedText>
       </ThemedText>
@@ -169,13 +172,14 @@ type StopProps = {
 };
 
 function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
+  const i18n = useI18n();
   const theme = useTheme();
   const { format } = useMoney();
   const time = formatTimeRange(item.startTime, item.endTime);
   const price =
     item.estimatedCostPerPerson == null
-      ? 'Price unknown'
-      : `Estimated ${format(item.estimatedCostPerPerson)} per person`;
+      ? i18n.t('common.priceUnknown')
+      : i18n.t('saved.estimate', { value: format(item.estimatedCostPerPerson) });
   const leg = legLabel(item, number);
 
   return (
@@ -184,9 +188,15 @@ function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
       <Pressable
         style={({ pressed }) => [styles.stopDetails, { opacity: pressed ? 0.7 : 1 }]}
         accessibilityRole="button"
-        accessibilityHint="Shows opening hours, price and a map"
+        accessibilityHint={i18n.t('summary.detailsHint')}
         onPress={onOpen}
-        accessibilityLabel={`Stop ${number}: ${venueLabel(item.venue)}, ${activityName(item.venue.category)}, ${time}, ${price}`}>
+        accessibilityLabel={i18n.t('summary.stop', {
+          number: number,
+          venue: venueLabel(item.venue),
+          activity: activityName(item.venue.category),
+          time: time,
+          price: price,
+        })}>
         <View style={styles.spine} importantForAccessibility="no-hide-descendants">
           <View
             style={[styles.number, { backgroundColor: theme.inputFill, borderColor: theme.tint }]}>
@@ -214,15 +224,15 @@ function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
           <ThemedText type="small">{price}</ThemedText>
           {/* Shows the stop opens its venue (#372); the whole stop is the button. */}
           <View style={styles.details} importantForAccessibility="no-hide-descendants">
-            <ThemedText type="label" themeColor="tint">
-              View details
+            <ThemedText type="label" themeColor="tint" style={styles.wrapText}>
+              {i18n.t('summary.details')}
             </ThemedText>
             <Icon name="chevron-forward" size={14} color="tint" />
           </View>
           {leg !== '' && (
             <View style={[styles.leg, { backgroundColor: theme.inputFill }]}>
               <Icon name="walk" size={14} color="textSecondary" />
-              <ThemedText type="caption" themeColor="textSecondary">
+              <ThemedText type="caption" themeColor="textSecondary" style={styles.wrapText}>
                 {leg}
               </ThemedText>
             </View>
@@ -232,7 +242,7 @@ function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
       {onSwap && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Swap ${item.venue.name}`}
+          accessibilityLabel={i18n.t('summary.swapNamed', { value: item.venue.name })}
           hitSlop={8}
           onPress={onSwap}
           style={({ pressed }) => [
@@ -240,8 +250,8 @@ function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
             { backgroundColor: theme.inputFill, opacity: pressed ? 0.7 : 1 },
           ]}>
           <Icon name="swap-horizontal" size={14} color="tint" />
-          <ThemedText type="label" themeColor="tint">
-            Swap
+          <ThemedText type="label" themeColor="tint" style={styles.wrapText}>
+            {i18n.t('summary.swap')}
           </ThemedText>
         </Pressable>
       )}
@@ -251,9 +261,12 @@ function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
 
 /** The way to this stop: from the previous stop, or from the start point for the first one (#56). */
 function legLabel(item: PlanItem, number: number) {
-  if (number > 1) return `${formatDistance(item.distanceKm)} from the previous stop`;
+  if (number > 1)
+    return translate('summary.previous', { distance: formatDistance(item.distanceKm) });
   // Without a start point the API sends 0 for the first stop: there is no walk to show.
-  return item.distanceKm > 0 ? `${formatDistance(item.distanceKm)} from your start` : '';
+  return item.distanceKm > 0
+    ? translate('summary.start', { distance: formatDistance(item.distanceKm) })
+    : '';
 }
 
 const styles = StyleSheet.create({
@@ -339,6 +352,7 @@ const styles = StyleSheet.create({
     marginVertical: Spacing.one,
     width: 2,
   },
+  wrapText: { flexShrink: 1 },
   stopText: {
     flex: 1,
     gap: Spacing.half,
@@ -364,6 +378,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.half,
   },
   leg: {
+    maxWidth: '100%',
     alignItems: 'center',
     alignSelf: 'flex-start',
     borderRadius: Radius.full,

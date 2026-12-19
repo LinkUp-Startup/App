@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -19,13 +20,14 @@ import { describeFriendError, FriendSearchMinLength } from '@/features/friends/e
 import type { FriendRelation, UserSearchResult } from '@/types/api';
 
 const RelationLabels: Record<Exclude<FriendRelation, 'none'>, string> = {
-  requestSent: 'Request sent',
-  requestReceived: 'Wants to be your friend',
-  friends: 'Friends',
+  requestSent: 'friends.sent',
+  requestReceived: 'friends.pending',
+  friends: 'account.friends',
 };
 
 /* Find other users by display name and send them a friend request */
 export default function AddFriendsScreen() {
+  const i18n = useI18n();
   const { accessToken } = useAuth();
   const [query, setQuery] = useState('');
   const [searchedFor, setSearchedFor] = useState('');
@@ -85,10 +87,14 @@ export default function AddFriendsScreen() {
         <Card style={styles.message}>
           <Icon name="lock-closed-outline" size={22} color="highlight" />
           <ThemedText themeColor="textSecondary" style={styles.name}>
-            Log in to find friends and plan nights together.
+            {i18n.t('friends.login')}
           </ThemedText>
         </Card>
-        <Button title="Log in" icon="log-in-outline" onPress={() => router.push('/login')} />
+        <Button
+          title={i18n.t('account.login')}
+          icon="log-in-outline"
+          onPress={() => router.push('/login')}
+        />
       </Screen>
     );
   }
@@ -96,20 +102,22 @@ export default function AddFriendsScreen() {
   return (
     <Screen edges={['bottom']} gap={Spacing.three}>
       <Card style={styles.search}>
-        <FormField label="Search by name" hint={`At least ${FriendSearchMinLength} characters.`}>
+        <FormField
+          label={i18n.t('friends.searchName')}
+          hint={i18n.t('friends.minimum', { value: FriendSearchMinLength })}>
           <TextField
             value={query}
             onChangeText={setQuery}
-            placeholder="e.g. Ann"
+            placeholder={i18n.t('friends.example')}
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="search"
             onSubmitEditing={() => canSearch && runSearch(text)}
-            accessibilityLabel="Search by name"
+            accessibilityLabel={i18n.t('friends.searchName')}
           />
         </FormField>
         <Button
-          title={searching ? 'Searching…' : 'Search'}
+          title={searching ? i18n.t('friends.searching') : i18n.t('friends.search')}
           icon="search-outline"
           disabled={!canSearch}
           onPress={() => runSearch(text)}
@@ -122,7 +130,7 @@ export default function AddFriendsScreen() {
         <Card style={styles.message}>
           <Icon name="search-outline" size={22} color="textSecondary" />
           <ThemedText type="small" themeColor="textSecondary" style={styles.name}>
-            No one found for “{searchedFor}”.
+            {i18n.t('friends.none', { value: searchedFor })}
           </ThemedText>
         </Card>
       )}
@@ -145,6 +153,7 @@ type UserRowProps = {
 };
 
 function UserRow({ user, sending, onAdd }: UserRowProps) {
+  const i18n = useI18n();
   return (
     <Card style={styles.row}>
       <Avatar name={user.displayName} />
@@ -153,15 +162,15 @@ function UserRow({ user, sending, onAdd }: UserRowProps) {
       </ThemedText>
       {user.relation === 'none' ? (
         <Button
-          title={sending ? 'Sending…' : 'Add friend'}
+          title={sending ? i18n.t('friends.sending') : i18n.t('friends.addFriend')}
           icon="person-add-outline"
-          accessibilityLabel={`Add ${user.displayName} as a friend`}
+          accessibilityLabel={i18n.t('friends.addNamed', { name: user.displayName })}
           disabled={sending}
           onPress={onAdd}
         />
       ) : (
         <ThemedText type="caption" themeColor="textSecondary">
-          {RelationLabels[user.relation]}
+          {i18n.t(RelationLabels[user.relation])}
         </ThemedText>
       )}
     </Card>

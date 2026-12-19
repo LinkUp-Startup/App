@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, StyleSheet, View } from 'react-native';
 
@@ -39,6 +40,7 @@ type State =
  * The sheet stays mounted, so iOS can slide it away and call onDismiss; its content starts over for each stop.
  */
 export function VenueSheet({ stop, onSwap, onClose, onDismiss, now }: Props) {
+  const i18n = useI18n();
   // Keeps showing the last stop while the sheet slides away, instead of an empty sheet.
   const [shown, setShown] = useState(stop);
   if (stop !== null && stop !== shown) setShown(stop);
@@ -60,13 +62,14 @@ export function VenueSheet({ stop, onSwap, onClose, onDismiss, now }: Props) {
             now={now ?? new Date()}
           />
         )}
-        <Button title="Close" variant="secondary" onPress={onClose} />
+        <Button title={i18n.t('common.close')} variant="secondary" onPress={onClose} />
       </Screen>
     </Modal>
   );
 }
 
 function VenueContent({ stop, onSwap, now }: { stop: PlanItem; onSwap?: () => void; now: Date }) {
+  const i18n = useI18n();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const venueId = stop.venue.id;
@@ -91,8 +94,10 @@ function VenueContent({ stop, onSwap, now }: { stop: PlanItem; onSwap?: () => vo
         </ThemedText>
         <SponsoredLabel venue={stop.venue} />
         <ThemedText type="small" themeColor="textSecondary">
-          {activityName(stop.venue.category)} ·{' '}
-          {formatTimeRange(stop.startTime, stop.endTime).replace('-', ' – ')} in your plan
+          {i18n.t('venue.plan', {
+            activity: activityName(stop.venue.category),
+            time: formatTimeRange(stop.startTime, stop.endTime).replace('-', ' – '),
+          })}
         </ThemedText>
       </View>
       <Details
@@ -104,7 +109,7 @@ function VenueContent({ stop, onSwap, now }: { stop: PlanItem; onSwap?: () => vo
           setAttempt((value) => value + 1);
         }}
       />
-      {onSwap && <Button title="Swap this stop" icon="swap-horizontal" onPress={onSwap} />}
+      {onSwap && <Button title={i18n.t('venue.swap')} icon="swap-horizontal" onPress={onSwap} />}
     </>
   );
 }
@@ -120,6 +125,7 @@ function Details({
   now: Date;
   onRetry: () => void;
 }) {
+  const i18n = useI18n();
   const theme = useTheme();
   const { format } = useMoney();
   const { venue } = stop;
@@ -129,7 +135,7 @@ function Details({
       <View style={styles.center} accessibilityLiveRegion="polite">
         <ActivityIndicator color={theme.tint} />
         <ThemedText type="small" themeColor="textSecondary">
-          Loading the place…
+          {i18n.t('venue.loading')}
         </ThemedText>
       </View>
     );
@@ -137,7 +143,7 @@ function Details({
     return (
       <View style={styles.section} accessibilityLiveRegion="polite">
         <ThemedText themeColor="danger">{state.message}</ThemedText>
-        <Button title="Try again" onPress={onRetry} />
+        <Button title={i18n.t('common.retry')} onPress={onRetry} />
       </View>
     );
 
@@ -148,22 +154,22 @@ function Details({
   return (
     <>
       <View style={styles.section}>
-        <SectionHeader title="Where" icon="location-outline" />
+        <SectionHeader title={i18n.t('venue.where')} icon="location-outline" />
         <VenueMap name={venue.name} latitude={venue.latitude} longitude={venue.longitude} />
         <ThemedText>{details.address}</ThemedText>
         <Button
-          title="Directions"
+          title={i18n.t('venue.directions')}
           variant="secondary"
           icon="navigate-outline"
-          accessibilityLabel={`Directions to ${venue.name}`}
+          accessibilityLabel={i18n.t('venue.directionsTo', { value: venue.name })}
           onPress={() => void Linking.openURL(directionsUrl(venue.latitude, venue.longitude))}
         />
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="Opening hours" icon="time-outline" />
+        <SectionHeader title={i18n.t('venue.hours')} icon="time-outline" />
         {details.openingHours.length === 0 ? (
-          <ThemedText themeColor="textSecondary">Opening hours unknown.</ThemedText>
+          <ThemedText themeColor="textSecondary">{i18n.t('venue.unknown')}</ThemedText>
         ) : (
           <View style={[styles.hours, { backgroundColor: theme.inputFill }]}>
             {openingWeek(details.openingHours, now).map((row) => (
@@ -171,14 +177,18 @@ function Details({
                 key={row.day}
                 style={styles.hourRow}
                 accessible
-                accessibilityLabel={`${row.name}${row.today ? ', today' : ''}: ${row.hours}`}>
+                accessibilityLabel={`${row.name}${row.today ? i18n.t('venue.today') : ''}: ${row.hours}`}>
                 <ThemedText type={row.today ? 'smallBold' : 'small'}>
                   {row.name}
-                  {row.today ? ' (today)' : ''}
+                  {row.today ? i18n.t('venue.todayLabel') : ''}
                 </ThemedText>
                 <ThemedText
                   type={row.today ? 'smallBold' : 'small'}
-                  themeColor={row.hours === 'Closed' ? 'textSecondary' : undefined}>
+                  themeColor={
+                    !details.openingHours.some((slot) => slot.day === row.day)
+                      ? 'textSecondary'
+                      : undefined
+                  }>
                   {row.hours}
                 </ThemedText>
               </View>
@@ -188,38 +198,38 @@ function Details({
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="Price" icon="wallet-outline" />
+        <SectionHeader title={i18n.t('venue.price')} icon="wallet-outline" />
         {level && (
-          <ThemedText accessibilityLabel={`Price level ${details.priceLevel} of 4`}>
+          <ThemedText accessibilityLabel={i18n.t('venue.level', { value: details.priceLevel })}>
             <ThemedText type="smallBold" themeColor="tint">
               {level}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {' '}
-              of €€€€
+              {i18n.t('venue.scale')}
             </ThemedText>
           </ThemedText>
         )}
         <ThemedText type="small">
           {stop.estimatedCostPerPerson == null
-            ? 'Price unknown'
-            : `Estimated ${format(stop.estimatedCostPerPerson)} per person in this plan`}
+            ? i18n.t('common.priceUnknown')
+            : i18n.t('venue.estimate', { value: format(stop.estimatedCostPerPerson) })}
         </ThemedText>
         {details.entranceType === 'free' && (
           <ThemedText type="small" themeColor="textSecondary">
-            Free entrance
+            {i18n.t('venue.free')}
           </ThemedText>
         )}
         {details.entranceType !== 'free' && details.entranceFee != null && (
           <ThemedText type="small" themeColor="textSecondary">
-            Entrance {format(details.entranceFee)}
+            {i18n.t('venue.entrance', { value: format(details.entranceFee) })}
           </ThemedText>
         )}
       </View>
 
       {facts.length > 0 && (
         <View style={styles.section}>
-          <SectionHeader title="Good to know" icon="information-circle-outline" />
+          <SectionHeader title={i18n.t('venue.facts')} icon="information-circle-outline" />
           <View style={styles.facts}>
             {facts.map((fact) => (
               <Pill key={fact} label={fact} tone="accent" />
@@ -236,6 +246,6 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
   section: { gap: Spacing.two },
   hours: { borderRadius: Radius.md, gap: Spacing.one, padding: Spacing.three },
-  hourRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  hourRow: { flexWrap: 'wrap', flexDirection: 'row', justifyContent: 'space-between' },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });

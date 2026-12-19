@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import {
   defaultForm,
@@ -21,7 +21,7 @@ export function usePreferencesForm(initial: PreferencesForm = defaultForm()) {
   const edited = useRef(new Set<keyof PreferencesForm>());
   const attemptedSubmit = useRef(false);
 
-  const errors = useMemo(() => validate(form), [form]);
+  const errors = validate(form);
   const visibleErrors: FormErrors = submitted ? errors : {};
 
   const setField = useCallback(

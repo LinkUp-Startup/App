@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import type { GroupVoteResults, Plan } from '@/types/api';
 
 /**
@@ -28,9 +29,10 @@ export function voteOutcome(results: GroupVoteResults, plans: Plan[]): VoteOutco
 
 /** The tag on a plan that leads: "Winner" once the vote is closed, "Leading" while it is still open. */
 export function standingOf(outcome: VoteOutcome, planId: string, closed: boolean) {
-  if (outcome.kind === 'winner' && outcome.plan.id === planId) return closed ? 'Winner' : 'Leading';
+  if (outcome.kind === 'winner' && outcome.plan.id === planId)
+    return closed ? translate('outcome.won') : translate('outcome.leader');
   if (outcome.kind === 'tie' && outcome.plans.some((plan) => plan.id === planId)) {
-    return 'Tied for first';
+    return translate('outcome.tieStatus');
   }
   return undefined;
 }
@@ -38,5 +40,8 @@ export function standingOf(outcome: VoteOutcome, planId: string, closed: boolean
 /** "A", "A and B", "A, B and C" */
 export function joinNames(names: string[]) {
   if (names.length <= 1) return names.join('');
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return translate('outcome.and', {
+    list: names.slice(0, -1).join(', '),
+    last: names[names.length - 1],
+  });
 }

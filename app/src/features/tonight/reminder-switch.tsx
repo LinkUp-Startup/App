@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, StyleSheet, Switch, View } from 'react-native';
 
@@ -14,6 +15,7 @@ import type { Plan } from '@/types/api';
 
 /** "Remind me before each stop", for a plan that isn't over yet. */
 export function ReminderSwitch({ plan, now }: { plan: Plan; now: Date }) {
+  const i18n = useI18n();
   const [on, setOn] = useState<boolean>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -38,27 +40,21 @@ export function ReminderSwitch({ plan, now }: { plan: Plan; now: Date }) {
       ? turnOnReminders(plan).then((result) => {
           if (result === 'on') {
             setOn(true);
-            setMessage(
-              `You'll get a reminder ${LEAD_MINUTES} minutes before you need to leave for each stop.`,
-            );
+            setMessage(i18n.t('tonight.reminder', { value: LEAD_MINUTES }));
           } else if (result === 'nothing-left') {
-            setMessage('Every stop of this plan has already started.');
+            setMessage(i18n.t('tonight.started'));
           } else {
-            Alert.alert(
-              'Notifications are off',
-              'To get reminders, allow LinkUp to send notifications in Settings.',
-              [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Open Settings', onPress: () => void Linking.openSettings() },
-              ],
-            );
+            Alert.alert(i18n.t('tonight.disabled'), i18n.t('tonight.permission'), [
+              { text: i18n.t('common.cancel'), style: 'cancel' },
+              { text: i18n.t('savedPlan.settings'), onPress: () => void Linking.openSettings() },
+            ]);
           }
         })
       : turnOffReminders(plan.id).then(() => setOn(false));
     done
       .catch((error: unknown) => {
         console.warn('Could not change reminders', error);
-        setMessage("Couldn't change the reminders. Try again.");
+        setMessage(i18n.t('tonight.failed'));
       })
       .finally(() => setBusy(false));
   }
@@ -66,9 +62,9 @@ export function ReminderSwitch({ plan, now }: { plan: Plan; now: Date }) {
   return (
     <View style={styles.container}>
       <View style={styles.row}>
-        <ThemedText style={styles.label}>Remind me before each stop</ThemedText>
+        <ThemedText style={styles.label}>{i18n.t('tonight.toggle')}</ThemedText>
         <Switch
-          accessibilityLabel="Remind me before each stop"
+          accessibilityLabel={i18n.t('tonight.toggle')}
           value={on}
           disabled={busy}
           onValueChange={change}

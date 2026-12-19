@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -58,6 +59,7 @@ type NightOverlayProps = {
 };
 
 function NightOverlay({ night, error, rate, dismiss }: NightOverlayProps) {
+  const i18n = useI18n();
   const { plan, ratings } = night;
   const { height } = useWindowDimensions();
   const [skipped, setSkipped] = useState(false);
@@ -133,7 +135,7 @@ function NightOverlay({ night, error, rate, dismiss }: NightOverlayProps) {
       <Animated.View style={[styles.backdrop, backdropStyle]} pointerEvents="none" />
       <View style={styles.center} pointerEvents={leaving ? 'none' : 'box-none'}>
         <Animated.View style={[styles.sheet, cardStyle]}>
-          <Card accessibilityLabel="Rate last night">
+          <Card accessibilityLabel={i18n.t('feedback.rate')}>
             {/* Stays in place after the thanks, only unseen, so the card keeps its size. */}
             <View
               style={[
@@ -151,11 +153,10 @@ function NightOverlay({ night, error, rate, dismiss }: NightOverlayProps) {
                 {firstStop ? `${plan.title} · ${formatNightDate(firstStop.startTime)}` : plan.title}
               </ThemedText>
               <ThemedText type="subtitle" accessibilityRole="header">
-                How was last night?
+                {i18n.t('feedback.question')}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                Tell us what you liked and we&apos;ll suggest better plans next time. Skip any stop
-                you like.
+                {i18n.t('feedback.hint')}
               </ThemedText>
 
               <ScrollView style={styles.stopsScroll} contentContainerStyle={styles.stops}>
@@ -171,15 +172,15 @@ function NightOverlay({ night, error, rate, dismiss }: NightOverlayProps) {
 
               {error && <ErrorNote>{error}</ErrorNote>}
               <Button
-                title="Not now"
+                title={i18n.t('feedback.later')}
                 variant="secondary"
-                accessibilityHint="Hides this until your next night out"
+                accessibilityHint={i18n.t('feedback.hide')}
                 onPress={() => setSkipped(true)}
               />
               {error && !thanks && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Close"
+                  accessibilityLabel={i18n.t('common.close')}
                   hitSlop={Spacing.three}
                   onPress={() => setLeaving(true)}
                   style={styles.close}>
@@ -192,7 +193,7 @@ function NightOverlay({ night, error, rate, dismiss }: NightOverlayProps) {
               <View style={styles.thanks} accessibilityLiveRegion="polite">
                 <Icon name="checkmark-circle" size={56} color="tint" />
                 <ThemedText type="subtitle" accessibilityRole="header">
-                  Thanks!
+                  {i18n.t('feedback.thanks')}
                 </ThemedText>
               </View>
             )}
@@ -211,6 +212,7 @@ type StopRowProps = {
 };
 
 function StopRow({ item, liked, onRate }: StopRowProps) {
+  const i18n = useI18n();
   const { name, category } = item.venue;
   return (
     <View style={styles.row}>
@@ -223,13 +225,13 @@ function StopRow({ item, liked, onRate }: StopRowProps) {
       </View>
       <ThumbButton
         up
-        label={`Like ${name}`}
+        label={i18n.t('feedback.like', { value: name })}
         selected={liked === true}
         onPress={() => onRate(true)}
       />
       <ThumbButton
         up={false}
-        label={`Dislike ${name}`}
+        label={i18n.t('feedback.dislike', { value: name })}
         selected={liked === false}
         onPress={() => onRate(false)}
       />

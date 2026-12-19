@@ -1,17 +1,10 @@
+import { translate } from '@/i18n';
 import type { OpeningHours, VenueDetails } from '@/types/api';
 
 type Day = OpeningHours['day'];
 
 /** Monday first, as venues list their week. */
-const Week: { day: Day; name: string }[] = [
-  { day: 'monday', name: 'Monday' },
-  { day: 'tuesday', name: 'Tuesday' },
-  { day: 'wednesday', name: 'Wednesday' },
-  { day: 'thursday', name: 'Thursday' },
-  { day: 'friday', name: 'Friday' },
-  { day: 'saturday', name: 'Saturday' },
-  { day: 'sunday', name: 'Sunday' },
-];
+const Week: Day[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
 const JsDays: Day[] = [
   'sunday',
@@ -36,14 +29,15 @@ export type WeekRow = { day: Day; name: string; hours: string; today: boolean };
  */
 export function openingWeek(hours: OpeningHours[], now: Date): WeekRow[] {
   const today = JsDays[now.getDay()];
-  return Week.map(({ day, name }) => {
+  return Week.map((day) => {
+    const name = translate('weekdays.' + day);
     const slots = hours.filter((slot) => slot.day === day);
     return {
       day,
       name,
       hours:
         slots.length === 0
-          ? 'Closed'
+          ? translate('venue.closed')
           : slots.map((slot) => `${hhmm(slot.opens)}–${hhmm(slot.closes)}`).join(', '),
       today: day === today,
     };
@@ -57,9 +51,15 @@ export function priceLevelLabel(level: number | null | undefined) {
 }
 
 const Settings: Record<NonNullable<VenueDetails['setting']>, string> = {
-  indoor: 'Indoor',
-  outdoor: 'Outdoor',
-  indoorAndOutdoor: 'Indoor and outdoor',
+  get indoor() {
+    return translate('options.indoor');
+  },
+  get outdoor() {
+    return translate('activity.outdoor');
+  },
+  get indoorAndOutdoor() {
+    return translate('venue.mixed');
+  },
 };
 
 /**
@@ -69,10 +69,10 @@ const Settings: Record<NonNullable<VenueDetails['setting']>, string> = {
 export function venueFacts(venue: VenueDetails): string[] {
   const facts: string[] = [];
   if (venue.setting) facts.push(Settings[venue.setting]);
-  if (venue.vegetarianOptions) facts.push('Vegetarian options');
-  if (venue.veganOptions) facts.push('Vegan options');
-  if (venue.glutenFreeOptions) facts.push('Gluten-free options');
-  if (venue.wheelchairAccessible === true) facts.push('Wheelchair accessible');
-  if (venue.wheelchairAccessible === false) facts.push('Not wheelchair accessible');
+  if (venue.vegetarianOptions) facts.push(translate('venue.vegetarian'));
+  if (venue.veganOptions) facts.push(translate('venue.vegan'));
+  if (venue.glutenFreeOptions) facts.push(translate('venue.glutenFree'));
+  if (venue.wheelchairAccessible === true) facts.push(translate('filters.wheelchair'));
+  if (venue.wheelchairAccessible === false) facts.push(translate('venue.inaccessible'));
   return facts;
 }

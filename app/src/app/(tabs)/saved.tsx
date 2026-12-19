@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -20,12 +21,11 @@ import { PlanTabs, type PlanTab } from '@/features/plans/plan-tabs';
 import { FreeSavedPlanLimit } from '@/features/plans/saved-plan-limit';
 import { syncSavedPlans } from '@/features/plans/saved-plans-sync';
 import { venueLabel } from '@/features/plans/sponsored-label';
-import { WeatherLine } from '@/features/plans/weather-line';
+import { WeatherLine, weatherText } from '@/features/plans/weather-line';
 import { isTonight } from '@/features/tonight/night';
 import { TonightView } from '@/features/tonight/tonight-view';
 import { useNow } from '@/features/tonight/use-now';
 import { useTheme } from '@/hooks/use-theme';
-import { useI18n } from '@/i18n';
 import { getSavedPlans, type SavedPlan } from '@/storage/saved-plans';
 
 /**
@@ -103,20 +103,23 @@ export default function SavedPlansScreen() {
           {plans !== undefined && plans.length > 0 && <CountBadge count={plans.length} />}
         </View>
         <ThemedText type="small" themeColor="textSecondary">
-          Your nights, kept on this phone and in your account.
+          {i18n.t('saved.intro')}
         </ThemedText>
         {freeAccount && plans !== undefined && (
           <ThemedText type="caption" themeColor="textSecondary">
-            {`${Math.min(inAccount, FreeSavedPlanLimit)} of ${FreeSavedPlanLimit} saved plans in your free account.`}
+            {i18n.t('saved.quota', {
+              used: Math.min(inAccount, FreeSavedPlanLimit),
+              limit: FreeSavedPlanLimit,
+            })}
           </ThemedText>
         )}
       </View>
       {tonight && (
-        <View style={styles.tonight} accessibilityLabel="Tonight mode">
+        <View style={styles.tonight} accessibilityLabel={i18n.t('navigation.tonightMode')}>
           <View style={styles.tonightTitle}>
             <Icon name="moon-outline" size={20} color="highlight" />
             <ThemedText type="heading" accessibilityRole="header">
-              Tonight
+              {i18n.t('navigation.tonight')}
             </ThemedText>
           </View>
           <TonightView plan={tonight} now={now} />
@@ -125,13 +128,13 @@ export default function SavedPlansScreen() {
       {accountFull && (
         <>
           <Notice icon="bookmark-outline" tone="highlight">
-            {`Your free account is full: it keeps up to ${FreeSavedPlanLimit} plans. Delete one, or go premium to keep every plan.`}
+            {i18n.t('saved.full', { value: FreeSavedPlanLimit })}
           </Notice>
           <Button
-            title="Go premium"
+            title={i18n.t('common.upgrade')}
             icon="star-outline"
             variant="secondary"
-            accessibilityHint="Opens your account, where you can get premium"
+            accessibilityHint={i18n.t('common.upgradeHint')}
             onPress={() => router.navigate('/account')}
           />
         </>
@@ -139,15 +142,15 @@ export default function SavedPlansScreen() {
 
       {accessToken && receivedCount > 0 && (
         <Button
-          title={`Sent to you (${receivedCount})`}
+          title={i18n.t('saved.received', { value: receivedCount })}
           icon="paper-plane-outline"
-          accessibilityHint="Plans your friends sent you"
+          accessibilityHint={i18n.t('saved.receivedHint')}
           onPress={() => router.push('/received-plans')}
         />
       )}
       {syncFailed && (
         <Notice icon="cloud-offline-outline" tone="highlight">
-          Couldn&apos;t reach your account. Showing the plans on this device.
+          {i18n.t('saved.offline')}
         </Notice>
       )}
       {nights && shown && (
@@ -174,12 +177,11 @@ export default function SavedPlansScreen() {
           <View style={styles.loginText}>
             <Icon name="cloud-upload-outline" size={22} color="highlight" />
             <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
-              Log in to keep your saved plans on all your devices. The ones saved here move to your
-              account.
+              {i18n.t('saved.syncHint')}
             </ThemedText>
           </View>
           <Button
-            title="Log in"
+            title={i18n.t('account.login')}
             icon="log-in-outline"
             variant="secondary"
             onPress={() => router.push('/login')}
@@ -195,18 +197,19 @@ export default function SavedPlansScreen() {
  * explains how saving works. Past says what will appear there.
  */
 function EmptyTab({ tab, nothingSaved }: { tab: PlanTab; nothingSaved: boolean }) {
+  const i18n = useI18n();
   const theme = useTheme();
   const current = tab === 'current';
   const title = current
     ? nothingSaved
-      ? 'Nothing saved yet'
-      : 'Nothing coming up'
-    : 'No past nights yet';
+      ? i18n.t('saved.empty')
+      : i18n.t('saved.noUpcoming')
+    : i18n.t('saved.noPast');
   const text = current
     ? nothingSaved
-      ? 'No saved plans yet. Save a plan from your results to find it here, even offline.'
-      : 'No nights coming up. Plan one and save it to find it here.'
-    : 'Plans move here once their night is over, so you can look back at them.';
+      ? i18n.t('saved.emptyHint')
+      : i18n.t('saved.upcomingHint')
+    : i18n.t('saved.pastHint');
 
   return (
     <Card style={styles.empty}>
@@ -219,7 +222,7 @@ function EmptyTab({ tab, nothingSaved }: { tab: PlanTab; nothingSaved: boolean }
       </ThemedText>
       {current && (
         <Button
-          title="Plan a night"
+          title={i18n.t('saved.planNight')}
           icon="sparkles"
           onPress={() => router.navigate('/')}
           style={styles.emptyButton}
@@ -255,6 +258,7 @@ function Notice({
 
 /** `past` dims the card a little, so nights that are over sit back behind the coming ones. */
 function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean }) {
+  const i18n = useI18n();
   const theme = useTheme();
   const { format } = useMoney();
   const { locale } = useI18n();
@@ -265,8 +269,12 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={hasPromotion ? `Open ${plan.title}, ${route}` : `Open ${plan.title}`}
-      accessibilityHint={typeof plan.weatherSummary === 'string' ? plan.weatherSummary : undefined}
+      accessibilityLabel={
+        hasPromotion
+          ? i18n.t('saved.openWithDate', { title: plan.title, date: route })
+          : i18n.t('saved.open', { value: plan.title })
+      }
+      accessibilityHint={plan.weatherSummary ? weatherText(plan.weatherSummary) : undefined}
       onPress={() => router.push({ pathname: '/saved-plan/[id]', params: { id: plan.id } })}
       style={({ pressed }) => ({ opacity: (pressed ? 0.85 : 1) * (past ? 0.75 : 1) })}>
       <Card style={styles.row}>
@@ -300,8 +308,8 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
           <Icon name="cash-outline" size={16} color="accent" />
           <ThemedText type="label" style={{ color: theme.accent }}>
             {plan.estimatedCostPerPerson == null
-              ? 'Price unknown'
-              : `Estimated ${format(plan.estimatedCostPerPerson)} per person`}
+              ? i18n.t('common.priceUnknown')
+              : i18n.t('saved.estimate', { value: format(plan.estimatedCostPerPerson) })}
           </ThemedText>
         </View>
       </Card>

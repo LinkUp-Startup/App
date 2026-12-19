@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { decidedPlan } from '@/features/groups/winning-plan';
 import { isOver } from '@/features/plans/nights';
 import type { GroupPlanRound, GroupRating, Plan } from '@/types/api';
@@ -15,8 +16,10 @@ export function likedPercent(averageLiked: number): string {
 
 /** "2 of 3 members rated it" */
 export function ratedLine(rating: GroupRating): string {
-  const members = rating.memberCount === 1 ? 'member' : 'members';
-  return `${rating.ratedCount} of ${rating.memberCount} ${members} rated it`;
+  return translate('ratings.participation', {
+    rated: rating.ratedCount,
+    members: translate('groups.memberCount', { count: rating.memberCount }),
+  });
 }
 
 /** The group's nights that are over, as they come: the rounds with a chosen plan, and that plan. */
@@ -61,10 +64,13 @@ export function recentGroupNights(
 /** The notification telling the owner how the group liked the night. */
 export function ratingNotice(groupName: string, plan: Plan, rating: GroupRating) {
   return {
-    title: `${groupName} rated ${plan.title}`,
+    title: translate('ratings.title', { group: groupName, plan: plan.title }),
     body:
       rating.averageLiked === null
         ? `${ratedLine(rating)}.`
-        : `On average they liked ${likedPercent(rating.averageLiked)} of the stops. ${ratedLine(rating)}.`,
+        : translate('ratings.body', {
+            percent: likedPercent(rating.averageLiked),
+            participation: ratedLine(rating),
+          }),
   };
 }

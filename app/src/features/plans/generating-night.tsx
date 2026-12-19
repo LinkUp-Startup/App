@@ -1,3 +1,4 @@
+import { english, useI18n } from '@/i18n';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 
@@ -18,13 +19,14 @@ export const ActivityIcons: Record<Activity, IconName> = {
 };
 
 /** What the planner is doing, one line at a time. */
-export const Steps = [
-  'Finding places that fit your budget…',
-  "Checking what's open at those times…",
-  'Mapping the route between stops…',
-  "Looking at the night's weather…",
-  'Putting the stops in order…',
+const StepKeys = [
+  'generating.budget',
+  'generating.hours',
+  'generating.route',
+  'generating.weather',
+  'generating.order',
 ];
+export const Steps = StepKeys.map((key) => english.t(key));
 export const StepMs = 2500;
 /** How long each stop takes to light up. */
 export const StopMs = 700;
@@ -37,6 +39,7 @@ const Fallback: Activity[] = ['dinner', 'drinks', 'club'];
  * and a line saying what is being worked on. Without motion when reduce motion is on.
  */
 export function GeneratingNight({ activities }: { activities: Activity[] }) {
+  const i18n = useI18n();
   const stops = useMemo(
     () => (activities.length > 0 ? activities : Fallback).slice(0, MaxStops),
     [activities],
@@ -92,14 +95,14 @@ export function GeneratingNight({ activities }: { activities: Activity[] }) {
         ))}
       </View>
       <View style={styles.text} accessibilityLiveRegion="polite">
-        <ThemedText type="smallBold">Putting your night together…</ThemedText>
+        <ThemedText type="smallBold">{i18n.t('generating.title')}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          This can take a few seconds.
+          {i18n.t('groupPlan.wait')}
         </ThemedText>
       </View>
       {/* Not a live region: read out every few seconds, it would only get in the way. */}
       <ThemedText type="caption" themeColor="highlight" testID="generating-step">
-        {Steps[step]}
+        {i18n.t(StepKeys[step])}
       </ThemedText>
     </View>
   );

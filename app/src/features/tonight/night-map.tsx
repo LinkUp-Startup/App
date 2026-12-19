@@ -1,3 +1,4 @@
+import { useI18n, getI18n } from '@/i18n';
 import { StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -24,9 +25,14 @@ type NightMapProps = {
 export function walkCaption(
   leg: { distanceMeters: number; durationSeconds: number },
   venueName: string,
+  i18n = getI18n(),
 ) {
   const minutes = Math.max(1, Math.round(leg.durationSeconds / 60));
-  return `${minutes} min walk to ${venueName}, ${formatDistance(leg.distanceMeters / 1000)}`;
+  return i18n.t('tonight.walkTime', {
+    minutes: minutes,
+    destination: venueName,
+    distance: formatDistance(leg.distanceMeters / 1000, i18n.locale),
+  });
 }
 
 /**
@@ -35,6 +41,7 @@ export function walkCaption(
  */
 export function NightMap({ stops, activeIndex, headingIndex, nextIndex }: NightMapProps) {
   const { accessToken } = useAuth();
+  const i18n = useI18n();
   // Read again when the stop being walked to changes, as the person has moved since.
   const position = useMyPosition(headingIndex);
   const { paths, legs, originLeg, originPath } = useWalkingRoute(
@@ -48,9 +55,9 @@ export function NightMap({ stops, activeIndex, headingIndex, nextIndex }: NightM
   // to a stop is the leg before it.
   const caption =
     headingIndex !== undefined && originLeg
-      ? walkCaption(originLeg, stops[headingIndex].venue.name)
+      ? walkCaption(originLeg, stops[headingIndex].venue.name, i18n)
       : nextIndex !== undefined && legs[nextIndex - 1]
-        ? walkCaption(legs[nextIndex - 1]!, stops[nextIndex].venue.name)
+        ? walkCaption(legs[nextIndex - 1]!, stops[nextIndex].venue.name, i18n)
         : undefined;
 
   return (

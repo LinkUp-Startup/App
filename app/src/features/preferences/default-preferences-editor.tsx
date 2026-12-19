@@ -1,3 +1,4 @@
+import { translate, useI18n } from '@/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -23,14 +24,13 @@ import {
   validateDefaults,
   type DefaultsForm,
 } from '@/features/preferences/defaults-form';
-import { ActivityLabels, TransportLabels } from '@/features/preferences/form';
+import { optionLabels, ActivityLabels, TransportLabels } from '@/features/preferences/form';
 import { toggle } from '@/features/preferences/use-preferences-form';
 import { loadGuestPreferences, saveGuestPreferences } from '@/storage/guest-preferences';
 
 function failureMessage(error: unknown, account: boolean): string {
-  if (!account) return 'Could not access preferences on this phone. Please try again.';
-  if (error instanceof ApiError && error.status === 401)
-    return 'Your session is no longer valid. Log in again from Account to access your preferences.';
+  if (!account) return translate('defaults.failed');
+  if (error instanceof ApiError && error.status === 401) return translate('defaults.expired');
   return describeApiError(error);
 }
 
@@ -44,6 +44,7 @@ type Props = {
 };
 
 export function DefaultPreferencesEditor({ accessToken, onboarding }: Props) {
+  const i18n = useI18n();
   const [form, setForm] = useState(() => defaultsToForm(emptyDefaults()));
   const [baseline, setBaseline] = useState('');
   const [loading, setLoading] = useState(true);
@@ -131,11 +132,13 @@ export function DefaultPreferencesEditor({ accessToken, onboarding }: Props) {
   if (loading)
     return (
       <Screen edges={[]}>
-        <ThemedText accessibilityLiveRegion="polite">Loading preferences…</ThemedText>
+        <ThemedText accessibilityLiveRegion="polite">
+          {i18n.t('common.loadingPreferences')}
+        </ThemedText>
       </Screen>
     );
   const skip = onboarding && (
-    <Button title="Skip for now" variant="secondary" disabled={saving} onPress={leave} />
+    <Button title={i18n.t('defaults.skip')} variant="secondary" disabled={saving} onPress={leave} />
   );
 
   if (loadError)
@@ -143,7 +146,7 @@ export function DefaultPreferencesEditor({ accessToken, onboarding }: Props) {
       <Screen edges={[]}>
         <ThemedText themeColor="danger">{loadError}</ThemedText>
         <Button
-          title="Retry loading preferences"
+          title={i18n.t('defaults.retry')}
           onPress={() => {
             setLoading(true);
             setLoadError('');
@@ -162,91 +165,86 @@ export function DefaultPreferencesEditor({ accessToken, onboarding }: Props) {
           <>
             <PageHeader
               icon="options-outline"
-              title="Your usual night"
-              description="Tell us what you usually go for, and every new plan starts from it. You can change it any time in Account."
+              title={i18n.t('defaults.usual')}
+              description={i18n.t('defaults.intro')}
             />
             <ThemedText type="small" themeColor="textSecondary">
-              Everything is optional: fill in what you like, or skip it for now.
+              {i18n.t('defaults.optional')}
             </ThemedText>
           </>
         ) : (
           <>
             <PageHeader
               icon="options-outline"
-              title="Default preferences"
-              description={
-                accessToken
-                  ? 'Saved to your account.'
-                  : 'Saved only on this phone. Guest preferences are not uploaded when you sign in.'
-              }
+              title={i18n.t('account.defaults')}
+              description={accessToken ? i18n.t('defaults.account') : i18n.t('defaults.guest')}
             />
             <ThemedText type="small" themeColor="textSecondary">
-              All fields are optional. Leave numbers blank or deselect all options to clear a
-              default.
+              {i18n.t('defaults.clearHint')}
             </ThemedText>
           </>
         )}
       </View>
       <Card pointerEvents={saving ? 'none' : 'auto'} style={styles.fields}>
         <FormField
-          label="Budget / person"
-          hint="EUR · Leave blank for unspecified"
+          label={i18n.t('defaults.budget')}
+          hint={i18n.t('defaults.budgetHint')}
           error={errors.budget}>
           <TextField
-            accessibilityLabel="Default budget per person in euros"
+            accessibilityLabel={i18n.t('defaults.budgetLabel')}
             value={form.budget}
             onChangeText={(value) => setField('budget', value)}
             keyboardType="decimal-pad"
             editable={!saving}
             invalid={!!errors.budget}
-            placeholder="Unspecified"
+            placeholder={i18n.t('defaults.unspecified')}
           />
         </FormField>
         <FormField
-          label="Group size"
-          hint="Number of participants · Optional"
+          label={i18n.t('defaults.groupSize')}
+          hint={i18n.t('defaults.participants')}
           error={errors.groupSize}>
           <TextField
-            accessibilityLabel="Default group size"
+            accessibilityLabel={i18n.t('defaults.groupLabel')}
             value={form.groupSize}
             onChangeText={(value) => setField('groupSize', value)}
             keyboardType="number-pad"
             editable={!saving}
             invalid={!!errors.groupSize}
-            placeholder="Unspecified"
+            placeholder={i18n.t('defaults.unspecified')}
           />
         </FormField>
         <FormField
-          label="Activities"
-          hint="Select any preferred activities"
+          label={i18n.t('defaults.activities')}
+          hint={i18n.t('defaults.activitiesHint')}
           error={errors.activities}>
           <ChipGroup
-            options={ActivityLabels}
+            options={optionLabels(ActivityLabels, i18n)}
             selected={form.activities}
             onToggle={(value) => setField('activities', toggle(form.activities, value))}
             invalid={!!errors.activities}
           />
         </FormField>
         <FormField
-          label="Maximum distance"
-          hint="Kilometres (km) · Optional"
+          label={i18n.t('defaults.distance')}
+          hint={i18n.t('defaults.distanceHint')}
           error={errors.maxDistanceKm}>
           <TextField
-            accessibilityLabel="Default maximum distance in kilometres"
+            accessibilityLabel={i18n.t('defaults.distanceLabel')}
             value={form.maxDistanceKm}
             onChangeText={(value) => setField('maxDistanceKm', value)}
             keyboardType="decimal-pad"
             editable={!saving}
             invalid={!!errors.maxDistanceKm}
-            placeholder="Unspecified"
+            placeholder={i18n.t('defaults.unspecified')}
           />
         </FormField>
         <FormField
-          label="Transport"
-          hint="Select available ways to get around"
+          label={i18n.t('defaults.transport')}
+          hint={i18n.t('defaults.transportHint')}
           error={errors.transport}>
           <CheckboxList
-            options={TransportLabels}
+            options={optionLabels(TransportLabels, i18n)}
             selected={form.transport}
             onToggle={(value) => setField('transport', toggle(form.transport, value))}
             invalid={!!errors.transport}
@@ -257,7 +255,7 @@ export function DefaultPreferencesEditor({ accessToken, onboarding }: Props) {
         <View style={styles.status}>
           <Icon name="ellipse" size={10} color="highlight" />
           <ThemedText type="small" themeColor="textSecondary">
-            Unsaved changes. Save before leaving this screen.
+            {i18n.t('defaults.unsaved')}
           </ThemedText>
         </View>
       )}
@@ -266,16 +264,14 @@ export function DefaultPreferencesEditor({ accessToken, onboarding }: Props) {
         <View style={styles.status}>
           <Icon name="checkmark-circle" size={18} color="success" />
           <ThemedText type="small" accessibilityLiveRegion="polite">
-            {accessToken
-              ? 'Preferences saved to your account.'
-              : 'Preferences saved on this phone.'}
+            {accessToken ? i18n.t('defaults.saved') : i18n.t('defaults.local')}
           </ThemedText>
         </View>
       )}
       {onboarding ? (
         <>
           <Button
-            title={saving ? 'Saving preferences…' : 'Save and continue'}
+            title={saving ? i18n.t('defaults.saving') : i18n.t('defaults.continue')}
             size="large"
             icon="checkmark"
             // Nothing changed is still a choice: it just carries on
@@ -286,7 +282,7 @@ export function DefaultPreferencesEditor({ accessToken, onboarding }: Props) {
         </>
       ) : (
         <Button
-          title={saving ? 'Saving preferences…' : 'Save preferences'}
+          title={saving ? i18n.t('defaults.saving') : i18n.t('defaults.save')}
           size="large"
           icon="save-outline"
           disabled={saving || !dirty}

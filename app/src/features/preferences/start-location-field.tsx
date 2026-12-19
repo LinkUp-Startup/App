@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
@@ -27,6 +28,7 @@ type StartLocationFieldProps = {
 
 /** Where the group starts (#53): tap the map or use the phone's location. The circle shows the max distance. */
 export function StartLocationField({ value, onChange, radiusKm }: StartLocationFieldProps) {
+  const i18n = useI18n();
   const theme = useTheme();
   const dark = theme === Colors.dark;
   const map = useRef<MapView>(null);
@@ -86,12 +88,12 @@ export function StartLocationField({ value, onChange, radiusKm }: StartLocationF
           onPress={(event) => choose(event.nativeEvent.coordinate)}
           // On Android a tap on a place icon (a museum, a restaurant) is a POI click, not a map press.
           onPoiClick={(event) => choose(event.nativeEvent.coordinate)}
-          accessibilityLabel="Map. Tap to choose where you start.">
+          accessibilityLabel={i18n.t('location.map')}>
           {value && (
             <>
               <Marker
                 coordinate={value}
-                title="Start"
+                title={i18n.t('location.start')}
                 pinColor={theme.tint}
                 draggable
                 onDragEnd={(event) => choose(event.nativeEvent.coordinate)}
@@ -117,8 +119,8 @@ export function StartLocationField({ value, onChange, radiusKm }: StartLocationF
             accessibilityElementsHidden
             style={[styles.tag, { backgroundColor: theme.glass, borderColor: theme.border }]}>
             <Icon name="compass-outline" size={12} color="accent" />
-            <ThemedText type="micro" numberOfLines={1} style={styles.tagText}>
-              {place ?? 'Start point'}
+            <ThemedText type="micro" style={styles.tagText}>
+              {place ?? i18n.t('location.point')}
             </ThemedText>
           </View>
         )}
@@ -126,12 +128,15 @@ export function StartLocationField({ value, onChange, radiusKm }: StartLocationF
 
       <ThemedText type="caption" themeColor="textSecondary" accessibilityLiveRegion="polite">
         {value
-          ? `Starting at ${place ?? `${value.latitude.toFixed(4)}, ${value.longitude.toFixed(4)}`}. Venues within ${radiusKm} km.`
-          : "Tap the map to set where you start, or use your location. Without a start point, distance isn't used."}
+          ? i18n.t('location.range', {
+              location: place ?? `${value.latitude.toFixed(4)}, ${value.longitude.toFixed(4)}`,
+              distance: radiusKm.toLocaleString(i18n.locale),
+            })
+          : i18n.t('location.hint')}
       </ThemedText>
       {far && (
         <ThemedText type="small" themeColor="danger">
-          That&apos;s far from Lleida. LinkUp only knows venues in Lleida, so you may get no plans.
+          {i18n.t('location.far')}
         </ThemedText>
       )}
       {message && (
@@ -142,7 +147,7 @@ export function StartLocationField({ value, onChange, radiusKm }: StartLocationF
 
       <View style={styles.actions}>
         <Button
-          title={locating ? 'Finding you…' : 'Use my location'}
+          title={locating ? i18n.t('location.finding') : i18n.t('location.use')}
           icon="navigate-outline"
           variant="secondary"
           disabled={locating}
@@ -151,7 +156,7 @@ export function StartLocationField({ value, onChange, radiusKm }: StartLocationF
         />
         {value && (
           <Button
-            title="Clear"
+            title={i18n.t('location.clear')}
             variant="secondary"
             onPress={() => onChange(undefined)}
             style={styles.action}

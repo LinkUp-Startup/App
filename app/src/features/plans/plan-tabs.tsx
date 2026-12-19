@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -16,8 +17,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 export type PlanTab = 'current' | 'past';
 
-const Labels: Record<PlanTab, string> = { current: 'Current', past: 'Past' };
-const Tabs = Object.keys(Labels) as PlanTab[];
+const Tabs: PlanTab[] = ['current', 'past'];
 
 /** How long the highlight takes to slide from one tab to the other. */
 export const SlideMs = 250;
@@ -34,6 +34,7 @@ type PlanTabsProps = {
  * slides sideways to the other when you switch. With reduce motion on, it just moves.
  */
 export function PlanTabs({ selected, counts, onSelect }: PlanTabsProps) {
+  const i18n = useI18n();
   const theme = useTheme();
   const [reduceMotion, setReduceMotion] = useState(false);
   // Where each tab is, once laid out; the highlight slides between them
@@ -101,11 +102,12 @@ export function PlanTabs({ selected, counts, onSelect }: PlanTabsProps) {
       {Tabs.map((tab) => {
         const isSelected = tab === selected;
         const count = counts[tab];
+        const label = i18n.t('savedTabs.' + tab);
         return (
           <Pressable
             key={tab}
             accessibilityRole="tab"
-            accessibilityLabel={`${Labels[tab]}, ${count === 1 ? '1 plan' : `${count} plans`}`}
+            accessibilityLabel={`${label}, ${i18n.t('common.plans', { count: count })}`}
             accessibilityState={{ selected: isSelected }}
             onPress={() => onSelect(tab)}
             onLayout={(event) => {
@@ -120,8 +122,8 @@ export function PlanTabs({ selected, counts, onSelect }: PlanTabsProps) {
             ]}>
             <ThemedText
               type="smallBold"
-              style={{ color: isSelected ? theme.onTint : theme.textSecondary }}>
-              {Labels[tab]}
+              style={{ flexShrink: 1, color: isSelected ? theme.onTint : theme.textSecondary }}>
+              {label}
             </ThemedText>
             <CountBadge count={count} inverted={isSelected} />
           </Pressable>

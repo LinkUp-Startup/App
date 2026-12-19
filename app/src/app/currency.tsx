@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -13,7 +14,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-context';
-import { CurrencyNames, Euro, formatMoney } from '@/features/currency/currencies';
+import { currencyName, currencyLabel, Euro, formatMoney } from '@/features/currency/currencies';
 import { useTheme } from '@/hooks/use-theme';
 import type { ExchangeRates } from '@/types/api';
 
@@ -22,6 +23,7 @@ import type { ExchangeRates } from '@/types/api';
  * currencies the server has a rate for are offered, euros first, then by name.
  */
 export default function CurrencyScreen() {
+  const i18n = useI18n();
   const { user, accessToken, refreshUser } = useAuth();
   const [rates, setRates] = useState<ExchangeRates | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -47,19 +49,19 @@ export default function CurrencyScreen() {
       <Screen gap={Spacing.four}>
         <PageHeader
           icon="cash-outline"
-          title="Prices in your currency"
-          description="Plans are priced in euros. With premium, every price shows in your own currency too."
+          title={i18n.t('currency.title')}
+          description={i18n.t('currency.intro')}
         />
         <Card style={styles.locked}>
           <View style={styles.badgeRow}>
             <Icon name="star" size={16} color="highlight" />
-            <ThemedText type="smallBold">Premium</ThemedText>
+            <ThemedText type="smallBold">{i18n.t('common.premium')}</ThemedText>
           </View>
           <ThemedText type="small" themeColor="textSecondary">
-            Choose from 30 currencies, converted at the European Central Bank&apos;s daily rate.
+            {i18n.t('currency.choice')}
           </ThemedText>
           <Button
-            title={user ? 'Go premium' : 'Log in to go premium'}
+            title={user ? i18n.t('common.upgrade') : i18n.t('currency.login')}
             icon="star-outline"
             onPress={() => router.navigate(user ? '/account' : '/login')}
           />
@@ -79,8 +81,8 @@ export default function CurrencyScreen() {
       console.warn('Could not change the currency', caught);
       setError(
         caught instanceof ApiError && isPremiumRequired(caught.message)
-          ? 'Your premium has ended, so prices are in euros again. Go premium to choose another currency.'
-          : "Couldn't change the currency. Check your connection and try again.",
+          ? i18n.t('currency.expired')
+          : i18n.t('currency.changeFailed'),
       );
     } finally {
       setSaving(null);
@@ -89,9 +91,13 @@ export default function CurrencyScreen() {
 
   const available = rates
     ? Object.keys(rates.rates)
-        .filter((code) => CurrencyNames[code])
+        .filter((code) => currencyName(code))
         .sort((a, b) =>
-          a === Euro ? -1 : b === Euro ? 1 : CurrencyNames[a].localeCompare(CurrencyNames[b]),
+          a === Euro
+            ? -1
+            : b === Euro
+              ? 1
+              : currencyLabel(a).localeCompare(currencyLabel(b), i18n.locale),
         )
     : [];
 
@@ -99,8 +105,8 @@ export default function CurrencyScreen() {
     <Screen gap={Spacing.four}>
       <PageHeader
         icon="cash-outline"
-        title="Prices in your currency"
-        description="Plans are priced in euros and venues charge in euros. Prices are converted for you at the European Central Bank's daily rate."
+        title={i18n.t('currency.title')}
+        description={i18n.t('currency.rates')}
       />
       {error && (
         <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
@@ -109,17 +115,17 @@ export default function CurrencyScreen() {
       )}
       {loadFailed && (
         <ThemedText type="small" themeColor="textSecondary">
-          Couldn&apos;t load the currencies. Check your connection and open this page again.
+          {i18n.t('currency.loadFailed')}
         </ThemedText>
       )}
       {rates && available.length <= 1 && (
         <ThemedText type="small" themeColor="textSecondary">
-          Other currencies aren&apos;t available right now. Prices stay in euros.
+          {i18n.t('currency.unavailable')}
         </ThemedText>
       )}
       {!rates && !loadFailed && (
         <ThemedText type="small" themeColor="textSecondary">
-          Loading currencies…
+          {i18n.t('currency.loading')}
         </ThemedText>
       )}
       <View style={styles.list} accessibilityRole="radiogroup">
@@ -155,12 +161,13 @@ function CurrencyRow({
   disabled: boolean;
   onPress: () => void;
 }) {
+  const i18n = useI18n();
   const theme = useTheme();
 
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityLabel={`${CurrencyNames[code]} (${code})`}
+      accessibilityLabel={currencyLabel(code)}
       accessibilityState={{ checked: selected, disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -173,10 +180,10 @@ function CurrencyRow({
         },
       ]}>
       <View style={styles.rowText}>
-        <ThemedText type="smallBold">{`${CurrencyNames[code]} (${code})`}</ThemedText>
+        <ThemedText type="smallBold">{currencyLabel(code)}</ThemedText>
         {(busy || example) && (
           <ThemedText type="caption" themeColor="textSecondary">
-            {busy ? 'Saving…' : `€10 = ${example}`}
+            {busy ? i18n.t('common.saving') : i18n.t('common.example', { value: example })}
           </ThemedText>
         )}
       </View>

@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
@@ -43,6 +44,7 @@ export function NightMapView({
   headingIndex,
   originPath,
 }: NightMapViewProps) {
+  const i18n = useI18n();
   const theme = useTheme();
   const dark = theme === Colors.dark;
   const map = useRef<MapView>(null);
@@ -74,7 +76,7 @@ export function NightMapView({
         customMapStyle={dark ? DarkMapStyle : undefined}
         initialRegion={region}
         showsUserLocation={walkingFrom !== undefined}
-        accessibilityLabel={`Map of tonight's ${stops.length} ${stops.length === 1 ? 'stop' : 'stops'}`}>
+        accessibilityLabel={i18n.t('tonight.map', { count: stops.length })}>
         {walkingFrom && heading && (
           <Polyline
             testID={originPath ? 'origin-route-line' : 'origin-straight-line'}

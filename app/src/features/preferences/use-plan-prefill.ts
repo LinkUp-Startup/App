@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
@@ -34,9 +35,7 @@ export function usePlanPrefill(
           if (isUserPreferences(saved)) applyDefaults(saved);
           else {
             applyDefaults(emptyDefaults());
-            setMessage(
-              'Saved defaults are no longer valid. You can still edit and generate a plan.',
-            );
+            setMessage(translate('defaults.invalidDefaults'));
           }
         })
         .catch(() => {
@@ -44,8 +43,8 @@ export function usePlanPrefill(
           applyDefaults(emptyDefaults());
           setMessage(
             accessToken
-              ? 'Could not load your account defaults. You can still edit and generate a plan.'
-              : 'Could not load defaults from this phone. You can still edit and generate a plan.',
+              ? translate('defaults.accountDefaults')
+              : translate('defaults.deviceDefaults'),
           );
         })
         .finally(() => {

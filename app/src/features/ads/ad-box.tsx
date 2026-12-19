@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -21,6 +22,7 @@ type AdBoxProps = {
  * premium to remove it.
  */
 export function AdBox({ size = 'default' }: AdBoxProps) {
+  const i18n = useI18n();
   const theme = useTheme();
   const { user } = useAuth();
   if (!useShowsAds()) return null;
@@ -28,26 +30,26 @@ export function AdBox({ size = 'default' }: AdBoxProps) {
   return (
     <View
       accessible
-      accessibilityLabel="Advertisement placeholder: ads go here"
+      accessibilityLabel={i18n.t('ads.adHint')}
       style={[
         styles.box,
         size === 'tall' && styles.tall,
         { borderColor: theme.border, backgroundColor: theme.inputFill },
       ]}>
       <ThemedText type="label" themeColor="textSecondary" style={styles.tag}>
-        AD
+        {i18n.t('ads.ad')}
       </ThemedText>
       <ThemedText type="smallBold" themeColor="textSecondary">
-        Ads go here
+        {i18n.t('ads.ads')}
       </ThemedText>
       {user ? (
         <Pressable
           accessibilityRole="link"
-          accessibilityLabel="Remove ads with premium"
+          accessibilityLabel={i18n.t('ads.removeAds')}
           onPress={() => router.navigate('/account')}
           hitSlop={8}>
           <ThemedText type="small" style={{ color: theme.highlight }}>
-            Remove ads with premium
+            {i18n.t('ads.removeAds')}
           </ThemedText>
         </Pressable>
       ) : null}

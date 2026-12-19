@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -41,6 +42,7 @@ type VoteTarget = { accessToken: string; groupId: string; roundId: string };
  * everyone then sees the changed plan.
  */
 export default function GroupVoteScreen() {
+  const i18n = useI18n();
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();
   const { accessToken } = useAuth();
   const [loaded, setLoaded] = useState<Loaded>();
@@ -138,8 +140,12 @@ export default function GroupVoteScreen() {
   if (!accessToken) {
     return (
       <Screen edges={['bottom']} gap={Spacing.four}>
-        <Message icon="lock-closed-outline">Log in to vote on your group&apos;s plans.</Message>
-        <Button title="Log in" icon="log-in-outline" onPress={() => router.push('/login')} />
+        <Message icon="lock-closed-outline">{i18n.t('voting.login')}</Message>
+        <Button
+          title={i18n.t('account.login')}
+          icon="log-in-outline"
+          onPress={() => router.push('/login')}
+        />
       </Screen>
     );
   }
@@ -147,8 +153,8 @@ export default function GroupVoteScreen() {
   if (!groupId) {
     return (
       <Screen edges={['bottom']} gap={Spacing.four}>
-        <Message icon="people-outline">Open a group to vote on its plans.</Message>
-        <Button title="Go to your groups" onPress={() => router.replace('/groups')} />
+        <Message icon="people-outline">{i18n.t('voting.openGroup')}</Message>
+        <Button title={i18n.t('invite.goToGroups')} onPress={() => router.replace('/groups')} />
       </Screen>
     );
   }
@@ -157,7 +163,7 @@ export default function GroupVoteScreen() {
     return (
       <Screen edges={['bottom']}>
         <ErrorNote>{error}</ErrorNote>
-        <Button title="Try again" variant="secondary" onPress={() => load()} />
+        <Button title={i18n.t('common.retry')} variant="secondary" onPress={() => load()} />
       </Screen>
     );
   }
@@ -165,7 +171,7 @@ export default function GroupVoteScreen() {
   if (!loaded) {
     return (
       <Screen edges={['bottom']}>
-        <ThemedText themeColor="textSecondary">Loading…</ThemedText>
+        <ThemedText themeColor="textSecondary">{i18n.t('common.loading')}</ThemedText>
       </Screen>
     );
   }
@@ -180,10 +186,8 @@ export default function GroupVoteScreen() {
   if (!round || !results) {
     return (
       <Screen edges={['bottom']} gap={Spacing.four}>
-        <Message icon="sparkles-outline">
-          No plans to vote on yet. Plan a night together first, then everyone can vote.
-        </Message>
-        <Button title="Plan a night together" icon="sparkles-outline" onPress={planNight} />
+        <Message icon="sparkles-outline">{i18n.t('voting.noPlans')}</Message>
+        <Button title={i18n.t('groupPlan.together')} icon="sparkles-outline" onPress={planNight} />
       </Screen>
     );
   }
@@ -198,12 +202,10 @@ export default function GroupVoteScreen() {
     <Screen edges={['bottom']}>
       <Card style={styles.header}>
         <ThemedText type="subtitle" accessibilityRole="header">
-          {closed ? 'Voting is closed' : "Vote for the night's plan"}
+          {closed ? i18n.t('voting.closed') : i18n.t('voting.title')}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {closed
-            ? 'The owner closed the vote, so nobody can vote or change their vote any more.'
-            : 'Pick the plan you like most. You can change your vote until the owner closes the vote.'}
+          {closed ? i18n.t('voting.closedHint') : i18n.t('voting.hint')}
         </ThemedText>
         <View style={styles.pills}>
           <Pill
@@ -211,7 +213,9 @@ export default function GroupVoteScreen() {
             tone="accent"
             label={turnout(results.votesCast, results.memberCount)}
           />
-          {closed && <Pill icon="lock-closed-outline" tone="highlight" label="Closed" />}
+          {closed && (
+            <Pill icon="lock-closed-outline" tone="highlight" label={i18n.t('voting.status')} />
+          )}
         </View>
       </Card>
 
@@ -247,18 +251,18 @@ export default function GroupVoteScreen() {
         <Card style={styles.close}>
           {confirmingClose ? (
             <>
-              <ThemedText type="smallBold">Close the vote for everyone?</ThemedText>
+              <ThemedText type="smallBold">{i18n.t('voting.confirm')}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                Nobody can vote or change their vote afterwards.
+                {i18n.t('voting.warning')}
               </ThemedText>
               <Button
-                title="Yes, close the vote"
+                title={i18n.t('voting.yes')}
                 icon="lock-closed-outline"
                 disabled={busy}
                 onPress={() => run((t) => closeVote(t.accessToken, t.groupId, t.roundId))}
               />
               <Button
-                title="Keep voting open"
+                title={i18n.t('voting.keep')}
                 variant="secondary"
                 disabled={busy}
                 onPress={() => setConfirmingClose(false)}
@@ -266,7 +270,7 @@ export default function GroupVoteScreen() {
             </>
           ) : (
             <Button
-              title="Close the vote"
+              title={i18n.t('voting.close')}
               variant="secondary"
               icon="lock-closed-outline"
               onPress={() => setConfirmingClose(true)}
@@ -276,7 +280,7 @@ export default function GroupVoteScreen() {
       )}
 
       <Button
-        title="Refresh the results"
+        title={i18n.t('voting.refresh')}
         variant="secondary"
         icon="refresh"
         onPress={() => load()}
@@ -319,29 +323,30 @@ function VoteFooter({
   busy,
   onVote,
 }: VoteFooterProps) {
+  const i18n = useI18n();
   return (
     <View style={styles.footer}>
       <View style={styles.tally}>
         <Icon name="people-outline" size={18} color="accent" />
         <ThemedText type="smallBold">{voteCount(votes)}</ThemedText>
         {standing && <Pill icon="trophy" tone="highlight" label={standing} />}
-        {mine && <Pill icon="checkmark-circle" tone="success" label="Your vote" />}
+        {mine && <Pill icon="checkmark-circle" tone="success" label={i18n.t('voting.yourVote')} />}
       </View>
       {!closed &&
         (mine ? (
           <Button
-            title="You voted for this plan"
+            title={i18n.t('voting.voted')}
             variant="secondary"
             icon="checkmark"
             disabled
-            accessibilityLabel={`You voted for ${plan.title}`}
+            accessibilityLabel={i18n.t('voting.votedFor', { title: plan.title })}
           />
         ) : (
           <Button
-            title={hasVoted ? 'Change my vote to this plan' : 'Vote for this plan'}
+            title={hasVoted ? i18n.t('voting.switch') : i18n.t('voting.choose')}
             icon="thumbs-up-outline"
             disabled={busy}
-            accessibilityLabel={`${hasVoted ? 'Change my vote to' : 'Vote for'} ${plan.title}`}
+            accessibilityLabel={`${hasVoted ? i18n.t('voting.changeTo') : i18n.t('voting.voteFor')} ${plan.title}`}
             onPress={onVote}
           />
         ))}
