@@ -21,6 +21,7 @@ import { useSyncSavedPlans } from '@/features/plans/use-sync-saved-plans';
 import { useOpenReminders } from '@/features/tonight/use-open-reminders';
 import { useWelcome, WelcomeProvider } from '@/features/welcome/welcome-context';
 import { useTheme } from '@/hooks/use-theme';
+import { LocalizationProvider, useI18n } from '@/i18n';
 
 // Rejects if the splash screen was already hidden (e.g. after a fast refresh); safe to ignore.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -29,9 +30,11 @@ const sentryOn = initSentry();
 
 function RootLayout() {
   return (
-    <ColorSchemeProvider>
-      <ThemedRoot />
-    </ColorSchemeProvider>
+    <LocalizationProvider>
+      <ColorSchemeProvider>
+        <ThemedRoot />
+      </ColorSchemeProvider>
+    </LocalizationProvider>
   );
 }
 
@@ -70,6 +73,7 @@ function ThemedRoot() {
 }
 
 function RootNavigator() {
+  const i18n = useI18n();
   const { status, accessToken } = useAuth();
   const colors = useTheme();
   const { seen: welcomeSeen } = useWelcome();
@@ -102,7 +106,7 @@ function RootNavigator() {
     // Without a back title iOS shows the previous route's name, which for the tabs is "(tabs)".
     <Stack
       screenOptions={{
-        headerBackTitle: 'Back',
+        headerBackTitle: i18n.t('navigation.back'),
         headerTintColor: colors.text,
         headerTitleStyle: { fontFamily: FontFamily.display, fontSize: 22 },
       }}>

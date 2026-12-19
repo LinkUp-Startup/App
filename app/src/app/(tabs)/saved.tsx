@@ -25,6 +25,7 @@ import { isTonight } from '@/features/tonight/night';
 import { TonightView } from '@/features/tonight/tonight-view';
 import { useNow } from '@/features/tonight/use-now';
 import { useTheme } from '@/hooks/use-theme';
+import { useI18n } from '@/i18n';
 import { getSavedPlans, type SavedPlan } from '@/storage/saved-plans';
 
 /**
@@ -32,6 +33,7 @@ import { getSavedPlans, type SavedPlan } from '@/storage/saved-plans';
  * are then synced with the account, which adds plans saved on other devices (#88). On the day of a plan, Tonight mode is at the top.
  */
 export default function SavedPlansScreen() {
+  const i18n = useI18n();
   const { accessToken, user } = useAuth();
   const [plans, setPlans] = useState<SavedPlan[]>();
   // A free account keeps up to 20 plans (#308); the ones it holds are the synced ones.
@@ -97,7 +99,7 @@ export default function SavedPlansScreen() {
     <Screen gap={Spacing.four}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
-          <ThemedText type="subtitle">My plans</ThemedText>
+          <ThemedText type="subtitle">{i18n.t('navigation.saved')}</ThemedText>
           {plans !== undefined && plans.length > 0 && <CountBadge count={plans.length} />}
         </View>
         <ThemedText type="small" themeColor="textSecondary">
@@ -255,7 +257,8 @@ function Notice({
 function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean }) {
   const theme = useTheme();
   const { format } = useMoney();
-  const night = plan.items[0] ? formatNightDate(plan.items[0].startTime) : undefined;
+  const { locale } = useI18n();
+  const night = plan.items[0] ? formatNightDate(plan.items[0].startTime, locale) : undefined;
   const route = plan.items.map((item) => venueLabel(item.venue)).join('  →  ');
   const hasPromotion = plan.items.some((item) => item.venue.isPromoted === true);
 

@@ -1,0 +1,29 @@
+{
+  "navigation": {
+    "back": "Back",
+    "saved": "My plans",
+    "plan": "Plan",
+    "account": "Account"
+  },
+  "common": {
+    "loadingSession": "Loading your session…",
+    "unknownPrice": "price unknown"
+  },
+  "planner": {
+    "title": "Plan your night",
+    "intro": "Tell us your budget, group and what you feel like. We'll put together 2-3 complete plans in Lleida.",
+    "generate": "Generate plans",
+    "startNew": "Start a new plan"
+  },
+  "summary": {
+    "stops": {
+      "one": "%{count} stop",
+      "other": "%{count} stops"
+    },
+    "hours": {
+      "one": "%{value} hour",
+      "other": "%{value} hours"
+    },
+    "totalDistance": "%{distance} total"
+  }
+}

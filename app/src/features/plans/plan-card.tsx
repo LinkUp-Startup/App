@@ -9,13 +9,14 @@ import {
   activityName,
   formatDistance,
   formatTimeRange,
-  planDuration,
+  planDurationHours,
 } from '@/features/plans/format';
 import { useMoney } from '@/features/currency/money-context';
 import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
 import { WeatherLine } from '@/features/plans/weather-line';
 import { VenueSheet } from '@/features/venues/venue-sheet';
 import { useTheme } from '@/hooks/use-theme';
+import { useI18n } from '@/i18n';
 import type { Plan, PlanItem } from '@/types/api';
 
 type PlanCardProps = {
@@ -95,8 +96,10 @@ export function PlanCard({ plan, footer, onSwapStop }: PlanCardProps) {
 /** How long the night is, how many stops, how far in total: one strip with a dot between each. */
 export function SummaryStrip({ plan }: { plan: Plan }) {
   const theme = useTheme();
-  const duration = planDuration(plan);
-  const stops = `${plan.items.length} ${plan.items.length === 1 ? 'stop' : 'stops'}`;
+  const i18n = useI18n();
+  const hours = planDurationHours(plan);
+  const stops = i18n.t('summary.stops', { count: plan.items.length });
+  const distance = formatDistance(plan.totalDistanceKm, i18n.locale);
   const dot = (
     <ThemedText type="label" themeColor="textSecondary">
       •
@@ -105,11 +108,13 @@ export function SummaryStrip({ plan }: { plan: Plan }) {
 
   return (
     <View style={[styles.strip, { backgroundColor: theme.inputFill }]}>
-      {duration && (
+      {hours !== undefined && (
         <>
           <View style={styles.stat}>
             <Icon name="time-outline" size={16} color="accent" />
-            <ThemedText type="label">{duration}</ThemedText>
+            <ThemedText type="label">
+              {i18n.t('summary.hours', { count: hours, value: hours.toLocaleString(i18n.locale) })}
+            </ThemedText>
           </View>
           {dot}
         </>
@@ -121,7 +126,7 @@ export function SummaryStrip({ plan }: { plan: Plan }) {
       {dot}
       <View style={styles.stat}>
         <Icon name="walk" size={16} color="highlight" />
-        <ThemedText type="label">{`${formatDistance(plan.totalDistanceKm)} total`}</ThemedText>
+        <ThemedText type="label">{i18n.t('summary.totalDistance', { distance })}</ThemedText>
       </View>
     </View>
   );

@@ -1,0 +1,29 @@
+{
+  "navigation": {
+    "back": "Enrere",
+    "saved": "Els meus plans",
+    "plan": "Pla",
+    "account": "Compte"
+  },
+  "common": {
+    "loadingSession": "S’està carregant la sessió…",
+    "unknownPrice": "preu desconegut"
+  },
+  "planner": {
+    "title": "Planifica la teva nit",
+    "intro": "Digues-nos quin pressupost tens, quants sou i què us ve de gust fer. Et proposarem 2 o 3 plans complets a Lleida.",
+    "generate": "Genera plans",
+    "startNew": "Crea un altre pla"
+  },
+  "summary": {
+    "stops": {
+      "one": "%{count} parada",
+      "other": "%{count} parades"
+    },
+    "hours": {
+      "one": "%{value} hora",
+      "other": "%{value} hores"
+    },
+    "totalDistance": "%{distance} en total"
+  }
+}

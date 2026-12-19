@@ -57,9 +57,12 @@ export function currencyLabel(code: string) {
  * An amount in a currency with its usual symbol and decimals: "€27.40", "US$29.59", "¥4,766". Falls back to
  * "27.40 XYZ" where the platform can't format the currency.
  */
-export function formatMoney(amount: number, currency: string) {
+export function formatMoney(amount: number, currency: string, locale = 'en') {
   try {
-    return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(amount);
+    return new Intl.NumberFormat(locale === 'en' ? 'en-GB' : locale, {
+      style: 'currency',
+      currency,
+    }).format(amount);
   } catch {
     return `${amount.toFixed(2)} ${currency}`;
   }

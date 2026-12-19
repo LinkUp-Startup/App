@@ -26,26 +26,26 @@ export function formatEuros(amount: number | null | undefined) {
 }
 
 /** "850 m" below a kilometre, "1.3 km" above. */
-export function formatDistance(km: number) {
-  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+export function formatDistance(km: number, locale = 'en') {
+  if (km < 1) return `${Math.round(km * 1000)} m`;
+  return `${km.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })} km`;
 }
 
 /** "Fri 30 Oct": the night a plan is for. */
-export function formatNightDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-GB', {
+export function formatNightDate(iso: string, locale = 'en') {
+  return new Date(iso).toLocaleDateString(locale === 'en' ? 'en-GB' : locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
   });
 }
 
-/** "6.5 hours": from the start of the first stop to the end of the last. Nothing for a plan without stops. */
-export function planDuration(plan: Plan) {
+/** Elapsed hours from the first stop to the last. */
+export function planDurationHours(plan: Plan) {
   if (plan.items.length === 0) return undefined;
   const start = Math.min(...plan.items.map((item) => Date.parse(item.startTime)));
   const end = Math.max(...plan.items.map((item) => Date.parse(item.endTime)));
-  const hours = Math.round(((end - start) / (60 * 60 * 1000)) * 10) / 10;
-  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  return Math.round(((end - start) / (60 * 60 * 1000)) * 10) / 10;
 }
 
 /** Google Maps directions to a stop; opens the Maps app when installed. */
