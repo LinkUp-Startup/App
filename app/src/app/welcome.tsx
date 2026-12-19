@@ -1,3 +1,4 @@
+import { translate, useI18n } from '@/i18n';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
@@ -23,18 +24,30 @@ type Page = { icon: IconName; title: string; text: string };
 export const WelcomePages: Page[] = [
   {
     icon: 'sparkles',
-    title: 'Your night out, planned for you',
-    text: 'Tell us your budget, your group and what you feel like. In a few seconds you get 2-3 complete plans for a night in Lleida.',
+    get title() {
+      return translate('welcome.title');
+    },
+    get text() {
+      return translate('welcome.intro');
+    },
   },
   {
     icon: 'people',
-    title: 'Better with friends',
-    text: 'Send a plan to a friend, or make a group and vote together on where to go.',
+    get title() {
+      return translate('welcome.friends');
+    },
+    get text() {
+      return translate('welcome.together');
+    },
   },
   {
     icon: 'moon',
-    title: 'Ready when you go out',
-    text: 'Save the plans you like: they stay on your phone, even offline. On the night, Tonight mode shows where to go next.',
+    get title() {
+      return translate('welcome.ready');
+    },
+    get text() {
+      return translate('welcome.offline');
+    },
   },
 ];
 
@@ -43,6 +56,7 @@ export const WelcomePages: Page[] = [
  * or Get started goes on to the default preferences, the onboarding's last step (#370).
  */
 export default function WelcomeScreen() {
+  const i18n = useI18n();
   const theme = useTheme();
   // The onboarding ends on the default preferences (#370); Skip leaves out these pages, not that.
   const toPreferences = () => router.push('/welcome-preferences');
@@ -70,7 +84,7 @@ export default function WelcomeScreen() {
             hitSlop={12}
             style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
             <ThemedText type="smallBold" themeColor="highlight">
-              Skip
+              {i18n.t('welcome.skip')}
             </ThemedText>
           </Pressable>
         )}
@@ -85,20 +99,22 @@ export default function WelcomeScreen() {
         testID="welcome-pages">
         {WelcomePages.map((item, index) => (
           <View
-            key={item.title}
-            style={[styles.page, { width }]}
+            key={item.icon}
+            style={{ width }}
             // Only the page on screen is read out.
             accessibilityElementsHidden={index !== page}
             importantForAccessibility={index === page ? 'auto' : 'no-hide-descendants'}>
-            <View style={[styles.art, { backgroundColor: theme.tint }]}>
-              <Icon name={item.icon} size={56} color="onTint" />
-            </View>
-            <ThemedText type="subtitle" accessibilityRole="header" style={styles.centered}>
-              {item.title}
-            </ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.centered}>
-              {item.text}
-            </ThemedText>
+            <ScrollView contentContainerStyle={styles.page}>
+              <View style={[styles.art, { backgroundColor: theme.tint }]}>
+                <Icon name={item.icon} size={56} color="onTint" />
+              </View>
+              <ThemedText type="subtitle" accessibilityRole="header" style={styles.centered}>
+                {item.title}
+              </ThemedText>
+              <ThemedText themeColor="textSecondary" style={styles.centered}>
+                {item.text}
+              </ThemedText>
+            </ScrollView>
           </View>
         ))}
       </ScrollView>
@@ -107,10 +123,13 @@ export default function WelcomeScreen() {
         <View
           style={styles.dots}
           accessible
-          accessibilityLabel={`Page ${page + 1} of ${WelcomePages.length}`}>
+          accessibilityLabel={i18n.t('welcome.page', {
+            page: page + 1,
+            total: WelcomePages.length,
+          })}>
           {WelcomePages.map((item, index) => (
             <View
-              key={item.title}
+              key={item.icon}
               style={[
                 styles.dot,
                 index === page
@@ -121,9 +140,13 @@ export default function WelcomeScreen() {
           ))}
         </View>
         {last ? (
-          <Button title="Get started" icon="sparkles" onPress={toPreferences} />
+          <Button title={i18n.t('welcome.start')} icon="sparkles" onPress={toPreferences} />
         ) : (
-          <Button title="Next" trailingIcon="arrow-forward" onPress={() => goTo(page + 1)} />
+          <Button
+            title={i18n.t('common.next')}
+            trailingIcon="arrow-forward"
+            onPress={() => goTo(page + 1)}
+          />
         )}
       </View>
     </SafeAreaView>
@@ -141,6 +164,8 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
   },
   page: {
+    flexGrow: 1,
+    paddingVertical: Spacing.two,
     alignItems: 'center',
     gap: Spacing.four,
     justifyContent: 'center',

@@ -1,3 +1,4 @@
+import { translate, useI18n } from '@/i18n';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -7,16 +8,19 @@ import type { Venue } from '@/types/api';
 
 /** For compact routes and controls that supply their own screen-reader description. */
 export function venueLabel(venue: Venue) {
-  return venue.isPromoted === true ? `${venue.name} (Sponsored)` : venue.name;
+  return venue.isPromoted === true
+    ? translate('venue.sponsoredName', { name: venue.name })
+    : venue.name;
 }
 
 export function SponsoredLabel({ venue }: { venue: Venue }) {
+  const i18n = useI18n();
   const theme = useTheme();
   if (venue.isPromoted !== true) return null;
 
   return (
     <View style={[styles.badge, { backgroundColor: theme.inputFill, borderColor: theme.border }]}>
-      <ThemedText type="label">Sponsored</ThemedText>
+      <ThemedText type="label">{i18n.t('venue.sponsored')}</ThemedText>
     </View>
   );
 }

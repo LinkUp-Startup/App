@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -40,6 +41,7 @@ export function GroupRatingSummary({
   memberCount,
   onOutdated,
 }: GroupRatingSummaryProps) {
+  const i18n = useI18n();
   const [rating, setRating] = useState<GroupRating>();
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -93,13 +95,12 @@ export function GroupRatingSummary({
         <View accessibilityLiveRegion="polite" style={styles.lines}>
           {current.averageLiked === null ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Nobody has rated it yet. Members rate the stops from their home screen after the
-              night.
+              {i18n.t('ratings.empty')}
             </ThemedText>
           ) : (
             <>
               <ThemedText type="small">
-                {`They liked ${likedPercent(current.averageLiked)} of the stops, on average`}
+                {i18n.t('ratings.average', { value: likedPercent(current.averageLiked) })}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 {ratedLine(current)}
@@ -109,12 +110,12 @@ export function GroupRatingSummary({
         </View>
       ) : loadFailed ? (
         <>
-          <ErrorNote>Couldn&apos;t load how the group rated it.</ErrorNote>
-          <Button title="Try again" variant="secondary" onPress={() => load()} />
+          <ErrorNote>{i18n.t('ratings.failed')}</ErrorNote>
+          <Button title={i18n.t('common.retry')} variant="secondary" onPress={() => load()} />
         </>
       ) : (
         <ThemedText type="small" themeColor="textSecondary">
-          Loading…
+          {i18n.t('common.loading')}
         </ThemedText>
       )}
     </Card>

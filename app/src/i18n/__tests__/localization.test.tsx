@@ -168,7 +168,10 @@ it('submits the original activity identifier from the Spanish Plan tab', async (
     </LocalizationProvider>,
   );
   expect(screen.getByText('Planifica tu noche')).toBeVisible();
-  await user.press(screen.getByRole('checkbox', { name: 'Drinks' }));
+  await user.press(screen.getByRole('button', { name: 'Generar planes' }));
+  expect(screen.getByText('Elige al menos una actividad.')).toBeVisible();
+  expect(router.push).not.toHaveBeenCalled();
+  await user.press(screen.getByRole('checkbox', { name: 'Copas' }));
   await user.press(screen.getByRole('button', { name: 'Generar planes' }));
   const [href] = jest.mocked(router.push).mock.calls[0];
   expect(href).toMatchObject({ pathname: '/plans' });

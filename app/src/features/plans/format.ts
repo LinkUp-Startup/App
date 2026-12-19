@@ -1,18 +1,10 @@
+import { formatMoney } from '@/features/currency/currencies';
+import { translate, getI18n } from '@/i18n';
 import { formatTime } from '@/components/form/time-field';
 import type { Activity, Plan } from '@/types/api';
 
-const ActivityNames: Record<Activity, string> = {
-  dinner: 'Dinner',
-  drinks: 'Drinks',
-  club: 'Club',
-  concert: 'Concert',
-  cinema: 'Cinema',
-  games: 'Games',
-  outdoor: 'Outdoor',
-};
-
 export function activityName(activity: Activity) {
-  return ActivityNames[activity];
+  return translate('activity.' + activity);
 }
 
 /** "20:30-22:00" in the device's time zone. */
@@ -22,17 +14,21 @@ export function formatTimeRange(start: string, end: string) {
 
 /** EUR with cents; missing amounts are unknown, never free. */
 export function formatEuros(amount: number | null | undefined) {
-  return amount == null ? 'price unknown' : `€${amount.toFixed(2)}`;
+  return amount == null
+    ? translate('common.unknownPrice')
+    : getI18n().locale !== 'en'
+      ? formatMoney(amount, 'EUR')
+      : `€${amount.toFixed(2)}`;
 }
 
 /** "850 m" below a kilometre, "1.3 km" above. */
-export function formatDistance(km: number, locale = 'en') {
+export function formatDistance(km: number, locale = getI18n().locale) {
   if (km < 1) return `${Math.round(km * 1000)} m`;
   return `${km.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })} km`;
 }
 
 /** "Fri 30 Oct": the night a plan is for. */
-export function formatNightDate(iso: string, locale = 'en') {
+export function formatNightDate(iso: string, locale = getI18n().locale) {
   return new Date(iso).toLocaleDateString(locale === 'en' ? 'en-GB' : locale, {
     weekday: 'short',
     day: 'numeric',

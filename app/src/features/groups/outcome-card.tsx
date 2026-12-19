@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -18,9 +19,10 @@ type OutcomeCardProps = {
 
 /** How the vote came out: the winner, a tie and what happens next, or that nobody voted. Nothing before an outcome. */
 export function OutcomeCard({ outcome, closed, onPlanAgain }: OutcomeCardProps) {
+  const i18n = useI18n();
   if (outcome.kind === 'pending') return null;
 
-  const { icon, title, text } = describe(outcome, closed);
+  const { icon, title, text } = describe(outcome, closed, i18n);
   // A closed vote that nobody won leaves the group without a plan, so it is offered another round.
   const planAgain = closed && outcome.kind !== 'winner';
 
@@ -37,7 +39,7 @@ export function OutcomeCard({ outcome, closed, onPlanAgain }: OutcomeCardProps) 
         {text}
       </ThemedText>
       {planAgain && (
-        <Button title="Plan another night" icon="sparkles-outline" onPress={onPlanAgain} />
+        <Button title={i18n.t('groupPlan.another')} icon="sparkles-outline" onPress={onPlanAgain} />
       )}
     </Card>
   );
@@ -46,31 +48,32 @@ export function OutcomeCard({ outcome, closed, onPlanAgain }: OutcomeCardProps) 
 function describe(
   outcome: Exclude<VoteOutcome, { kind: 'pending' }>,
   closed: boolean,
+  i18n: ReturnType<typeof useI18n>,
 ): { icon: IconName; title: string; text: string } {
   switch (outcome.kind) {
     case 'winner':
       return {
         icon: 'trophy',
-        title: `Winner: ${outcome.plan.title}`,
+        title: i18n.t('outcome.winner', { value: outcome.plan.title }),
         text: closed
-          ? `The group chose it with ${voteCount(outcome.votes)}.`
-          : `Everyone has voted and it leads with ${voteCount(outcome.votes)}. It is final once the owner closes the vote. Until then, votes can change.`,
+          ? i18n.t('outcome.chosen', { value: voteCount(outcome.votes) })
+          : i18n.t('outcome.leading', { value: voteCount(outcome.votes) }),
       };
     case 'tie':
       return {
         icon: 'trophy',
-        title: "It's a tie",
-        text: `${joinNames(outcome.plans.map((plan) => plan.title))} each have ${voteCount(outcome.votes)}. ${
-          closed
-            ? "There is no deciding vote, so it's up to the group: talk it over, or plan another night."
-            : 'Change a vote to break the tie. The owner can also close the vote as it is, and the group then decides.'
-        }`,
+        title: i18n.t('outcome.tie'),
+        text: i18n.t('outcome.tied', {
+          plans: joinNames(outcome.plans.map((plan) => plan.title)),
+          votes: voteCount(outcome.votes),
+          hint: closed ? i18n.t('outcome.finalTie') : i18n.t('outcome.openTie'),
+        }),
       };
     case 'nobody':
       return {
         icon: 'remove-circle-outline',
-        title: 'No winner',
-        text: 'The vote was closed before anyone voted.',
+        title: i18n.t('outcome.none'),
+        text: i18n.t('outcome.noVotes'),
       };
   }
 }

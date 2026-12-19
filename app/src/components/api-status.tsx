@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -7,14 +8,15 @@ import { useApiHealth, type ApiHealth } from '@/hooks/use-api-health';
 import { useTheme } from '@/hooks/use-theme';
 
 const labels: Record<ApiHealth, string> = {
-  checking: 'Checking API…',
-  online: 'API online',
-  offline: 'API unreachable. Tap to retry',
+  checking: 'api.checking',
+  online: 'api.online',
+  offline: 'api.offline',
 };
 
 /** Development aid: shows whether the backend at EXPO_PUBLIC_API_URL answers /health. */
 export function ApiStatus() {
   const theme = useTheme();
+  const i18n = useI18n();
   const { health, recheck } = useApiHealth();
 
   const dotColor = {
@@ -26,13 +28,13 @@ export function ApiStatus() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${labels[health]}, ${Config.apiUrl}`}
+      accessibilityLabel={`${i18n.t(labels[health])}, ${Config.apiUrl}`}
       onPress={recheck}
       disabled={health === 'checking'}
       style={[styles.container, { backgroundColor: theme.backgroundElement }]}>
       <View style={[styles.dot, { backgroundColor: dotColor }]} />
       <View style={styles.text}>
-        <ThemedText type="smallBold">{labels[health]}</ThemedText>
+        <ThemedText type="smallBold">{i18n.t(labels[health])}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
           {Config.apiUrl}
         </ThemedText>

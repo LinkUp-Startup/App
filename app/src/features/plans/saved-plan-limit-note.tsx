@@ -1,27 +1,29 @@
+import { useI18n } from '@/i18n';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { SavedPlanLimitMessage } from '@/features/plans/saved-plan-limit';
+import { savedPlanLimitMessage } from '@/features/plans/saved-plan-limit';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Under a plan that couldn't go to a full free account (#308): why, and a way to premium. */
 export function SavedPlanLimitNote() {
+  const i18n = useI18n();
   const theme = useTheme();
 
   return (
     <View style={styles.note} accessibilityLiveRegion="polite">
       <ThemedText type="small" themeColor="textSecondary">
-        {SavedPlanLimitMessage}
+        {savedPlanLimitMessage()}
       </ThemedText>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel="Go premium to keep every plan"
+        accessibilityLabel={i18n.t('savedTabs.upgrade')}
         onPress={() => router.navigate('/account')}
         hitSlop={8}>
         <ThemedText type="small" style={{ color: theme.highlight }}>
-          Go premium
+          {i18n.t('common.upgrade')}
         </ThemedText>
       </Pressable>
     </View>

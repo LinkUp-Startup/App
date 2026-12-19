@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable } from 'react-native';
@@ -14,6 +15,7 @@ import type { GroupSummary } from '@/types/api';
 
 /* Your groups: open one to see its members, or create a new one */
 export default function GroupsScreen() {
+  const i18n = useI18n();
   const { accessToken } = useAuth();
   const [groups, setGroups] = useState<GroupSummary[]>();
   const [error, setError] = useState<string>();
@@ -44,40 +46,39 @@ export default function GroupsScreen() {
   if (!accessToken) {
     return (
       <Screen edges={['bottom']}>
-        <ThemedText themeColor="textSecondary">Log in to plan nights with a group.</ThemedText>
-        <Button title="Log in" onPress={() => router.push('/login')} />
+        <ThemedText themeColor="textSecondary">{i18n.t('groups.loginPlan')}</ThemedText>
+        <Button title={i18n.t('account.login')} onPress={() => router.push('/login')} />
       </Screen>
     );
   }
 
   return (
     <Screen edges={['bottom']}>
-      <Button title="Create a group" onPress={() => router.push('/new-group')} />
+      <Button title={i18n.t('groups.create')} onPress={() => router.push('/new-group')} />
 
       {error && (
         <>
           <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
             {error}
           </ThemedText>
-          <Button title="Try again" variant="secondary" onPress={() => load()} />
+          <Button title={i18n.t('common.retry')} variant="secondary" onPress={() => load()} />
         </>
       )}
 
-      {!groups && !error && <ThemedText themeColor="textSecondary">Loading…</ThemedText>}
+      {!groups && !error && (
+        <ThemedText themeColor="textSecondary">{i18n.t('common.loading')}</ThemedText>
+      )}
 
       {groups && (
-        <Section title="Your groups">
+        <Section title={i18n.t('groups.yours')}>
           {groups.length === 0 ? (
-            <ThemedText themeColor="textSecondary">
-              You aren&apos;t in any group yet. Create one with your friends to plan a night
-              together.
-            </ThemedText>
+            <ThemedText themeColor="textSecondary">{i18n.t('groups.none')}</ThemedText>
           ) : (
             groups.map((group) => (
               <Pressable
                 key={group.id}
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${group.name}`}
+                accessibilityLabel={i18n.t('saved.open', { value: group.name })}
                 onPress={() => router.push({ pathname: '/group/[id]', params: { id: group.id } })}>
                 <Row name={group.name} detail={groupSummaryLine(group)} />
               </Pressable>

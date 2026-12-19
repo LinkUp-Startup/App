@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -29,6 +30,7 @@ export function GroupRatingCarousel({
   memberCount,
   onOutdated,
 }: GroupRatingCarouselProps) {
+  const i18n = useI18n();
   // By round, so a night that is added or taken away on a refresh doesn't move the one being looked at
   const [shownId, setShownId] = useState<string>();
   const found = nights.findIndex(({ round }) => round.id === shownId);
@@ -54,17 +56,16 @@ export function GroupRatingCarousel({
         <View style={styles.arrows}>
           <Arrow
             icon="chevron-back"
-            label="Newer night"
+            label={i18n.t('ratings.newer')}
             disabled={index === 0}
             onPress={() => show(index - 1)}
           />
-          <ThemedText
-            type="small"
-            themeColor="textSecondary"
-            accessibilityLiveRegion="polite">{`Night ${index + 1} of ${nights.length}`}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" accessibilityLiveRegion="polite">
+            {i18n.t('ratings.night', { index: index + 1, total: nights.length })}
+          </ThemedText>
           <Arrow
             icon="chevron-forward"
-            label="Older night"
+            label={i18n.t('ratings.older')}
             disabled={index === nights.length - 1}
             onPress={() => show(index + 1)}
           />

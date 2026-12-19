@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { StyleSheet, Switch, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -9,6 +10,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 /** Dark or light mode for the app, kept on this phone. */
 export function DarkModeSwitch() {
+  const i18n = useI18n();
   const theme = useTheme();
   const { colorScheme, setColorScheme } = useColorSchemeChoice();
   const dark = colorScheme === 'dark';
@@ -19,13 +21,13 @@ export function DarkModeSwitch() {
         <Icon name={dark ? 'moon-outline' : 'sunny-outline'} size={22} color="highlight" />
       </View>
       <View style={styles.text}>
-        <ThemedText type="smallBold">Dark mode</ThemedText>
+        <ThemedText type="smallBold">{i18n.t('appearance.dark')}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {dark ? 'Wine and coral, easy on the eyes at night' : 'Light, for planning in daylight'}
+          {dark ? i18n.t('appearance.darkHint') : i18n.t('appearance.lightHint')}
         </ThemedText>
       </View>
       <Switch
-        accessibilityLabel="Dark mode"
+        accessibilityLabel={i18n.t('appearance.dark')}
         value={dark}
         onValueChange={(on) => setColorScheme(on ? 'dark' : 'light')}
         trackColor={{ false: theme.border, true: theme.tint }}

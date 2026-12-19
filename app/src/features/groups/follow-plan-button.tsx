@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -14,6 +15,7 @@ import type { Plan } from '@/types/api';
  * a connection, and opens Tonight mode for it. Every member does this on their own phone.
  */
 export function FollowPlanButton({ plan }: { plan: Plan }) {
+  const i18n = useI18n();
   const { accessToken } = useAuth();
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string>();
@@ -27,7 +29,7 @@ export function FollowPlanButton({ plan }: { plan: Plan }) {
       router.push({ pathname: '/tonight/[id]', params: { id: plan.id } });
     } catch (caught) {
       console.warn('Could not keep the winning plan on this phone', caught);
-      setError("Couldn't keep this plan on your phone. Try again.");
+      setError(i18n.t('groups.saveFailed'));
     } finally {
       setOpening(false);
     }
@@ -37,9 +39,9 @@ export function FollowPlanButton({ plan }: { plan: Plan }) {
     <View style={styles.container}>
       {error && <ErrorNote>{error}</ErrorNote>}
       <Button
-        title={opening ? 'Opening…' : 'Follow this plan'}
+        title={opening ? i18n.t('shared.opening') : i18n.t('groups.follow')}
         icon="navigate"
-        accessibilityHint="Keeps the plan with your plans and opens Tonight mode"
+        accessibilityHint={i18n.t('groups.followHint')}
         disabled={opening}
         onPress={follow}
       />

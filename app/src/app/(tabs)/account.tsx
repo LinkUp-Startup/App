@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -16,17 +17,20 @@ import { currencyLabel, Euro } from '@/features/currency/currencies';
 import { PremiumCard } from '@/features/premium/premium-card';
 
 export default function AccountScreen() {
+  const i18n = useI18n();
   const { user, signOut } = useAuth();
 
   return (
     <Screen gap={Spacing.four}>
-      <PageHeader icon="person-circle-outline" title="Account" />
+      <PageHeader icon="person-circle-outline" title={i18n.t('navigation.account')} />
 
       {user ? (
         <Card style={styles.profile}>
           <Avatar name={user.displayName} size={48} />
           <View style={styles.profileText}>
-            <ThemedText type="smallBold">Signed in as {user.displayName}</ThemedText>
+            <ThemedText type="smallBold">
+              {i18n.t('account.signedIn', { value: user.displayName })}
+            </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {user.email}
             </ThemedText>
@@ -37,13 +41,16 @@ export default function AccountScreen() {
           <View style={styles.guestText}>
             <Icon name="person-outline" size={22} color="highlight" />
             <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
-              You are using LinkUp as a guest. Everything works without an account; log in or create
-              one to keep your plans with you.
+              {i18n.t('account.guest')}
             </ThemedText>
           </View>
-          <Button title="Log in" icon="log-in-outline" onPress={() => router.push('/login')} />
           <Button
-            title="Create account"
+            title={i18n.t('account.login')}
+            icon="log-in-outline"
+            onPress={() => router.push('/login')}
+          />
+          <Button
+            title={i18n.t('account.register')}
             icon="person-add-outline"
             variant="secondary"
             onPress={() => router.push('/register')}
@@ -55,47 +62,47 @@ export default function AccountScreen() {
 
       <View style={styles.links}>
         <LinkRow
-          title="Default preferences"
+          title={i18n.t('account.defaults')}
           icon="options-outline"
-          description="Your usual budget, group, activities and transport"
+          description={i18n.t('account.defaultsHint')}
           onPress={() => router.push('/default-preferences')}
         />
         {user && (
           <LinkRow
-            title="Currency"
+            title={i18n.t('account.currency')}
             icon="cash-outline"
             iconColor="accent"
             description={
               user.isPremium
-                ? `Prices in ${currencyLabel(user.currency ?? Euro)}`
-                : 'Prices in your own currency · Premium'
+                ? i18n.t('account.prices', { value: currencyLabel(user.currency ?? Euro) })
+                : i18n.t('account.currencyPremium')
             }
             onPress={() => router.push('/currency')}
           />
         )}
         {user && (
           <LinkRow
-            title="Friends"
+            title={i18n.t('account.friends')}
             icon="people-outline"
             iconColor="accent"
-            description="Requests, and people to plan nights with"
+            description={i18n.t('account.friendsHint')}
             onPress={() => router.push('/my-friends')}
           />
         )}
         {user && (
           <LinkRow
-            title="Groups"
+            title={i18n.t('account.groups')}
             icon="people-circle-outline"
             iconColor="highlight"
-            description="Plan a night together with your friends"
+            description={i18n.t('account.groupsHint')}
             onPress={() => router.push('/groups')}
           />
         )}
         <LinkRow
-          title="Open a shared link"
+          title={i18n.t('account.openLink')}
           icon="link-outline"
           iconColor="highlight"
-          description="See a plan someone sent you as a link, and save it"
+          description={i18n.t('account.linkHint')}
           onPress={() => router.push('/shared-plan')}
         />
       </View>
@@ -104,7 +111,7 @@ export default function AccountScreen() {
 
       {user && (
         <Button
-          title="Log out"
+          title={i18n.t('account.logout')}
           icon="log-out-outline"
           variant="secondary"
           destructive

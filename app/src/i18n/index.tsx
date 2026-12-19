@@ -6,7 +6,7 @@ import ca from './locales/ca.json';
 import en from './locales/en.json';
 import es from './locales/es.json';
 
-const english = new I18n({ en }, { locale: 'en' });
+export const english = new I18n({ en }, { locale: 'en' });
 const TranslationContext = createContext(english);
 
 function deviceTranslations(previous = english) {
@@ -24,14 +24,37 @@ function deviceTranslations(previous = english) {
   }
 }
 
+// Synchronous access for validators, calendar events and notifications outside React.
+// The app has one root provider and follows the device, including on resume.
+let current = english;
+export function getI18n() {
+  return current;
+}
+export function displayLocale() {
+  return current.locale === 'en' ? 'en-GB' : current.locale;
+}
+/** Editable numeric fields accept either decimal separator and never grouping separators. */
+export function formatInputNumber(value: number) {
+  return value.toLocaleString(displayLocale(), { useGrouping: false, maximumFractionDigits: 20 });
+}
+
+export function translate(key: string, options?: Parameters<I18n['t']>[1]): string {
+  return current.t(key, options);
+}
+
+function refreshLanguage() {
+  current = deviceTranslations(current);
+  return current;
+}
+
 export function LocalizationProvider({ children }: { children: ReactNode }) {
-  const [i18n, setI18n] = useState(deviceTranslations);
+  const [i18n, setI18n] = useState(refreshLanguage);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') setI18n(deviceTranslations(i18n));
+      if (state === 'active') setI18n(refreshLanguage());
     });
     return () => subscription.remove();
-  }, [i18n]);
+  }, []);
 
   return <TranslationContext.Provider value={i18n}>{children}</TranslationContext.Provider>;
 }
