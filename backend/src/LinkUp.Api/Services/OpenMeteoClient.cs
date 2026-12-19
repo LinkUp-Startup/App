@@ -17,7 +17,16 @@ public sealed class OpenMeteoClient(HttpClient http, IOptions<WeatherOptions> op
         var settings = options.Value;
         var url = FormattableString.Invariant(
             $"forecast?latitude={settings.Latitude}&longitude={settings.Longitude}&timezone=GMT&timeformat=unixtime&hourly={Variables}&start_hour={firstEnd.UtcDateTime:yyyy-MM-ddTHH:mm}&end_hour={lastEnd.UtcDateTime:yyyy-MM-ddTHH:mm}");
-        var response = await http.GetFromJsonAsync<Response>(url, cancellationToken);
+        Response? response;
+        try
+        {
+            response = await http.GetFromJsonAsync<Response>(url, cancellationToken);
+        }
+        catch (InvalidOperationException ex) when (ex.InnerException is ArgumentException)
+        {
+            // HttpClient wraps an unsupported response charset before JSON parsing starts.
+            throw new InvalidDataException("Invalid forecast response encoding.", ex);
+        }
         var count = (int)(lastEnd - firstEnd).TotalHours + 1;
         if (response?.Hourly is not { } data || data.Time?.Length != count ||
             data.Probability?.Length != count || data.Precipitation?.Length != count)
