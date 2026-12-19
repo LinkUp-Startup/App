@@ -1,0 +1,29 @@
+{
+  "navigation": {
+    "back": "Atrás",
+    "saved": "Mis planes",
+    "plan": "Plan",
+    "account": "Cuenta"
+  },
+  "common": {
+    "loadingSession": "Cargando tu sesión…",
+    "unknownPrice": "precio desconocido"
+  },
+  "planner": {
+    "title": "Planifica tu noche",
+    "intro": "Cuéntanos qué presupuesto tienes, cuántos sois y qué os apetece hacer. Te propondremos 2 o 3 planes completos en Lleida.",
+    "generate": "Generar planes",
+    "startNew": "Crear otro plan"
+  },
+  "summary": {
+    "stops": {
+      "one": "%{count} parada",
+      "other": "%{count} paradas"
+    },
+    "hours": {
+      "one": "%{value} hora",
+      "other": "%{value} horas"
+    },
+    "totalDistance": "%{distance} en total"
+  }
+}
