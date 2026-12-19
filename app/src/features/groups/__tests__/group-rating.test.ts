@@ -60,6 +60,17 @@ describe('the group rating', () => {
       body: 'On average they liked 75% of the stops. 2 of 3 members rated it.',
     });
   });
+
+  it('tells a night nobody liked apart from one nobody rated', () => {
+    const plan = round(now).plans[1]!;
+
+    expect(ratingNotice('Friday crew', plan, rating(0, 1)).body).toBe(
+      'On average they liked 0% of the stops. 1 of 3 members rated it.',
+    );
+    expect(ratingNotice('Friday crew', plan, rating(null, 0)).body).toBe(
+      '0 of 3 members rated it.',
+    );
+  });
 });
 
 describe('recent group nights', () => {
