@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, StyleSheet, View } from 'react-native';
@@ -38,6 +39,7 @@ type Friends =
  * opens, so it starts from a fresh friends list.
  */
 export function ShareSheet({ plan, accessToken, visible, onShareLink, onClose }: Props) {
+  const i18n = useI18n();
   const theme = useTheme();
   const [friends, setFriends] = useState<Friends>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -62,13 +64,13 @@ export function ShareSheet({ plan, accessToken, visible, onShareLink, onClose }:
       await sendToFriend(plan, friend.userId, accessToken);
       setSends((current) => ({ ...current, [friend.userId]: 'sent' }));
       // The button the person pressed only changes its name: say that it worked.
-      announce(`Sent to ${friend.displayName}`);
+      announce(i18n.t('share.sentTo', { value: friend.displayName }));
     } catch (error) {
       console.warn('Could not send plan', error);
       const message =
         error instanceof ApiError && error.status === 403
-          ? `You and ${friend.displayName} are no longer friends.`
-          : `Couldn't send it to ${friend.displayName}. Check your connection and try again.`;
+          ? i18n.t('share.lost', { value: friend.displayName })
+          : i18n.t('share.sendFailed', { value: friend.displayName });
       setSends((current) => ({ ...current, [friend.userId]: { error: message } }));
     }
   }
@@ -81,15 +83,15 @@ export function ShareSheet({ plan, accessToken, visible, onShareLink, onClose }:
       onRequestClose={onClose}>
       <Screen>
         <ThemedText type="subtitle" accessibilityRole="header">
-          Share {plan.title}
+          {i18n.t('share.share', { value: plan.title })}
         </ThemedText>
 
         <View style={styles.section}>
           <ThemedText type="smallBold" accessibilityRole="header">
-            Send to a friend
+            {i18n.t('share.friend')}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            It shows up in their LinkUp app with your name, and they can save their own copy.
+            {i18n.t('share.hint')}
           </ThemedText>
           {friends.status === 'loading' && (
             <View style={styles.center} accessibilityLiveRegion="polite">
@@ -102,7 +104,7 @@ export function ShareSheet({ plan, accessToken, visible, onShareLink, onClose }:
                 {friends.message}
               </ThemedText>
               <Button
-                title="Try again"
+                title={i18n.t('common.retry')}
                 variant="secondary"
                 onPress={() => {
                   setFriends({ status: 'loading' });
@@ -113,11 +115,9 @@ export function ShareSheet({ plan, accessToken, visible, onShareLink, onClose }:
           )}
           {friends.status === 'ready' && friends.friends.length === 0 && (
             <>
-              <ThemedText themeColor="textSecondary">
-                You haven&apos;t added any friends yet.
-              </ThemedText>
+              <ThemedText themeColor="textSecondary">{i18n.t('share.none')}</ThemedText>
               <Button
-                title="Add friends"
+                title={i18n.t('navigation.addFriends')}
                 variant="secondary"
                 onPress={() => {
                   onClose();
@@ -138,12 +138,18 @@ export function ShareSheet({ plan, accessToken, visible, onShareLink, onClose }:
                       {friend.displayName}
                     </ThemedText>
                     <Button
-                      title={state === 'sent' ? 'Sent' : state === 'sending' ? 'Sending…' : 'Send'}
+                      title={
+                        state === 'sent'
+                          ? i18n.t('share.sent')
+                          : state === 'sending'
+                            ? i18n.t('friends.sending')
+                            : i18n.t('share.send')
+                      }
                       variant={state === 'sent' ? 'secondary' : 'primary'}
                       accessibilityLabel={
                         state === 'sent'
-                          ? `Sent to ${friend.displayName}`
-                          : `Send to ${friend.displayName}`
+                          ? i18n.t('share.sentTo', { value: friend.displayName })
+                          : i18n.t('share.sendTo', { value: friend.displayName })
                       }
                       disabled={state === 'sending' || state === 'sent'}
                       onPress={() => send(friend)}
@@ -161,13 +167,13 @@ export function ShareSheet({ plan, accessToken, visible, onShareLink, onClose }:
 
         <View style={styles.section}>
           <ThemedText type="smallBold" accessibilityRole="header">
-            Share a link
+            {i18n.t('share.link')}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Anyone with the link can see the plan on the LinkUp website, no account needed.
+            {i18n.t('share.public')}
           </ThemedText>
           <Button
-            title="Share a link"
+            title={i18n.t('share.link')}
             icon="link-outline"
             variant="secondary"
             onPress={() => {
@@ -178,7 +184,7 @@ export function ShareSheet({ plan, accessToken, visible, onShareLink, onClose }:
           />
         </View>
 
-        <Button title="Done" variant="secondary" onPress={onClose} />
+        <Button title={i18n.t('common.done')} variant="secondary" onPress={onClose} />
       </Screen>
     </Modal>
   );

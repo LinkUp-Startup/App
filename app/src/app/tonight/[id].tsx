@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -13,6 +14,7 @@ import { getSavedPlan, type SavedPlan } from '@/storage/saved-plans';
  * Reads the plan saved on the phone, so it keeps working without a connection.
  */
 export default function TonightScreen() {
+  const i18n = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   // undefined while loading, null when the plan isn't saved (anymore).
   const [plan, setPlan] = useState<SavedPlan | null>();
@@ -31,8 +33,12 @@ export default function TonightScreen() {
   if (plan === null)
     return (
       <Screen edges={['bottom']}>
-        <ThemedText themeColor="textSecondary">This plan is no longer saved.</ThemedText>
-        <Button title="Back" variant="secondary" onPress={() => router.back()} />
+        <ThemedText themeColor="textSecondary">{i18n.t('savedPlan.gone')}</ThemedText>
+        <Button
+          title={i18n.t('navigation.back')}
+          variant="secondary"
+          onPress={() => router.back()}
+        />
       </Screen>
     );
 

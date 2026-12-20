@@ -79,6 +79,8 @@ describe('share image', () => {
       'Figtree',
     ]);
     expect(readFile).toHaveBeenCalledTimes(3);
-    expect(String(readFile.mock.calls[0][0])).toMatch(/assets\/fonts\/BigShoulders-Black\.ttf$/);
+    expect(String(readFile.mock.calls[0][0]).replaceAll('\\', '/')).toMatch(
+      /assets\/fonts\/BigShoulders-Black\.ttf$/,
+    );
   });
 });

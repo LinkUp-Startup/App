@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Linking, StyleSheet, View } from 'react-native';
@@ -30,6 +31,7 @@ import type { Plan } from '@/types/api';
  * friend (#207). Both start from the share popup.
  */
 export default function SavedPlanScreen() {
+  const i18n = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   // undefined while loading, null when the plan isn't saved (anymore).
   const [plan, setPlan] = useState<SavedPlan | null>();
@@ -62,14 +64,10 @@ export default function SavedPlanScreen() {
 
   function share() {
     if (!accessToken) {
-      Alert.alert(
-        'Log in to share',
-        'Sharing sends your plan to a friend or opens it on the LinkUp website, so the plan needs to be in your account. Your saved plans move to your account when you log in.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Log in', onPress: () => router.push('/login') },
-        ],
-      );
+      Alert.alert(i18n.t('savedPlan.login'), i18n.t('savedPlan.hint'), [
+        { text: i18n.t('common.cancel'), style: 'cancel' },
+        { text: i18n.t('account.login'), onPress: () => router.push('/login') },
+      ]);
       return;
     }
     setShareFailed(null);
@@ -86,7 +84,7 @@ export default function SavedPlanScreen() {
       })
       .catch((error: unknown) => {
         console.warn('Could not share plan', error);
-        setShareFailed("Couldn't create a share link. Check your connection and try again.");
+        setShareFailed(i18n.t('savedPlan.failed'));
       })
       .finally(() => setSharing(false));
   }
@@ -97,24 +95,18 @@ export default function SavedPlanScreen() {
     addPlanToCalendar(saved, format)
       .then((result) => {
         if (result.status === 'added')
-          setCalendarMessage(
-            `Added ${result.count} ${result.count === 1 ? 'event' : 'events'} to your calendar.`,
-          );
+          setCalendarMessage(i18n.t('savedPlan.calendar', { count: result.count }));
         else if (result.status === 'no-calendar')
-          setCalendarMessage('No calendar on this phone can take new events.');
+          setCalendarMessage(i18n.t('savedPlan.noCalendar'));
         else
-          Alert.alert(
-            'Calendar access is off',
-            'To add plans to your calendar, allow LinkUp to use your calendar in Settings.',
-            [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Open Settings', onPress: () => void Linking.openSettings() },
-            ],
-          );
+          Alert.alert(i18n.t('savedPlan.access'), i18n.t('savedPlan.permission'), [
+            { text: i18n.t('common.cancel'), style: 'cancel' },
+            { text: i18n.t('savedPlan.settings'), onPress: () => void Linking.openSettings() },
+          ]);
       })
       .catch((error: unknown) => {
         console.warn('Could not add plan to calendar', error);
-        setCalendarMessage("Couldn't add the plan to your calendar. Try again.");
+        setCalendarMessage(i18n.t('savedPlan.calendarFailed'));
       })
       .finally(() => setAddingToCalendar(false));
   }
@@ -129,12 +121,15 @@ export default function SavedPlanScreen() {
         if (await remindersOn(option.id)) await turnOnReminders(option);
         await reload();
         const name = index === null ? undefined : option.items[index]?.venue.name;
-        setSwapMessage({ text: name ? `Swapped to ${name}.` : 'Stop swapped.', failed: false });
+        setSwapMessage({
+          text: name ? i18n.t('savedPlan.swapped', { venue: name }) : i18n.t('savedPlan.changed'),
+          failed: false,
+        });
       })
       .catch((error: unknown) => {
         console.warn('Could not save the swapped plan', error);
         setSwapMessage({
-          text: `Couldn't save the change to "${saved.title}". Try again.`,
+          text: i18n.t('savedPlan.swapFailed', { venue: saved.title }),
           failed: true,
         });
       });
@@ -142,10 +137,10 @@ export default function SavedPlanScreen() {
 
   function confirmStopSharing(saved: SavedPlan) {
     if (!accessToken) return;
-    Alert.alert('Stop sharing this plan?', 'The link stops working for everyone who has it.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(i18n.t('savedPlan.stopQuestion'), i18n.t('savedPlan.warning'), [
+      { text: i18n.t('common.cancel'), style: 'cancel' },
       {
-        text: 'Stop sharing',
+        text: i18n.t('savedPlan.stop'),
         style: 'destructive',
         onPress: () => {
           setShareFailed(null);
@@ -153,7 +148,7 @@ export default function SavedPlanScreen() {
             .then(reload)
             .catch((error: unknown) => {
               console.warn('Could not stop sharing plan', error);
-              setShareFailed("Couldn't stop sharing. Check your connection and try again.");
+              setShareFailed(i18n.t('savedPlan.stopFailed'));
             });
         },
       },
@@ -161,29 +156,33 @@ export default function SavedPlanScreen() {
   }
 
   function confirmDelete(saved: SavedPlan) {
-    const where = accessToken ? 'your account and this device' : 'this device';
-    Alert.alert('Delete this plan?', `"${saved.title}" will be removed from ${where}.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          setDeleteFailed(false);
-          removePlanFor(saved.id, accessToken)
-            .then(() => {
-              // The reminders of a deleted plan would point at nothing.
-              turnOffReminders(saved.id).catch((error: unknown) =>
-                console.warn('Could not cancel reminders', error),
-              );
-              router.back();
-            })
-            .catch((error: unknown) => {
-              console.warn('Could not delete saved plan', error);
-              setDeleteFailed(true);
-            });
+    const where = accessToken ? i18n.t('savedPlan.both') : i18n.t('savedPlan.device');
+    Alert.alert(
+      i18n.t('savedPlan.deleteQuestion'),
+      i18n.t('savedPlan.deleteHint', { title: saved.title, location: where }),
+      [
+        { text: i18n.t('common.cancel'), style: 'cancel' },
+        {
+          text: i18n.t('savedPlan.delete'),
+          style: 'destructive',
+          onPress: () => {
+            setDeleteFailed(false);
+            removePlanFor(saved.id, accessToken)
+              .then(() => {
+                // The reminders of a deleted plan would point at nothing.
+                turnOffReminders(saved.id).catch((error: unknown) =>
+                  console.warn('Could not cancel reminders', error),
+                );
+                router.back();
+              })
+              .catch((error: unknown) => {
+                console.warn('Could not delete saved plan', error);
+                setDeleteFailed(true);
+              });
+          },
         },
-      },
-    ]);
+      ],
+    );
   }
 
   if (plan === undefined) return <Screen edges={['bottom']}>{null}</Screen>;
@@ -191,8 +190,12 @@ export default function SavedPlanScreen() {
   if (plan === null) {
     return (
       <Screen edges={['bottom']}>
-        <ThemedText themeColor="textSecondary">This plan is no longer saved.</ThemedText>
-        <Button title="Back to My plans" variant="secondary" onPress={() => router.back()} />
+        <ThemedText themeColor="textSecondary">{i18n.t('savedPlan.gone')}</ThemedText>
+        <Button
+          title={i18n.t('savedPlan.back')}
+          variant="secondary"
+          onPress={() => router.back()}
+        />
       </Screen>
     );
   }
@@ -202,7 +205,7 @@ export default function SavedPlanScreen() {
       <View style={[styles.savedPill, { backgroundColor: theme.inputFill }]}>
         <Icon name="bookmark" size={14} color="tint" />
         <ThemedText type="label" themeColor="textSecondary">
-          Saved on {formatNightDate(plan.savedAt)}
+          {i18n.t('savedPlan.date', { date: formatNightDate(plan.savedAt) })}
         </ThemedText>
       </View>
       <PlanCard
@@ -212,12 +215,12 @@ export default function SavedPlanScreen() {
           <>
             {isTonight(plan, now) && (
               <Button
-                title="Open Tonight mode"
+                title={i18n.t('savedPlan.tonight')}
                 onPress={() => router.push({ pathname: '/tonight/[id]', params: { id: plan.id } })}
               />
             )}
             <Button
-              title={sharing ? 'Getting link…' : 'Share plan'}
+              title={sharing ? i18n.t('savedPlan.getting') : i18n.t('savedPlan.share')}
               icon="share-outline"
               disabled={sharing}
               onPress={share}
@@ -231,11 +234,11 @@ export default function SavedPlanScreen() {
                   ]}>
                   <Icon name="link-outline" size={18} color="accent" />
                   <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
-                    Shared: anyone with the link can see this plan.
+                    {i18n.t('savedPlan.public')}
                   </ThemedText>
                 </View>
                 <Button
-                  title="Stop sharing"
+                  title={i18n.t('savedPlan.stop')}
                   icon="close-circle-outline"
                   variant="secondary"
                   onPress={() => confirmStopSharing(plan)}
@@ -249,7 +252,7 @@ export default function SavedPlanScreen() {
             )}
             <ReminderSwitch plan={plan} now={now} />
             <Button
-              title={addingToCalendar ? 'Adding to calendar…' : 'Add to calendar'}
+              title={addingToCalendar ? i18n.t('savedPlan.adding') : i18n.t('savedPlan.add')}
               icon="calendar-outline"
               variant="secondary"
               disabled={addingToCalendar}
@@ -269,7 +272,7 @@ export default function SavedPlanScreen() {
               </ThemedText>
             )}
             <Button
-              title="Delete plan"
+              title={i18n.t('savedPlan.deletePlan')}
               icon="trash-outline"
               variant="secondary"
               destructive
@@ -277,7 +280,7 @@ export default function SavedPlanScreen() {
             />
             {deleteFailed && (
               <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
-                Couldn&apos;t delete this plan. Check your connection and try again.
+                {i18n.t('savedPlan.deleteFailed')}
               </ThemedText>
             )}
           </>

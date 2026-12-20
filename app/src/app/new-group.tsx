@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -16,6 +17,7 @@ import type { Friend } from '@/types/api';
 
 /* Name a new group and pick the friends to add. You become its owner. */
 export default function NewGroupScreen() {
+  const i18n = useI18n();
   const { accessToken } = useAuth();
   const [name, setName] = useState('');
   const [friends, setFriends] = useState<Friend[]>();
@@ -39,9 +41,9 @@ export default function NewGroupScreen() {
   async function create() {
     if (!accessToken) return;
     const trimmed = name.trim();
-    if (trimmed.length === 0) return setNameError('Give the group a name.');
+    if (trimmed.length === 0) return setNameError(i18n.t('newGroup.required'));
     if (trimmed.length > GroupNameMaxLength) {
-      return setNameError(`A group name is at most ${GroupNameMaxLength} characters.`);
+      return setNameError(i18n.t('newGroup.max', { value: GroupNameMaxLength }));
     }
     setNameError(undefined);
     setError(undefined);
@@ -59,8 +61,8 @@ export default function NewGroupScreen() {
   if (!accessToken) {
     return (
       <Screen edges={['bottom']}>
-        <ThemedText themeColor="textSecondary">Log in to create a group.</ThemedText>
-        <Button title="Log in" onPress={() => router.push('/login')} />
+        <ThemedText themeColor="textSecondary">{i18n.t('newGroup.login')}</ThemedText>
+        <Button title={i18n.t('account.login')} onPress={() => router.push('/login')} />
       </Screen>
     );
   }
@@ -69,32 +71,29 @@ export default function NewGroupScreen() {
 
   return (
     <Screen edges={['bottom']}>
-      <FormField label="Group name" error={nameError}>
+      <FormField label={i18n.t('newGroup.name')} error={nameError}>
         <TextField
-          accessibilityLabel="Group name"
+          accessibilityLabel={i18n.t('newGroup.name')}
           value={name}
           onChangeText={setName}
-          placeholder="e.g. Friday crew"
+          placeholder={i18n.t('newGroup.example')}
           maxLength={GroupNameMaxLength + 10}
           invalid={!!nameError}
         />
       </FormField>
 
-      <FormField label="Friends to add">
+      <FormField label={i18n.t('newGroup.friends')}>
         {friendsError ? (
           <ThemedText type="small" themeColor="danger">
             {friendsError}
           </ThemedText>
         ) : !friends ? (
-          <ThemedText themeColor="textSecondary">Loading your friends…</ThemedText>
+          <ThemedText themeColor="textSecondary">{i18n.t('newGroup.loading')}</ThemedText>
         ) : friends.length === 0 ? (
           <>
-            <ThemedText themeColor="textSecondary">
-              You don&apos;t have friends on LinkUp yet. You can still create the group just for
-              you.
-            </ThemedText>
+            <ThemedText themeColor="textSecondary">{i18n.t('newGroup.none')}</ThemedText>
             <Button
-              title="Add friends"
+              title={i18n.t('navigation.addFriends')}
               variant="secondary"
               onPress={() => router.push('/friends')}
             />
@@ -114,7 +113,7 @@ export default function NewGroupScreen() {
         </ThemedText>
       )}
       <Button
-        title={creating ? 'Creating…' : 'Create group'}
+        title={creating ? i18n.t('newGroup.creating') : i18n.t('newGroup.create')}
         disabled={creating}
         onPress={create}
       />

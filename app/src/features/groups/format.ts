@@ -1,41 +1,47 @@
+import { translate, displayLocale } from '@/i18n';
 import { formatNightDate } from '@/features/plans/format';
 import type { GroupPlanRound, GroupSummary } from '@/types/api';
 
 export function memberCount(count: number) {
-  return count === 1 ? '1 member' : `${count} members`;
+  return translate('groups.memberCount', { count: count });
 }
 
 export function voteCount(count: number) {
-  return count === 1 ? '1 vote' : `${count} votes`;
+  return translate('groups.voteCount', { count: count });
 }
 
 /* "2 of 4 voted" */
 export function turnout(votesCast: number, memberCount: number) {
-  return `${votesCast} of ${memberCount} voted`;
+  return translate('groups.turnout', { votes: votesCast, members: memberCount });
 }
 
 /* "3 members · You own it" */
 export function groupSummaryLine(group: GroupSummary) {
   return group.myRole === 'owner'
-    ? `${memberCount(group.memberCount)} · You own it`
+    ? translate('groups.owned', { name: memberCount(group.memberCount) })
     : memberCount(group.memberCount);
 }
 
 export function people(count: number) {
-  return count === 1 ? '1 person' : `${count} people`;
+  return translate('common.people', { count: count });
 }
 
 /* "By Ann · Wed 18 Nov, 19:30 · for 3 people" */
 export function roundLine(round: GroupPlanRound, myUserId: string | undefined) {
   const author =
     round.createdBy == null
-      ? 'By a former member'
+      ? translate('groups.former')
       : round.createdBy.userId === myUserId
-        ? 'By you'
-        : `By ${round.createdBy.displayName}`;
-  const time = new Date(round.createdAt).toLocaleTimeString('en-GB', {
+        ? translate('groups.byYou')
+        : translate('groups.by', { name: round.createdBy.displayName });
+  const time = new Date(round.createdAt).toLocaleTimeString(displayLocale(), {
     hour: '2-digit',
     minute: '2-digit',
   });
-  return `${author} · ${formatNightDate(round.createdAt)}, ${time} · for ${people(round.groupSize)}`;
+  return translate('groups.details', {
+    author: author,
+    date: formatNightDate(round.createdAt),
+    time: time,
+    people: people(round.groupSize),
+  });
 }

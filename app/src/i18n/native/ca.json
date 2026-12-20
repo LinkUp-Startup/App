@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "LinkUp fa servir la ubicació per planificar una sortida des d’on ets.",
+    "NSCalendarsUsageDescription": "LinkUp afegeix les parades del teu pla al calendari.",
+    "NSCalendarsFullAccessUsageDescription": "LinkUp afegeix les parades del teu pla al calendari."
+  }
+}

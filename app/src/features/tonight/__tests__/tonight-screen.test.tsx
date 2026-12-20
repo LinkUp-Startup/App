@@ -1,7 +1,8 @@
-import { act, render, screen, userEvent, within } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AppState, Linking, Platform } from 'react-native';
 
+import { getWalkingRoute } from '@/api/routes';
 import TonightScreen from '@/app/tonight/[id]';
 import { Colors } from '@/constants/theme';
 import { tapasPlan } from '@/features/plans/__tests__/fixtures/plans';
@@ -9,10 +10,15 @@ import * as storage from '@/storage/saved-plans';
 import type { Plan } from '@/types/api';
 
 // The map asks the server for walking paths; these tests are about the countdown, so it has none to give.
+const mockAuth = { accessToken: null as string | null };
 jest.mock('@/api/routes', () => ({
   getWalkingRoute: jest.fn().mockRejectedValue(new Error('none')),
 }));
-jest.mock('@/features/auth/auth-context', () => ({ useAuth: () => ({ accessToken: null }) }));
+jest.mock('@/features/auth/auth-context', () => ({ useAuth: () => mockAuth }));
+const mockPosition = { value: undefined as { latitude: number; longitude: number } | undefined };
+jest.mock('@/features/tonight/use-my-position', () => ({
+  useMyPosition: () => mockPosition.value,
+}));
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn() },
@@ -171,6 +177,94 @@ describe('TonightScreen', () => {
     expect(
       screen.getAllByTestId('map-marker').map((pin) => pin.props.pinColor === Colors.light.tint),
     ).toEqual([false, true, false]);
+  });
+
+  it('tells how long the walk to the next stop is, once known', async () => {
+    at('2026-10-30T20:35:00Z');
+    mockAuth.accessToken = 'token-1';
+    jest.mocked(getWalkingRoute).mockResolvedValue({
+      legs: [
+        {
+          fromVenueId: 22,
+          toVenueId: 6,
+          distanceMeters: 910,
+          durationSeconds: 660,
+          encodedPolyline: '_p~iF~ps|U_ulLnnqC',
+        },
+        {
+          fromVenueId: 6,
+          toVenueId: 9,
+          distanceMeters: 300,
+          durationSeconds: 240,
+          encodedPolyline: '_p~iF~ps|U_ulLnnqC',
+        },
+      ],
+    });
+    await open(threeStops);
+
+    // At the first stop, the walk that comes next is to the second
+    expect(await screen.findByText('11 min walk to Pub Legend, 910 m')).toBeOnTheScreen();
+    mockAuth.accessToken = null;
+  });
+
+  it('has no walk time before the first stop when the position is not known', async () => {
+    at('2026-10-30T18:00:00Z');
+    mockAuth.accessToken = 'token-1';
+    jest.mocked(getWalkingRoute).mockResolvedValue({ legs: [] });
+    await open(threeStops);
+
+    await waitFor(() => expect(getWalkingRoute).toHaveBeenCalled());
+    expect(screen.queryByText(/min walk to/)).toBeNull();
+    mockAuth.accessToken = null;
+  });
+
+  it('draws the way from where the person is to the first stop, and tells how long it takes', async () => {
+    at('2026-10-30T18:00:00Z');
+    mockAuth.accessToken = 'token-1';
+    mockPosition.value = { latitude: 41.602, longitude: 0.601 };
+    jest.mocked(getWalkingRoute).mockResolvedValue({
+      legs: [
+        {
+          fromVenueId: 22,
+          toVenueId: 6,
+          distanceMeters: 910,
+          durationSeconds: 660,
+          encodedPolyline: '_p~iF~ps|U_ulLnnqC',
+        },
+      ],
+      originLeg: {
+        toVenueId: 22,
+        distanceMeters: 300,
+        durationSeconds: 240,
+        encodedPolyline: '_p~iF~ps|U_ulLnnqC',
+      },
+    });
+    await open(threeStops);
+
+    expect(await screen.findByText('4 min walk to Teresa Carles, 300 m')).toBeOnTheScreen();
+    expect(screen.getByTestId('origin-route-line')).toBeOnTheScreen();
+    mockPosition.value = undefined;
+    mockAuth.accessToken = null;
+  });
+
+  it('draws the way from where the person is to the second stop between the stops', async () => {
+    at('2026-10-30T21:05:00Z');
+    mockAuth.accessToken = 'token-1';
+    mockPosition.value = { latitude: 41.605, longitude: 0.6 };
+    jest.mocked(getWalkingRoute).mockResolvedValue({
+      legs: [],
+      originLeg: {
+        toVenueId: 6,
+        distanceMeters: 450,
+        durationSeconds: 330,
+        encodedPolyline: '_p~iF~ps|U_ulLnnqC',
+      },
+    });
+    await open(threeStops);
+
+    expect(await screen.findByText('6 min walk to Pub Legend, 450 m')).toBeOnTheScreen();
+    mockPosition.value = undefined;
+    mockAuth.accessToken = null;
   });
 
   it('takes the map away when the night is over', async () => {

@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "LinkUp uses your location to plan a night that starts where you are.",
+    "NSCalendarsUsageDescription": "LinkUp adds the stops of your plan to your calendar.",
+    "NSCalendarsFullAccessUsageDescription": "LinkUp adds the stops of your plan to your calendar."
+  }
+}

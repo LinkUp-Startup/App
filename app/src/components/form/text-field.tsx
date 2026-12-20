@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { useState } from 'react';
 import {
   Keyboard,
@@ -36,6 +37,7 @@ export function TextField({
   onBlur,
   ...rest
 }: TextFieldProps) {
+  const i18n = useI18n();
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   // The number pads and the multi-line keyboard have no key that closes the keyboard, so while one is open the
@@ -46,7 +48,7 @@ export function TextField({
   const done = needsDone ? (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Done"
+      accessibilityLabel={i18n.t('common.done')}
       hitSlop={10}
       onPress={() => Keyboard.dismiss()}
       style={({ pressed }) => [
@@ -54,7 +56,7 @@ export function TextField({
         { backgroundColor: theme.tint, opacity: pressed ? 0.7 : 1 },
       ]}>
       <ThemedText type="label" themeColor="onTint" maxFontSizeMultiplier={1.2}>
-        Done
+        {i18n.t('common.done')}
       </ThemedText>
     </Pressable>
   ) : null;

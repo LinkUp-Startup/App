@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -26,6 +27,7 @@ type StartLocationFieldProps = {
  * city centre. The native version in start-location-field.tsx has the map.
  */
 export function StartLocationField({ value, onChange, radiusKm }: StartLocationFieldProps) {
+  const i18n = useI18n();
   const [named, setNamed] = useState<{ point: GeoPoint; name: string | undefined }>();
   const [message, setMessage] = useState<string>();
   const [locating, setLocating] = useState(false);
@@ -61,12 +63,15 @@ export function StartLocationField({ value, onChange, radiusKm }: StartLocationF
     <View style={styles.field}>
       <ThemedText type="caption" themeColor="textSecondary" accessibilityLiveRegion="polite">
         {value
-          ? `Starting at ${place ?? `${value.latitude.toFixed(4)}, ${value.longitude.toFixed(4)}`}. Venues within ${radiusKm} km.`
-          : "The map is only available in the mobile app. Use your location or the city centre to set where you start. Without a start point, distance isn't used."}
+          ? i18n.t('location.range', {
+              location: place ?? `${value.latitude.toFixed(4)}, ${value.longitude.toFixed(4)}`,
+              distance: radiusKm.toLocaleString(i18n.locale),
+            })
+          : i18n.t('location.web')}
       </ThemedText>
       {far && (
         <ThemedText type="small" themeColor="danger">
-          That&apos;s far from Lleida. LinkUp only knows venues in Lleida, so you may get no plans.
+          {i18n.t('location.far')}
         </ThemedText>
       )}
       {message && (
@@ -77,7 +82,7 @@ export function StartLocationField({ value, onChange, radiusKm }: StartLocationF
 
       <View style={styles.actions}>
         <Button
-          title={locating ? 'Finding you…' : 'Use my location'}
+          title={locating ? i18n.t('location.finding') : i18n.t('location.use')}
           icon="navigate-outline"
           variant="secondary"
           disabled={locating}
@@ -85,7 +90,7 @@ export function StartLocationField({ value, onChange, radiusKm }: StartLocationF
           style={styles.action}
         />
         <Button
-          title="Lleida centre"
+          title={i18n.t('location.centre')}
           variant="secondary"
           onPress={() => {
             setMessage(undefined);
@@ -95,7 +100,7 @@ export function StartLocationField({ value, onChange, radiusKm }: StartLocationF
         />
         {value && (
           <Button
-            title="Clear"
+            title={i18n.t('location.clear')}
             variant="secondary"
             onPress={() => onChange(undefined)}
             style={styles.action}

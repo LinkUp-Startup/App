@@ -1,12 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Text } from 'react-native';
 import { router } from 'expo-router';
+import { getLocales } from 'expo-localization';
 import * as SplashScreen from 'expo-splash-screen';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import RootLayout from '@/app/_layout';
 import WelcomeScreen from '@/app/welcome';
 import WelcomePreferencesScreen from '@/app/welcome-preferences';
+import { useI18n } from '@/i18n';
 import { loadGuestPreferences } from '@/storage/guest-preferences';
 
 jest.mock('@/features/monitoring/sentry', () => ({
@@ -25,7 +27,10 @@ const routes = {
   _layout: RootLayout,
   welcome: WelcomeScreen,
   'welcome-preferences': WelcomePreferencesScreen,
-  '(tabs)/index': () => <Text>The app</Text>,
+  '(tabs)/index': function TestTab() {
+    const i18n = useI18n();
+    return <Text accessibilityLabel={i18n.t('navigation.saved')}>The app</Text>;
+  },
   'saved-plan/[id]': () => <Text>A saved plan</Text>,
 };
 
@@ -61,6 +66,13 @@ async function throughTheWelcome() {
 }
 
 describe('first launch (#369, #370)', () => {
+  it('provides the phone language to the tabs on startup', async () => {
+    jest.mocked(getLocales).mockReturnValueOnce([{ ...getLocales()[0], languageTag: 'ca-ES' }]);
+    await AsyncStorage.setItem(Seen, 'true');
+    await launch();
+    expect(await screen.findByLabelText('Els meus plans')).toBeOnTheScreen();
+  });
+
   it('opens on the welcome screens on a new install', async () => {
     await launch();
 

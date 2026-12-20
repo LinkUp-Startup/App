@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -24,6 +25,7 @@ type Loaded = { group: Group; friends: Friend[] };
  * friends of the person looking who are not in the group yet.
  */
 export default function AddGroupMembersScreen() {
+  const i18n = useI18n();
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();
   const { accessToken } = useAuth();
   const [loaded, setLoaded] = useState<Loaded>();
@@ -77,8 +79,12 @@ export default function AddGroupMembersScreen() {
   if (!accessToken) {
     return (
       <Screen edges={['bottom']} gap={Spacing.four}>
-        <Message icon="lock-closed-outline">Log in to add friends to a group.</Message>
-        <Button title="Log in" icon="log-in-outline" onPress={() => router.push('/login')} />
+        <Message icon="lock-closed-outline">{i18n.t('invite.loginToAdd')}</Message>
+        <Button
+          title={i18n.t('account.login')}
+          icon="log-in-outline"
+          onPress={() => router.push('/login')}
+        />
       </Screen>
     );
   }
@@ -86,8 +92,8 @@ export default function AddGroupMembersScreen() {
   if (!groupId) {
     return (
       <Screen edges={['bottom']} gap={Spacing.four}>
-        <Message icon="people-outline">Open a group to add friends to it.</Message>
-        <Button title="Go to your groups" onPress={() => router.replace('/groups')} />
+        <Message icon="people-outline">{i18n.t('invite.openToAdd')}</Message>
+        <Button title={i18n.t('invite.goToGroups')} onPress={() => router.replace('/groups')} />
       </Screen>
     );
   }
@@ -97,7 +103,7 @@ export default function AddGroupMembersScreen() {
       <Screen edges={['bottom']}>
         <ErrorNote>{error}</ErrorNote>
         <Button
-          title="Try again"
+          title={i18n.t('common.retry')}
           variant="secondary"
           onPress={() => {
             setError(undefined);
@@ -111,7 +117,7 @@ export default function AddGroupMembersScreen() {
   if (!loaded) {
     return (
       <Screen edges={['bottom']}>
-        <ThemedText themeColor="textSecondary">Loading…</ThemedText>
+        <ThemedText themeColor="textSecondary">{i18n.t('common.loading')}</ThemedText>
       </Screen>
     );
   }
@@ -128,21 +134,17 @@ export default function AddGroupMembersScreen() {
           {group.name}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary" accessibilityLiveRegion="polite">
-          {memberCount(total)}. Any member can add their own friends.
+          {i18n.t('invite.inviteHint', { value: memberCount(total) })}
         </ThemedText>
       </Card>
 
       {actionError && <ErrorNote>{actionError}</ErrorNote>}
 
       {friends.length === 0 && (
-        <Message icon="person-add-outline">
-          You don&apos;t have friends on LinkUp yet. Add some, then come back to add them here.
-        </Message>
+        <Message icon="person-add-outline">{i18n.t('invite.noFriends')}</Message>
       )}
       {friends.length > 0 && candidates.length === 0 && (
-        <Message icon="checkmark-circle-outline">
-          All your friends are already in this group.
-        </Message>
+        <Message icon="checkmark-circle-outline">{i18n.t('invite.allAdded')}</Message>
       )}
 
       {candidates.map((friend) => (
@@ -155,14 +157,14 @@ export default function AddGroupMembersScreen() {
             <View style={styles.done}>
               <Icon name="checkmark-circle" size={18} color="success" />
               <ThemedText type="caption" themeColor="success">
-                Added
+                {i18n.t('invite.added')}
               </ThemedText>
             </View>
           ) : (
             <Button
-              title={adding === friend.userId ? 'Adding…' : 'Add'}
+              title={adding === friend.userId ? i18n.t('invite.adding') : i18n.t('invite.add')}
               icon="person-add-outline"
-              accessibilityLabel={`Add ${friend.displayName} to the group`}
+              accessibilityLabel={i18n.t('invite.addMember', { name: friend.displayName })}
               disabled={adding !== undefined}
               onPress={() => add(friend)}
             />
@@ -172,14 +174,14 @@ export default function AddGroupMembersScreen() {
 
       {(friends.length === 0 || candidates.length === 0) && (
         <Button
-          title="Find friends"
+          title={i18n.t('invite.find')}
           variant="secondary"
           icon="search-outline"
           onPress={() => router.push('/friends')}
         />
       )}
       <Button
-        title="Done"
+        title={i18n.t('common.done')}
         variant={added.length > 0 ? 'primary' : 'secondary'}
         onPress={() => router.back()}
       />

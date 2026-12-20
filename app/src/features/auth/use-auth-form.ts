@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { login, register } from '@/api/auth';
 import { useAuth } from '@/features/auth/auth-context';
@@ -24,10 +24,7 @@ export function useAuthForm(mode: AuthMode) {
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const errors = useMemo(
-    () => (mode === 'login' ? validateLogin(form) : validateRegister(form)),
-    [mode, form],
-  );
+  const errors = mode === 'login' ? validateLogin(form) : validateRegister(form);
   const visibleErrors: AuthErrors = submitted ? errors : {};
 
   const setField = useCallback(<K extends keyof AuthForm>(key: K, value: AuthForm[K]) => {

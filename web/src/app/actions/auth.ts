@@ -1,4 +1,6 @@
 'use server';
+import { requestLocale } from '@/i18n/server';
+import { translations } from '@/i18n';
 
 import type { components } from '@shared/api';
 import { redirect } from 'next/navigation';
@@ -11,10 +13,11 @@ export type LoginState = { error?: string; email?: string };
 
 /** Logs in with a LinkUp account through the API and keeps the session in cookies. */
 export async function login(_previous: LoginState, form: FormData): Promise<LoginState> {
+  const t = translations(await requestLocale());
   const email = String(form.get('email') ?? '').trim();
   const password = String(form.get('password') ?? '');
   const next = safeNext(form.get('next'));
-  if (!email || !password) return { error: 'Enter your email and password.', email };
+  if (!email || !password) return { error: t('auth.required'), email };
 
   let response: Response;
   try {
@@ -25,16 +28,16 @@ export async function login(_previous: LoginState, form: FormData): Promise<Logi
       body: JSON.stringify({ email, password }),
     });
   } catch {
-    return { error: 'Couldn’t reach LinkUp. Try again in a moment.', email };
+    return { error: t('auth.network'), email };
   }
 
   if (response.status === 401 || response.status === 400) {
-    return { error: 'That email and password don’t match a LinkUp account.', email };
+    return { error: t('auth.invalid'), email };
   }
   if (response.status === 429) {
-    return { error: 'Too many attempts. Wait a minute and try again.', email };
+    return { error: t('auth.limit'), email };
   }
-  if (!response.ok) return { error: 'Couldn’t log in right now. Try again in a moment.', email };
+  if (!response.ok) return { error: t('auth.failed'), email };
 
   const auth = (await response.json()) as AuthResponse;
   await startSession(

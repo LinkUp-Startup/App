@@ -1,4 +1,6 @@
 'use server';
+import { requestLocale } from '@/i18n/server';
+import { translations } from '@/i18n';
 
 import { redirect } from 'next/navigation';
 import { getSharedPlan, savePlan, SessionExpiredError } from '@/lib/api';
@@ -11,15 +13,16 @@ export type SaveState = { saved?: boolean; error?: string };
  * rather than taken from the page, so what gets saved is always what the owner shared.
  */
 export async function saveSharedPlan(shareToken: string): Promise<SaveState> {
+  const t = translations(await requestLocale());
   const here = `/plan/${shareToken}`;
   const session = await getSession();
   if (!session) redirect(`/login?next=${encodeURIComponent(here)}`);
 
   try {
     const plan = await getSharedPlan(shareToken);
-    if (!plan) return { error: 'This plan isn’t shared anymore, so it can’t be saved.' };
+    if (!plan) return { error: t('save.gone') };
     if ((await savePlan(session.accessToken, plan)) === 'limit') {
-      return { error: 'Your saved plans are full. Delete one in the app to save this one.' };
+      return { error: t('save.limit') };
     }
     return { saved: true };
   } catch (error) {
@@ -27,6 +30,6 @@ export async function saveSharedPlan(shareToken: string): Promise<SaveState> {
       await endSession();
       redirect(`/login?next=${encodeURIComponent(here)}`);
     }
-    return { error: 'Couldn’t save the plan right now. Try again in a moment.' };
+    return { error: t('save.failed') };
   }
 }

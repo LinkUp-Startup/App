@@ -1,3 +1,4 @@
+import { translate, getI18n } from '@/i18n';
 import type {
   Activity,
   AdvancedFilters,
@@ -20,35 +21,44 @@ export const Limits = {
 } as const;
 
 /** Labels per option. Typed against the generated API enums, so a new backend value fails to compile here. */
+export function optionLabels<T extends string>(
+  keys: Record<T, string>,
+  i18n: ReturnType<typeof getI18n>,
+) {
+  return Object.fromEntries(
+    Object.entries<string>(keys).map(([id, key]) => [id, i18n.t(key)]),
+  ) as Record<T, string>;
+}
+
 export const ActivityLabels: Record<Activity, string> = {
-  dinner: 'Dinner',
-  drinks: 'Drinks',
-  club: 'Club',
-  concert: 'Concert',
-  cinema: 'Cinema',
-  games: 'Games',
-  outdoor: 'Outdoors',
+  dinner: 'activity.dinner',
+  drinks: 'activity.drinks',
+  club: 'activity.club',
+  concert: 'activity.concert',
+  cinema: 'activity.cinema',
+  games: 'activity.games',
+  outdoor: 'options.outdoors',
 };
 
 export const TransportLabels: Record<Transport, string> = {
-  walking: 'Walking',
-  bike: 'Bike',
-  car: 'Car',
-  publicTransport: 'Public transport',
-  taxi: 'Taxi',
+  walking: 'options.walking',
+  bike: 'options.bike',
+  car: 'options.car',
+  publicTransport: 'options.publicTransport',
+  taxi: 'options.taxi',
 };
 
 export const SettingLabels: Record<SettingFilter, string> = {
-  indoor: 'Indoor',
-  outdoor: 'Outdoor',
+  indoor: 'options.indoor',
+  outdoor: 'activity.outdoor',
 };
 
 export type Diet = 'vegetarian' | 'vegan' | 'glutenFree';
 
 export const DietLabels: Record<Diet, string> = {
-  vegetarian: 'Vegetarian',
-  vegan: 'Vegan',
-  glutenFree: 'Gluten-free',
+  vegetarian: 'options.vegetarian',
+  vegan: 'options.vegan',
+  glutenFree: 'options.glutenFree',
 };
 
 /** The premium advanced filters (#305) as the API takes them. All off means no filters. */
@@ -137,42 +147,48 @@ export function validate(form: PreferencesForm): FormErrors {
 
   const budget = parseAmount(form.budget);
   if (form.budget.trim() === '') {
-    errors.budget = 'Enter a budget per person.';
+    errors.budget = translate('validation.required');
   } else if (budget === undefined) {
-    errors.budget = 'Enter an amount in euros, e.g. 25 or 12.50.';
+    errors.budget = translate('validation.amount');
   } else if (budget > Limits.budget.max) {
-    errors.budget = `Budget can be at most €${Limits.budget.max} per person.`;
+    errors.budget = translate('validation.maxBudget', { value: Limits.budget.max });
   }
 
   if (form.groupSize < Limits.groupSize.min || form.groupSize > Limits.groupSize.max) {
-    errors.groupSize = `Group size must be between ${Limits.groupSize.min} and ${Limits.groupSize.max}.`;
+    errors.groupSize = translate('validation.groupSize', {
+      min: Limits.groupSize.min,
+      max: Limits.groupSize.max,
+    });
   }
 
   if (form.activities.length === 0) {
-    errors.activities = 'Pick at least one activity.';
+    errors.activities = translate('validation.activities');
   }
 
   const end = resolveEndTime(form.startTime, form.endTime);
   const hours = (end.getTime() - form.startTime.getTime()) / HOUR;
   if (hours < Limits.durationHours.min) {
-    errors.endTime = `Plan at least ${Limits.durationHours.min} hour.`;
+    errors.endTime = translate('validation.minTime', { value: Limits.durationHours.min });
   } else if (hours > Limits.durationHours.max) {
-    errors.endTime = `A night can be at most ${Limits.durationHours.max} hours.`;
+    errors.endTime = translate('validation.maxTime', { value: Limits.durationHours.max });
   }
 
   if (
     form.maxDistanceKm < Limits.maxDistanceKm.min ||
     form.maxDistanceKm > Limits.maxDistanceKm.max
   ) {
-    errors.maxDistanceKm = `Distance must be between ${Limits.maxDistanceKm.min} and ${Limits.maxDistanceKm.max} km.`;
+    errors.maxDistanceKm = translate('validation.distance', {
+      min: Limits.maxDistanceKm.min.toLocaleString(getI18n().locale),
+      max: Limits.maxDistanceKm.max.toLocaleString(getI18n().locale),
+    });
   }
 
   if (form.transport.length === 0) {
-    errors.transport = 'Pick at least one way to get around.';
+    errors.transport = translate('validation.transport');
   }
 
   if (form.notes.length > Limits.notesMaxLength) {
-    errors.notes = `Keep notes under ${Limits.notesMaxLength} characters.`;
+    errors.notes = translate('validation.notes', { value: Limits.notesMaxLength });
   }
 
   return errors;

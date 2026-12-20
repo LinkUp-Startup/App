@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -38,6 +39,7 @@ export function TimeField({
   icon,
   iconColor = 'tint',
 }: TimeFieldProps) {
+  const i18n = useI18n();
   const theme = useTheme();
   const colorScheme = useColorScheme();
   const [open, setOpen] = useState(false);
@@ -81,7 +83,7 @@ export function TimeField({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${formatTime(value)}`}
-        accessibilityHint="Opens a time picker"
+        accessibilityHint={i18n.t('controls.timePicker')}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [styles.box, box, { opacity: pressed ? 0.8 : 1 }]}>
         {top}

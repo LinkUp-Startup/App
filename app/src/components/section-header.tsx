@@ -50,9 +50,9 @@ export function SectionHeader({
 
 const styles = StyleSheet.create({
   row: {
+    flexWrap: 'wrap',
     alignItems: 'center',
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: Spacing.two,
     justifyContent: 'space-between',
   },

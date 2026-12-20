@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
@@ -31,13 +32,17 @@ export function planReminders(plan: Plan, now: Date): Reminder[] {
     if (at <= now) return [];
     const body =
       walk > 0
-        ? `Head out in ${LEAD_MINUTES} min: it's ${walk} min on foot (${formatDistance(item.distanceKm)}).`
-        : `It starts in ${LEAD_MINUTES} min.`;
+        ? translate('tonight.leave', {
+            minutes: LEAD_MINUTES,
+            walk: walk,
+            distance: formatDistance(item.distanceKm),
+          })
+        : translate('tonight.starts', { value: LEAD_MINUTES });
     return [
       {
         identifier: `${prefix(plan.id)}${index}`,
         at,
-        title: `${item.venue.name} at ${formatTime(start)}`,
+        title: translate('tonight.atTime', { venue: item.venue.name, time: formatTime(start) }),
         body,
       },
     ];

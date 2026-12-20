@@ -1,4 +1,5 @@
 import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import { ApiError, NetworkError } from '@/api/client';
 import { answerPlan, getGroup, getGroupAnswers, listGroupPlans } from '@/api/groups';
@@ -65,6 +66,8 @@ async function tick() {
 }
 
 beforeEach(() => {
+  // resetAllMocks takes away the stand-in's answer, which the plan tabs ask for
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   jest.mocked(getGroup).mockResolvedValue(crew);
   jest.mocked(listGroupPlans).mockResolvedValue({ rounds: [decided()] });
@@ -337,8 +340,9 @@ describe("who's coming on the group page", () => {
 
     await tick();
 
-    expect(screen.getByText('Second plan')).toBeOnTheScreen();
+    // The night moved to the past nights
     expect(screen.queryByText("Who's coming")).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Past, 1 plan' })).toBeOnTheScreen();
   });
 
   it('stops refreshing when the screen is left', async () => {
@@ -353,12 +357,14 @@ describe("who's coming on the group page", () => {
   });
 
   it.each([
-    ['the vote is open', { ...decided(), closedAt: null }],
-    ['the vote ended in a tie', { ...decided(), winnerPlanIds: ['p1', 'p2'] }],
-    ['the night is over', decided(-1)],
-  ])('asks nothing when %s', async (_when, round) => {
+    ['the vote is open', { ...decided(), closedAt: null }, 'Current'],
+    ['the vote ended in a tie', { ...decided(), winnerPlanIds: ['p1', 'p2'] }, 'Current'],
+    ['the night is over', decided(-1), 'Past'],
+  ])('asks nothing when %s', async (_when, round, tab) => {
     jest.mocked(listGroupPlans).mockResolvedValue({ rounds: [round] });
+    const user = userEvent.setup();
     await render(<GroupScreen />);
+    await user.press(await screen.findByRole('tab', { name: new RegExp(`^${tab}`) }));
 
     expect(await screen.findByText('Second plan')).toBeOnTheScreen();
     expect(screen.queryByText("Who's coming")).toBeNull();
