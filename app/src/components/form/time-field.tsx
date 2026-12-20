@@ -7,6 +7,7 @@ import { formatTime } from '@/components/form/format-time';
 import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, type ThemeColor } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
 type TimeFieldProps = {
@@ -40,9 +41,10 @@ export function TimeField({
 }: TimeFieldProps) {
   const i18n = useI18n();
   const theme = useTheme();
+  const colorScheme = useColorScheme();
   const [open, setOpen] = useState(false);
   const box = {
-    backgroundColor: theme.inputFill,
+    backgroundColor: theme.timeFill,
     borderColor: invalid ? theme.danger : theme.border,
   };
   const top = caption ? (
@@ -62,6 +64,11 @@ export function TimeField({
             mode="time"
             display="compact"
             minuteInterval={15}
+            // The picker follows the phone's light or dark setting unless told otherwise: with the app in the other
+            // mode its gray pill and its letters did not match the box.
+            themeVariant={colorScheme}
+            textColor={theme.text}
+            accentColor={theme.tint}
             value={value}
             onValueChange={(_event, date) => onChange(date)}
             style={styles.ios}

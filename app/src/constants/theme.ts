@@ -40,6 +40,8 @@ export const Colors = {
     highlight: '#8A5A00',
     border: 'rgba(43, 13, 30, 0.12)',
     inputFill: 'rgba(43, 13, 30, 0.05)',
+    /** The box round a time: a darker gray than a text field, so the time stands out from the card. */
+    timeFill: 'rgba(43, 13, 30, 0.08)',
     glass: 'rgba(255, 248, 236, 0.94)',
     /** Outline of a second-choice button. */
     outline: 'rgba(138, 90, 0, 0.5)',
@@ -59,6 +61,7 @@ export const Colors = {
     highlight: Palette.butter,
     border: 'rgba(246, 227, 234, 0.14)',
     inputFill: 'rgba(246, 227, 234, 0.06)',
+    timeFill: 'rgba(246, 227, 234, 0.10)',
     glass: 'rgba(44, 13, 31, 0.94)',
     outline: 'rgba(255, 231, 163, 0.6)',
     danger: '#FF8FA3',

@@ -45,7 +45,7 @@ export function TimeField({
         padding: 8,
         borderRadius: 8,
         border: `1px solid ${invalid ? theme.danger : theme.border}`,
-        backgroundColor: theme.inputFill,
+        backgroundColor: theme.timeFill,
       }}>
       {caption && (
         <span

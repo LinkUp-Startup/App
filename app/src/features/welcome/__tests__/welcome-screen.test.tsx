@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { Dimensions } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform } from 'react-native';
 
 import WelcomeScreen, { WelcomePages } from '@/app/welcome';
 
@@ -55,6 +55,18 @@ describe('WelcomeScreen', () => {
 
     expect(title(2)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Get started' })).toBeOnTheScreen();
+  });
+
+  it('says the title of the new page out loud, since the pages change without a screen change', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const speak = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    speak.mockClear();
+    await open();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+
+    expect(speak).toHaveBeenCalledWith(WelcomePages[1].title);
+    jest.restoreAllMocks();
   });
 
   it('skips the pages to the default preferences', async () => {
