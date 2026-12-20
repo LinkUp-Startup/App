@@ -61,6 +61,18 @@ public sealed class RoutesEndpointTests : IDisposable
     private static Task<HttpResponseMessage> WalkAsync(HttpClient client, params int[] venueIds) =>
         client.PostAsJsonAsync("/api/routes/walking", new { venueIds });
 
+    private static Task<HttpResponseMessage> WalkFromAsync(
+        HttpClient client, double latitude, double longitude, params int[] venueIds) =>
+        client.PostAsJsonAsync("/api/routes/walking", new { venueIds, origin = new { latitude, longitude } });
+
+    /// <summary>A spot about 200 metres from the venue.</summary>
+    private async Task<(double Latitude, double Longitude)> NearAsync(int venueId) =>
+        await _database.WithDbAsync(async db =>
+        {
+            var venue = await db.Venues.SingleAsync(v => v.Id == venueId);
+            return (venue.Latitude + 0.0018, venue.Longitude);
+        });
+
     private static async Task<WalkingRouteResponse> LegsAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -275,6 +287,189 @@ public sealed class RoutesEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task Also_gives_the_walk_from_where_the_person_is_to_the_first_stop()
+    {
+        var venues = await VenuesAsync(3);
+        var (latitude, longitude) = await NearAsync(venues[0]);
+        using var api = StartApi();
+        var client = await SignedInAsync(api);
+
+        var route = await LegsAsync(await WalkFromAsync(client, latitude, longitude, venues));
+
+        Assert.Equal(2, route.Legs.Count);
+        var origin = route.OriginLeg!;
+        Assert.Equal(venues[0], origin.ToVenueId);
+        Assert.Equal(FakeRouteSource.Meters, origin.DistanceMeters);
+        Assert.Equal(FakeRouteSource.Polyline, origin.EncodedPolyline);
+        Assert.Equal(3, _source.Calls); // two stop legs and the walk from the position
+    }
+
+    [Fact]
+    public async Task Gives_no_origin_leg_when_no_position_was_sent()
+    {
+        var venues = await VenuesAsync(2);
+        using var api = StartApi();
+
+        var route = await LegsAsync(await WalkAsync(await SignedInAsync(api), venues));
+
+        Assert.Null(route.OriginLeg);
+    }
+
+    [Fact]
+    public async Task One_stop_is_enough_with_a_position()
+    {
+        var venues = await VenuesAsync(1);
+        var (latitude, longitude) = await NearAsync(venues[0]);
+        using var api = StartApi();
+        var client = await SignedInAsync(api);
+
+        var route = await LegsAsync(await WalkFromAsync(client, latitude, longitude, venues));
+
+        Assert.Empty(route.Legs);
+        Assert.Equal(venues[0], route.OriginLeg!.ToVenueId);
+    }
+
+    [Fact]
+    public async Task Asks_google_from_the_position_to_the_first_stop_rounded_to_about_ten_metres()
+    {
+        var venues = await VenuesAsync(1);
+        var (latitude, longitude) = await NearAsync(venues[0]);
+        using var api = StartApi();
+        var client = await SignedInAsync(api);
+
+        await LegsAsync(await WalkFromAsync(client, latitude + 0.00004, longitude - 0.00003, venues));
+
+        var (from, to) = Assert.Single(_source.Lookups);
+        Assert.Equal(Math.Round(latitude, 4), from.Latitude);
+        Assert.Equal(Math.Round(longitude, 4), from.Longitude);
+        var venue = await _database.WithDbAsync(db => db.Venues.SingleAsync(v => v.Id == venues[0]));
+        Assert.Equal((venue.Latitude, venue.Longitude), to);
+    }
+
+    [Fact]
+    public async Task Never_stores_the_position()
+    {
+        var venues = await VenuesAsync(2);
+        var (latitude, longitude) = await NearAsync(venues[0]);
+        using var api = StartApi();
+        var client = await SignedInAsync(api);
+
+        await LegsAsync(await WalkFromAsync(client, latitude, longitude, venues));
+
+        // Only the walk between the stops is kept, none from the position
+        Assert.Equal(1, await _database.WithDbAsync(db => db.WalkingLegs.CountAsync()));
+        var rounded = Math.Round(latitude, 4).ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.DoesNotContain(rounded, string.Join('\n', _database.Logs.Messages));
+    }
+
+    [Fact]
+    public async Task Reuses_the_walk_from_the_same_spot_for_a_few_minutes()
+    {
+        var venues = await VenuesAsync(1);
+        var (latitude, longitude) = await NearAsync(venues[0]);
+        using var api = StartApi();
+        var client = await SignedInAsync(api);
+        await LegsAsync(await WalkFromAsync(client, latitude, longitude, venues));
+
+        // A few metres away is the same spot; another account asking from it shares the walk.
+        await LegsAsync(await WalkFromAsync(client, latitude + 0.00002, longitude, venues));
+        await LegsAsync(await WalkFromAsync(await SignedInAsync(api), latitude, longitude, venues));
+        Assert.Equal(1, _source.Calls);
+
+        // Further away is another walk.
+        await LegsAsync(await WalkFromAsync(client, latitude + 0.001, longitude, venues));
+        Assert.Equal(2, _source.Calls);
+
+        // And after ten minutes the first one is looked up again.
+        _clock.Advance(TimeSpan.FromMinutes(11));
+        await LegsAsync(await WalkFromAsync(client, latitude, longitude, venues));
+        Assert.Equal(3, _source.Calls);
+    }
+
+    [Fact]
+    public async Task Refuses_a_position_too_far_from_the_first_stop_to_walk()
+    {
+        var venues = await VenuesAsync(2);
+        using var api = StartApi();
+        var client = await SignedInAsync(api);
+
+        // About 55 km north of Lleida
+        var response = await WalkFromAsync(client, 42.1, 0.62, venues);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("too far", await response.Content.ReadAsStringAsync());
+        Assert.Equal(0, _source.Calls);
+    }
+
+    [Theory]
+    [InlineData(91, 0)]
+    [InlineData(-91, 0)]
+    [InlineData(0, 181)]
+    [InlineData(0, -181)]
+    public async Task Refuses_a_position_that_is_not_on_the_earth(double latitude, double longitude)
+    {
+        var venues = await VenuesAsync(2);
+        using var api = StartApi();
+        var client = await SignedInAsync(api);
+
+        var response = await WalkFromAsync(client, latitude, longitude, venues);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, _source.Calls);
+    }
+
+    [Fact]
+    public async Task Still_gives_the_stop_legs_when_the_walk_from_the_position_cannot_be_looked_up()
+    {
+        var venues = await VenuesAsync(2);
+        var (latitude, longitude) = await NearAsync(venues[0]);
+        _source.FailAfter(1); // the leg between the stops works, then Google fails
+        using var api = StartApi();
+        var client = await SignedInAsync(api);
+
+        var route = await LegsAsync(await WalkFromAsync(client, latitude, longitude, venues));
+
+        Assert.Single(route.Legs);
+        Assert.Null(route.OriginLeg);
+    }
+
+    [Fact]
+    public async Task Gives_no_walk_from_the_position_without_a_key_but_serves_stored_routes()
+    {
+        var venues = await VenuesAsync(2);
+        var (latitude, longitude) = await NearAsync(venues[0]);
+        using (var withKey = StartApi())
+            await LegsAsync(await WalkAsync(await SignedInAsync(withKey), venues));
+        var calls = _source.Calls;
+
+        using var withoutKey = StartApi(apiKey: null);
+        var route = await LegsAsync(await WalkFromAsync(await SignedInAsync(withoutKey), latitude, longitude, venues));
+
+        Assert.Single(route.Legs);
+        Assert.Null(route.OriginLeg);
+        Assert.Equal(calls, _source.Calls);
+    }
+
+    [Fact]
+    public async Task Counts_the_walks_from_positions_in_the_daily_limit()
+    {
+        var venues = await VenuesAsync(2);
+        var (latitude, longitude) = await NearAsync(venues[0]);
+        using var api = StartApi(settings: ("Routes:MaxGoogleCallsPerDay", "2"));
+        var client = await SignedInAsync(api);
+
+        // One stop leg and one walk from here use up the two lookups of the day.
+        var first = await LegsAsync(await WalkFromAsync(client, latitude, longitude, venues));
+        Assert.NotNull(first.OriginLeg);
+
+        // From another spot there is no lookup left: no walk from here, but the stored leg is still there.
+        var second = await LegsAsync(await WalkFromAsync(client, latitude + 0.005, longitude, venues));
+        Assert.Null(second.OriginLeg);
+        Assert.Single(second.Legs);
+        Assert.Equal(2, _source.Calls);
+    }
+
+    [Fact]
     public async Task Needs_an_account()
     {
         var venues = await VenuesAsync(2);
@@ -398,6 +593,8 @@ public sealed class RoutesEndpointTests : IDisposable
 
         public int Calls { get; private set; }
 
+        public List<((double Latitude, double Longitude) From, (double Latitude, double Longitude) To)> Lookups { get; } = [];
+
         /// <summary>Answers this many more lookups, then fails the rest.</summary>
         public void FailAfter(int lookups) => _failFrom = Calls + lookups;
 
@@ -410,6 +607,7 @@ public sealed class RoutesEndpointTests : IDisposable
             if (_failFrom is { } limit && Calls >= limit)
                 throw new RouteSourceException("The Routes API could not be reached.");
             Calls++;
+            Lookups.Add((from, to));
             return Task.FromResult(new FetchedLeg(Meters, Seconds, Polyline));
         }
     }

@@ -40,4 +40,19 @@ public sealed class RoutesOptions
     /// </summary>
     [Range(1, 1_000_000)]
     public int MaxGoogleCallsPerDay { get; init; } = 300;
+
+    /// <summary>
+    /// A request may also name where the person is, and gets the walk from there to the first stop. A position
+    /// farther than this from the first stop is refused, so the key can't be used to look up routes anywhere in the
+    /// world. The position is never stored: the walk is only kept in memory, and only for a few minutes.
+    /// </summary>
+    [Range(0.1, 100)]
+    public double MaxOriginDistanceKm { get; init; } = 10;
+
+    /// <summary>
+    /// A walk from a position is used again for this long when the same spot (rounded to about 10 metres) asks for
+    /// the same stop, so opening Tonight mode a few times costs one lookup.
+    /// </summary>
+    [Range(1, 120)]
+    public int OriginCacheMinutes { get; init; } = 10;
 }

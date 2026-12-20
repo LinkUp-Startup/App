@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
+import { getLocales } from 'expo-localization';
+import { LocalizationProvider } from '@/i18n';
 import type { ReactNode } from 'react';
 
 import TabLayout from '@/app/(tabs)/_layout';
@@ -40,6 +42,15 @@ jest.mock('expo-router', () => {
 const tabs = () => screen.getAllByText(/./).map((text) => text.props.children as string);
 
 describe('the tab bar (#408)', () => {
+  it.each([
+    ['es-MX', 'Mis planes', 'Plan', 'Cuenta'],
+    ['ca-ES', 'Els meus plans', 'Pla', 'Compte'],
+  ])('keeps route IDs stable on a %s phone', async (languageTag, saved, plan, account) => {
+    jest.mocked(getLocales).mockReturnValueOnce([{ ...getLocales()[0], languageTag }]);
+    await render(<TabLayout />, { wrapper: LocalizationProvider });
+    expect(tabs()).toEqual(['saved', saved, 'index', plan, 'account', account]);
+  });
+
   it.each([
     ['on Android and iOS', TabLayout],
     ['on the web', WebTabLayout],

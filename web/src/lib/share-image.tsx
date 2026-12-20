@@ -1,9 +1,10 @@
+import { translations, type Locale } from '@/i18n';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import type { RouteStop } from '@/components/route';
 import type { Plan } from './api';
-import { activityLabel, formatEuros, formatTime } from './format';
+import { activityLabel, priceLabel, formatTime } from './format';
 import { describeWhen, toRouteStops } from './plan';
 
 // Link previews (#226): what WhatsApp, iMessage and others show for a link to the site, in the same ticket look.
@@ -20,26 +21,27 @@ const paper = [colors.butter, colors.coral];
 const MAX_STOPS = 3;
 const MAX_TITLE = 48;
 
-export type ShareCard = { heading: string; lines: string[]; stops: RouteStop[] };
+export type ShareCard = { locale?: Locale; heading: string; lines: string[]; stops: RouteStop[] };
 
-export const defaultCard = (stops: RouteStop[]): ShareCard => ({
-  heading: 'Your whole night, planned.',
-  lines: ['Real places, times and prices for a night out in Lleida.'],
+export const defaultCard = (stops: RouteStop[], locale: Locale = 'en'): ShareCard => ({
+  locale,
+  heading: translations(locale)('home.title'),
+  lines: [translations(locale)('home.preview')],
   stops,
 });
 
-export function planCard(plan: Plan): ShareCard {
-  const lines = [describeWhen(plan)];
+export function planCard(plan: Plan, locale: Locale = 'en'): ShareCard {
+  const lines = [describeWhen(plan, locale)];
   if (plan.estimatedCostPerPerson !== null)
-    lines.push(`About ${formatEuros(plan.estimatedCostPerPerson)} per person`);
-  return { heading: plan.title, lines, stops: toRouteStops(plan) };
+    lines.push(priceLabel(plan.estimatedCostPerPerson, locale));
+  return { locale, heading: plan.title, lines, stops: toRouteStops(plan) };
 }
 
 const shorten = (text: string, max: number) =>
   text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
 
 /** The card as the image renderer (Satori) understands it: flexbox only, inline styles. */
-export function ShareCardView({ heading, lines, stops }: ShareCard) {
+export function ShareCardView({ heading, lines, stops, locale = 'en' }: ShareCard) {
   const title = shorten(heading, MAX_TITLE);
   const shown = stops.slice(0, MAX_STOPS);
   const more = stops.length - shown.length;
@@ -88,11 +90,16 @@ export function ShareCardView({ heading, lines, stops }: ShareCard) {
           transform: 'rotate(-2deg)',
         }}>
         {shown.map((stop, index) => (
-          <Ticket key={`${stop.name}-${stop.startTime}`} stop={stop} index={index} />
+          <Ticket
+            locale={locale}
+            key={`${stop.name}-${stop.startTime}`}
+            stop={stop}
+            index={index}
+          />
         ))}
         {more > 0 && (
           <div style={{ fontSize: 26, color: colors.mauve, paddingLeft: 24 }}>
-            {more === 1 ? 'and 1 more stop' : `and ${more} more stops`}
+            {translations(locale)('plan.more', { count: more })}
           </div>
         )}
       </div>
@@ -100,7 +107,7 @@ export function ShareCardView({ heading, lines, stops }: ShareCard) {
   );
 }
 
-function Ticket({ stop, index }: { stop: RouteStop; index: number }) {
+function Ticket({ stop, index, locale }: { locale: Locale; stop: RouteStop; index: number }) {
   return (
     <div
       style={{
@@ -122,7 +129,7 @@ function Ticket({ stop, index }: { stop: RouteStop; index: number }) {
           fontFamily: 'Big Shoulders',
           fontSize: 48,
         }}>
-        {formatTime(stop.startTime)}
+        {formatTime(stop.startTime, locale)}
       </div>
       <div
         style={{
@@ -135,7 +142,12 @@ function Ticket({ stop, index }: { stop: RouteStop; index: number }) {
           {shorten(stop.name, 20)}
         </div>
         <div style={{ fontSize: 22, fontWeight: 700 }}>
-          {activityLabel(stop.activity) + (stop.isPromoted === true ? ' · Sponsored' : '')}
+          {[
+            activityLabel(stop.activity, locale),
+            stop.isPromoted === true && translations(locale)('stop.sponsored'),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </div>
       </div>
       {/* The notches of the perforation. */}

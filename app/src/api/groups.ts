@@ -8,6 +8,7 @@ import type {
   GroupAnswers,
   GroupPlanRound,
   GroupPlansResponse,
+  GroupRating,
   GroupsResponse,
   GroupVoteResults,
   NightPreferences,
@@ -143,6 +144,22 @@ export function getGroupAnswers(
   signal?: AbortSignal,
 ) {
   return apiRequest<GroupAnswers>(`${roundUrl(groupId, roundId)}/answers`, {
+    headers: authorization(accessToken),
+    signal,
+  });
+}
+
+/*
+ * How the group liked the plan it chose (#416): the average share of stops the members who rated liked, and how
+ * many rated. Only the owner can see it: 403 for other members, 409 when the group has no chosen plan.
+ */
+export function getGroupRating(
+  accessToken: string,
+  groupId: string,
+  roundId: string,
+  signal?: AbortSignal,
+) {
+  return apiRequest<GroupRating>(`${roundUrl(groupId, roundId)}/rating`, {
     headers: authorization(accessToken),
     signal,
   });

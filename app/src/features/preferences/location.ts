@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import * as Location from 'expo-location';
 
 import type { GeoPoint } from '@/types/api';
@@ -36,14 +37,14 @@ export async function getDeviceLocation(): Promise<DeviceLocationResult> {
   try {
     const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== 'granted') {
-      return { error: 'Location access was not allowed. Tap the map to set your start instead.' };
+      return { error: translate('location.denied') };
     }
     const { coords } = await Location.getCurrentPositionAsync({
       accuracy: Location.Accuracy.Balanced,
     });
     return { point: { latitude: coords.latitude, longitude: coords.longitude } };
   } catch {
-    return { error: "Couldn't get your location. Tap the map to set your start instead." };
+    return { error: translate('location.failed') };
   }
 }
 

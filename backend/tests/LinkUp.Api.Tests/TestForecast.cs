@@ -2,6 +2,25 @@ using LinkUp.Api.Services;
 
 namespace LinkUp.Api.Tests;
 
+internal sealed class ForecastClock(DateTimeOffset now) : TimeProvider
+{
+    public DateTimeOffset Now { get; set; } = now;
+    public override DateTimeOffset GetUtcNow() => Now;
+}
+
+internal sealed class ForecastHandler(Func<CancellationToken, Task<HttpResponseMessage>> respond) : HttpMessageHandler
+{
+    public List<Uri> Calls { get; } = [];
+    public Func<CancellationToken, Task<HttpResponseMessage>> Respond { get; set; } = respond;
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        Assert.Equal(HttpMethod.Get, request.Method);
+        Calls.Add(request.RequestUri!);
+        return Respond(token);
+    }
+}
+
 internal sealed class TestForecast(ForecastStatus status = ForecastStatus.Fetched,
     Func<WeatherHour, WeatherHour?>? change = null) : IWeatherForecastService
 {

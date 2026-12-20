@@ -1,3 +1,4 @@
+import { translate, english } from '@/i18n';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
@@ -9,7 +10,7 @@ import { getSavedPlans, type SavedPlan } from '@/storage/saved-plans';
 type Ratings = Record<number, boolean>;
 type Night = { plan: SavedPlan; ratings: Ratings };
 
-export const SaveFailedMessage = "Couldn't save your rating. Try again.";
+export const SaveFailedMessage = english.t('feedback.failed');
 
 /**
  * The night the home screen asks about (#339): last night's plan with the likes and dislikes given so far, and what
@@ -75,7 +76,7 @@ export function useLastNight(accessToken: string | null) {
             ratings: previous === undefined ? rest : { ...rest, [position]: previous },
           };
         });
-        setError(SaveFailedMessage);
+        setError(translate('feedback.failed'));
       }
     },
     [accessToken, night],

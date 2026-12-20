@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -9,7 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { AdBox } from '@/features/ads/ad-box';
 import { useAuth } from '@/features/auth/auth-context';
-import { CurrencyNames, Euro, formatRateDay } from '@/features/currency/currencies';
+import { currencyName, formatBudget, Euro, formatRateDay } from '@/features/currency/currencies';
 import { useMoney } from '@/features/currency/money-context';
 import { GeneratingNight } from '@/features/plans/generating-night';
 import { PlanCard } from '@/features/plans/plan-card';
@@ -22,6 +23,7 @@ import { getSavedPlans } from '@/storage/saved-plans';
 import type { NightPreferences, Plan } from '@/types/api';
 
 export default function PlanResultsScreen() {
+  const i18n = useI18n();
   const params = useLocalSearchParams<{ preferences?: string }>();
   const preferences = useMemo(() => parsePreferences(params.preferences), [params.preferences]);
 
@@ -30,19 +32,17 @@ export default function PlanResultsScreen() {
       {preferences ? (
         <Results preferences={preferences} />
       ) : (
-        <ThemedText themeColor="textSecondary">
-          Fill in your preferences first to get plans.
-        </ThemedText>
+        <ThemedText themeColor="textSecondary">{i18n.t('results.first')}</ThemedText>
       )}
 
       <Button
-        title="Change preferences"
+        title={i18n.t('common.changePreferences')}
         icon="options-outline"
         variant="secondary"
         onPress={() => router.back()}
       />
       <Button
-        title="View my plans"
+        title={i18n.t('results.mine')}
         icon="bookmark-outline"
         variant="secondary"
         onPress={() => router.navigate('/saved')}
@@ -52,6 +52,7 @@ export default function PlanResultsScreen() {
 }
 
 function Results({ preferences }: { preferences: NightPreferences }) {
+  const i18n = useI18n();
   const { accessToken } = useAuth();
   // The animation stays at least 5 s, even when the plans come back sooner (#413).
   const { state, retry } = useGeneratePlans(preferences, accessToken, MinGeneratingMs);
@@ -68,18 +69,15 @@ function Results({ preferences }: { preferences: NightPreferences }) {
       return (
         <View style={styles.error} accessibilityLiveRegion="polite">
           <ThemedText type="smallBold" themeColor="danger">
-            Couldn&apos;t generate plans
+            {i18n.t('common.generationFailed')}
           </ThemedText>
           <ThemedText>{state.message}</ThemedText>
-          <Button title="Try again" onPress={retry} />
+          <Button title={i18n.t('common.retry')} onPress={retry} />
         </View>
       );
     case 'success':
       return state.plans.length === 0 ? (
-        <ThemedText themeColor="textSecondary">
-          No plans match these preferences. Try a higher budget, a larger distance or more
-          activities.
-        </ThemedText>
+        <ThemedText themeColor="textSecondary">{i18n.t('results.none')}</ThemedText>
       ) : (
         <SaveablePlans plans={state.plans} preferences={preferences} />
       );
@@ -91,6 +89,7 @@ function Results({ preferences }: { preferences: NightPreferences }) {
  * signed in (#88).
  */
 function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: NightPreferences }) {
+  const i18n = useI18n();
   const { accessToken } = useAuth();
   // Plans with a stop swapped (#229), by id; they replace the generated ones.
   const [swapped, setSwapped] = useState<Readonly<Record<string, Plan>>>({});
@@ -155,9 +154,13 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
           footer={
             <>
               <Button
-                title={isSaved ? 'Saved' : 'Save plan'}
+                title={isSaved ? i18n.t('results.saved') : i18n.t('results.save')}
                 icon={isSaved ? 'heart' : 'heart-outline'}
-                accessibilityLabel={isSaved ? `${plan.title} saved` : `Save ${plan.title}`}
+                accessibilityLabel={
+                  isSaved
+                    ? i18n.t('results.savedName', { title: plan.title })
+                    : i18n.t('results.saveName', { title: plan.title })
+                }
                 accessibilityState={{ disabled: isSaved }}
                 variant={isSaved ? 'secondary' : 'primary'}
                 disabled={isSaved}
@@ -168,13 +171,13 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
                   type="small"
                   themeColor="textSecondary"
                   accessibilityLiveRegion="polite">
-                  Saved on this device. It will be added to your account when we can reach it.
+                  {i18n.t('results.local')}
                 </ThemedText>
               )}
               {accountFull.has(plan.id) && <SavedPlanLimitNote />}
               {failed === plan.id && (
                 <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
-                  Couldn&apos;t save this plan. Try again.
+                  {i18n.t('results.failed')}
                 </ThemedText>
               )}
             </>
@@ -193,28 +196,46 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
             <Icon name="options-outline" size={16} color="tint" />
           </View>
           <ThemedText type="heading" accessibilityRole="header">
-            Tonight&apos;s Curated Routes
+            {i18n.t('results.title')}
           </ThemedText>
         </View>
         {/* One pill: how many plans, for how many people, and the budget they were made for. */}
         <View
           accessible
-          accessibilityLabel={`${plans.length} ${plans.length === 1 ? 'plan' : 'plans'} found for a group of ${preferences.groupSize}, budget per person ${currency === Euro ? `€${preferences.budgetPerPerson}` : format(preferences.budgetPerPerson)}`}
+          accessibilityLabel={i18n.t('results.summary', {
+            plans: i18n.t('common.plans', { count: plans.length }),
+            size: preferences.groupSize,
+            budget:
+              currency === Euro
+                ? `€${preferences.budgetPerPerson}`
+                : format(preferences.budgetPerPerson),
+          })}
           style={[styles.summaryPill, { backgroundColor: theme.inputFill }]}>
           <Icon name="people-outline" size={14} color="highlight" />
           <ThemedText type="label" themeColor="textSecondary">
-            {`${plans.length} ${plans.length === 1 ? 'plan' : 'plans'} found for a group of ${preferences.groupSize}`}
+            {i18n.t('results.found', {
+              plans: i18n.t('common.plans', { count: plans.length }),
+              size: preferences.groupSize,
+            })}
           </ThemedText>
           <ThemedText type="label" themeColor="textSecondary">
             •
           </ThemedText>
           <ThemedText type="label" style={{ color: theme.highlight }}>
-            {`Budget / person: ${currency === Euro ? `€${preferences.budgetPerPerson}` : format(preferences.budgetPerPerson)}`}
+            {i18n.t('results.budget', {
+              budget:
+                currency === Euro
+                  ? formatBudget(preferences.budgetPerPerson)
+                  : format(preferences.budgetPerPerson),
+            })}
           </ThemedText>
         </View>
         {currency !== Euro && (
           <ThemedText type="caption" themeColor="textSecondary">
-            {`Prices in ${CurrencyNames[currency] ?? currency}, converted from euros at the European Central Bank's rate${ratesDate ? ` of ${formatRateDay(ratesDate)}` : ''}. Venues charge in euros.`}
+            {i18n.t('results.conversion', {
+              currency: currencyName(currency) ?? currency,
+              date: ratesDate ? i18n.t('results.rateDate', { date: formatRateDay(ratesDate) }) : '',
+            })}
           </ThemedText>
         )}
       </View>

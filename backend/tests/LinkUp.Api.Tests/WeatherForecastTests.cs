@@ -15,8 +15,8 @@ public sealed class WeatherForecastTests : IDisposable
 {
     // Friday 21:00 in Lleida.
     private static readonly DateTimeOffset Start = new(2026, 12, 4, 20, 0, 0, TimeSpan.Zero);
-    private readonly Clock _clock = new(Start.AddHours(-2));
-    private readonly Handler _handler = new();
+    private readonly ForecastClock _clock = new(Start.AddHours(-2));
+    private readonly ForecastHandler _handler = new(_ => Task.FromResult(Forecast(Start, 1)));
     private readonly ApiFactory _factory = new() { UseRealForecastService = true };
     private readonly WebApplicationFactory<Program> _api;
     private readonly IWeatherForecastService _weather;
@@ -32,26 +32,6 @@ public sealed class WeatherForecastTests : IDisposable
     }
 
     public void Dispose() => _factory.Dispose();
-
-    private sealed class Clock(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = now;
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
-
-    private sealed class Handler : HttpMessageHandler
-    {
-        public List<Uri> Calls { get; } = [];
-        public Func<CancellationToken, Task<HttpResponseMessage>> Respond { get; set; } =
-            _ => Task.FromResult(Forecast(Start, 1));
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
-        {
-            Assert.Equal(HttpMethod.Get, request.Method);
-            Calls.Add(request.RequestUri!);
-            return Respond(token);
-        }
-    }
 
     private static HttpResponseMessage Forecast(DateTimeOffset start, int count, double amount = 1.5)
     {
@@ -75,6 +55,67 @@ public sealed class WeatherForecastTests : IDisposable
     }
 
     private Task<WeatherForecast> GetAsync() => _weather.GetForecastAsync(Start, Start.AddHours(1));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Unsupported_response_encoding_uses_the_normal_failure_policy(bool cached)
+    {
+        var first = cached ? await GetAsync() : null;
+        _clock.Now = _clock.Now.AddMinutes(30);
+        _handler.Respond = _ =>
+        {
+            var content = new StringContent("{}");
+            content.Headers.ContentType!.CharSet = "unknown-weather-encoding";
+            return Task.FromResult(new HttpResponseMessage { Content = content });
+        };
+        var result = await GetAsync();
+        if (first is null) AssertUnavailable(result);
+        else Assert.Equal(first with { Status = ForecastStatus.Stale }, result);
+        Assert.Equal(cached ? 2 : 1, _handler.Calls.Count);
+    }
+
+    [Fact]
+    public async Task A_failed_concurrent_refresh_keeps_the_snapshot_and_other_windows_independent()
+    {
+        var original = await GetAsync();
+        _clock.Now = _clock.Now.AddMinutes(30);
+        var pending = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _handler.Respond = _ => pending.Task;
+        var refresh = GetAsync();
+        var follower = GetAsync();
+        using var cts = new CancellationTokenSource();
+        var cancelled = _weather.GetForecastAsync(Start, Start.AddHours(1), cts.Token);
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
+        pending.SetResult(new HttpResponseMessage(HttpStatusCode.TooManyRequests));
+        var stale = original with { Status = ForecastStatus.Stale };
+        Assert.Equal(stale, await refresh);
+        Assert.Equal(stale, await follower);
+        Assert.Equal(2, _handler.Calls.Count);
+
+        var next = Start.AddHours(1);
+        _handler.Respond = _ => Task.FromResult(Forecast(next, 1, 8));
+        var adjacent = await _weather.GetForecastAsync(next, next.AddHours(1));
+        Assert.Equal(ForecastStatus.Fetched, adjacent.Status);
+        Assert.Equal(8, Assert.Single(adjacent.Hours).PrecipitationMm);
+        Assert.Equal(stale, await GetAsync());
+        Assert.Equal(3, _handler.Calls.Count);
+    }
+
+    [Fact]
+    public async Task The_sixteenth_local_date_is_available_but_crossing_into_the_next_date_is_not()
+    {
+        // 23:30 UTC is already the following calendar day in Madrid.
+        _clock.Now = new DateTimeOffset(2026, 12, 3, 23, 30, 0, TimeSpan.Zero);
+        var last = Start.AddDays(15);
+        _handler.Respond = _ => Task.FromResult(Forecast(last, 1));
+        var result = await _weather.GetForecastAsync(last, last.AddHours(1));
+        Assert.Equal(ForecastStatus.Fetched, result.Status);
+        Assert.Equal(last.AddHours(1), Assert.Single(result.Hours).EndTime);
+        AssertUnavailable(await _weather.GetForecastAsync(last, last.AddHours(4)));
+        Assert.Single(_handler.Calls);
+    }
 
     [Fact]
     public async Task Outdoor_filter_reuses_a_dry_forecast_but_blocks_visits_after_failed_refresh()

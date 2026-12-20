@@ -32,6 +32,17 @@ describe('useOpenReminders', () => {
     expect(Notifications.clearLastNotificationResponse).toHaveBeenCalled();
   });
 
+  it('opens the group for a tapped group rating', async () => {
+    jest
+      .mocked(Notifications.useLastNotificationResponse)
+      .mockReturnValue(response({ kind: 'group-rating', groupId: 'g1' }));
+
+    await renderHook(() => useOpenReminders());
+
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/group/[id]', params: { id: 'g1' } });
+    expect(Notifications.clearLastNotificationResponse).toHaveBeenCalled();
+  });
+
   it('ignores other notifications', async () => {
     jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(response({}));
 

@@ -97,38 +97,63 @@ it('shows a separate forecast on each generated plan without opening a stop', as
   expect(screen.getByText('Later drinks')).toBeVisible();
 });
 
-it('keeps the disclosure on the right stop from generation through a swap and save', async () => {
+it('keeps each forecast with its itinerary through a swap and save', async () => {
   const user = userEvent.setup();
   withParams({ preferences: JSON.stringify(preferences) });
   const [first, last] = tapasPlan.items;
   const promoted = { ...last, venue: { ...last.venue, isPromoted: true } };
-  const generated = { ...tapasPlan, items: [first, promoted] };
+  const generated = {
+    ...tapasPlan,
+    items: [first, promoted],
+    weatherSummary: 'Forecast at planning · 12°C · Rain expected',
+  };
+  const alternative = {
+    ...tapasPlan,
+    id: 'p2',
+    title: 'Early dinner',
+    items: [first],
+    estimatedCostPerPerson: 20,
+    estimatedTotalCost: 80,
+    totalDistanceKm: 0,
+    weatherSummary: 'Forecast at planning · 16°C · Partly cloudy',
+  };
   const replacement = {
     ...last,
     venue: { ...last.venue, id: '90', name: 'Another pub', isPromoted: false },
   };
-  const swapped = { ...generated, items: [first, replacement] };
+  const swapped = {
+    ...generated,
+    items: [first, replacement],
+    weatherSummary: 'Forecast (may be outdated) · Rain expected',
+  };
   const api = jest.requireActual<typeof import('@/api/plans')>('@/api/plans');
   generatePlansMock.mockImplementationOnce(api.generatePlans);
   jest.mocked(swapOptions).mockImplementationOnce(api.swapOptions);
   const fetchMock = jest
     .spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(new Response(JSON.stringify({ plans: [generated] })))
+    .mockResolvedValueOnce(new Response(JSON.stringify({ plans: [generated, alternative] })))
     .mockResolvedValueOnce(new Response(JSON.stringify({ options: [swapped] })));
   try {
     await render(<PlanResultsScreen />);
     const stop = await screen.findByLabelText(/^Stop 2: Pub Legend \(Sponsored\)/);
+    expect(screen.getByText(generated.weatherSummary)).toBeVisible();
+    expect(screen.getByText(alternative.weatherSummary)).toBeVisible();
     expect(within(stop).getByText('Sponsored')).toBeVisible();
     expect(within(stop).getByText('Estimated €5.50 per person')).toBeVisible();
     expect(screen.getAllByText('Sponsored')).toHaveLength(1);
     await user.press(screen.getByRole('button', { name: 'Swap Pub Legend' }));
     await user.press(await screen.findByRole('button', { name: /^Swap to Another pub/ }));
     expect(await screen.findByLabelText(/^Stop 2: Another pub, Drinks/)).toBeOnTheScreen();
+    expect(screen.queryByText(generated.weatherSummary)).toBeNull();
+    expect(screen.getByText(swapped.weatherSummary)).toBeVisible();
+    expect(screen.getByText(alternative.weatherSummary)).toBeVisible();
+    expect(screen.queryByText(/0°C/)).toBeNull();
     expect(screen.queryByText('Sponsored')).toBeNull();
     expect(screen.queryByLabelText(/Sponsored/)).toBeNull();
     await user.press(screen.getByRole('button', { name: 'Save Tapas and drinks' }));
     await screen.findByRole('button', { name: 'Tapas and drinks saved' });
     expect((await getSavedPlans())[0].items).toEqual(swapped.items);
+    expect((await getSavedPlans())[0].weatherSummary).toBe(swapped.weatherSummary);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       'http://api.test/api/plans/generate',
       'http://api.test/api/plans/swap-options',
@@ -136,6 +161,45 @@ it('keeps the disclosure on the right stop from generation through a swap and sa
   } finally {
     fetchMock.mockRestore();
   }
+});
+
+it('replaces a dry forecast with the fallback when the new night has no weather', async () => {
+  const user = userEvent.setup();
+  const clear = 'Forecast at planning · 16°C · Clear';
+  withParams({ preferences: JSON.stringify(preferences) });
+  generatePlansMock
+    .mockResolvedValueOnce({ plans: [{ ...tapasPlan, weatherSummary: clear }] })
+    .mockResolvedValueOnce({
+      plans: [
+        {
+          ...tapasPlan,
+          id: 'next-night',
+          title: 'Saturday drinks',
+          weatherSummary: null,
+          items: tapasPlan.items.map((item) => ({
+            ...item,
+            startTime: item.startTime.replace('10-30', '10-31'),
+            endTime: item.endTime.replace('10-30', '10-31'),
+          })),
+        },
+      ],
+    });
+  const view = await render(<PlanResultsScreen />);
+  expect(await screen.findByText(clear)).toBeVisible();
+  const saturday = {
+    ...preferences,
+    startTime: '2026-10-31T19:00:00.000Z',
+    endTime: '2026-10-31T23:00:00.000Z',
+  };
+  withParams({ preferences: JSON.stringify(saturday) });
+  await view.rerender(<PlanResultsScreen />);
+  expect(await screen.findByRole('header', { name: 'Saturday drinks' })).toBeVisible();
+  expect(generatePlansMock.mock.calls[1][0]).toEqual(saturday);
+  expect(screen.getByText('Weather forecast unavailable')).toBeVisible();
+  expect(screen.queryByText(/°C|Clear|Dry/)).toBeNull();
+  expect(screen.getByText('Pub Legend')).toBeVisible();
+  await user.press(screen.getByRole('button', { name: 'Change preferences' }));
+  expect(router.back).toHaveBeenCalledTimes(1);
 });
 
 it('discloses the promoted stop alongside ordinary generated plans', async () => {

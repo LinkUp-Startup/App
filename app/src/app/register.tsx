@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -14,6 +15,7 @@ import { closeAuthScreen } from '@/features/auth/navigation';
 import { useAuthForm } from '@/features/auth/use-auth-form';
 
 export default function RegisterScreen() {
+  const i18n = useI18n();
   const { form, errors, serverError, submitting, setField, submit } = useAuthForm('register');
 
   const onSubmit = async () => {
@@ -24,14 +26,14 @@ export default function RegisterScreen() {
     <Screen edges={['bottom']} gap={Spacing.four}>
       <PageHeader
         icon="person-add-outline"
-        title="Join LinkUp"
-        description="Create an account to keep your plans with you. You can keep planning nights without one."
+        title={i18n.t('auth.join')}
+        description={i18n.t('auth.joinHint')}
       />
 
       <Card style={styles.form}>
-        <FormField label="Name" error={errors.displayName}>
+        <FormField label={i18n.t('auth.name')} error={errors.displayName}>
           <TextField
-            accessibilityLabel="Name"
+            accessibilityLabel={i18n.t('auth.name')}
             value={form.displayName}
             onChangeText={(displayName) => setField('displayName', displayName)}
             autoComplete="name"
@@ -41,9 +43,9 @@ export default function RegisterScreen() {
           />
         </FormField>
 
-        <FormField label="Email" error={errors.email}>
+        <FormField label={i18n.t('auth.email')} error={errors.email}>
           <TextField
-            accessibilityLabel="Email"
+            accessibilityLabel={i18n.t('auth.email')}
             value={form.email}
             onChangeText={(email) => setField('email', email)}
             keyboardType="email-address"
@@ -56,11 +58,11 @@ export default function RegisterScreen() {
         </FormField>
 
         <FormField
-          label="Password"
-          hint={`At least ${AuthLimits.passwordMinLength} characters`}
+          label={i18n.t('auth.password')}
+          hint={i18n.t('auth.minimum', { value: AuthLimits.passwordMinLength })}
           error={errors.password}>
           <TextField
-            accessibilityLabel="Password"
+            accessibilityLabel={i18n.t('auth.password')}
             value={form.password}
             onChangeText={(password) => setField('password', password)}
             secureTextEntry
@@ -77,14 +79,14 @@ export default function RegisterScreen() {
 
       <View style={styles.actions}>
         <Button
-          title={submitting ? 'Creating account…' : 'Create account'}
+          title={submitting ? i18n.t('auth.creating') : i18n.t('account.register')}
           size="large"
           icon="person-add-outline"
           onPress={onSubmit}
           disabled={submitting}
         />
         <Button
-          title="I already have an account"
+          title={i18n.t('auth.existing')}
           variant="secondary"
           onPress={() => router.replace('/login')}
           disabled={submitting}

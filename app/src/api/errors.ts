@@ -1,3 +1,4 @@
+import { translate, getI18n } from '@/i18n';
 import { ApiError, NetworkError } from '@/api/client';
 import type { CandidateAvailabilityProblem } from '@/types/api';
 
@@ -9,12 +10,12 @@ type ValidationProblem = {
 /** A message for the user explaining why an API call failed. */
 export function describeApiError(error: unknown): string {
   if (error instanceof NetworkError) {
-    return "Can't reach LinkUp right now. Check your internet connection and try again.";
+    return translate('errors.network');
   }
 
   if (error instanceof ApiError) {
     if ((error.status === 401 || error.status === 403) && isPremiumRequired(error.message)) {
-      return 'Advanced filters are part of premium. Go premium on the Account tab, or turn the filters off and try again.';
+      return translate('errors.premiumFilters');
     }
     if (error.status === 422) {
       const message = candidateAvailabilityMessage(error.message);
@@ -22,19 +23,19 @@ export function describeApiError(error: unknown): string {
     }
     if (error.status === 400) {
       const details = parseValidationErrors(error.message);
-      return details.length > 0
-        ? `Some preferences weren't accepted: ${details.join(' ')}`
-        : "Some preferences weren't accepted. Check the form and try again.";
+      return details.length > 0 && getI18n().locale === 'en'
+        ? translate('errors.invalidDetails', { value: details.join(' ') })
+        : translate('errors.invalid');
     }
     if (error.status === 429) {
-      return 'Too many requests right now. Wait a minute and try again.';
+      return translate('errors.busy');
     }
     if (error.status >= 500) {
-      return 'Something went wrong on our side. Try again in a moment.';
+      return translate('errors.server');
     }
   }
 
-  return 'Something unexpected went wrong. Try again.';
+  return translate('errors.unexpected');
 }
 
 /** The API's answer to advanced filters from an account that isn't premium (#304). */
@@ -55,6 +56,10 @@ function candidateAvailabilityMessage(body: string): string | undefined {
       typeof problem.detail === 'string' &&
       typeof problem.suggestion === 'string'
     ) {
+      if (getI18n().locale !== 'en')
+        return translate(
+          problem.code === 'no_candidates' ? 'errors.noCandidates' : 'errors.insufficient',
+        );
       return `${problem.detail} ${problem.suggestion}`;
     }
   } catch {

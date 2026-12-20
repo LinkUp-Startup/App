@@ -6,6 +6,11 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "linkup",
+    "locales": {
+      "en": "./src/i18n/native/en.json",
+      "es": "./src/i18n/native/es.json",
+      "ca": "./src/i18n/native/ca.json"
+    },
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
@@ -24,6 +29,7 @@
     },
     "plugins": [
       "expo-router",
+      ["expo-localization", { "supportedLocales": ["en", "es", "ca"] }],
       [
         "expo-splash-screen",
         {

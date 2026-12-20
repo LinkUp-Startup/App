@@ -1,3 +1,4 @@
+import { translate, useI18n } from '@/i18n';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -21,16 +22,17 @@ type LeaveGroupProps = {
 /** What happens to the group when this person leaves, said before they confirm. */
 export function leaveExplanation(members: number, isOwner: boolean) {
   if (members <= 1) {
-    return 'You are the only member, so the group and its plans will be deleted.';
+    return translate('membership.last');
   }
   if (isOwner) {
-    return 'You own this group. When you leave, the member who has been in it the longest becomes the owner.';
+    return translate('membership.transfer');
   }
-  return 'You will no longer see its plans or vote. A friend in the group can add you back.';
+  return translate('membership.leaveHint');
 }
 
 /** Leave the group: a button that asks to confirm, and says what happens, before anything is done. */
 export function LeaveGroup({ groupName, members, isOwner, onLeave }: LeaveGroupProps) {
+  const i18n = useI18n();
   const [confirming, setConfirming] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string>();
@@ -54,21 +56,23 @@ export function LeaveGroup({ groupName, members, isOwner, onLeave }: LeaveGroupP
       {confirming ? (
         // Read out when it appears, so it is clear that the next press leaves the group
         <Card accessibilityLiveRegion="polite" style={styles.confirm}>
-          <ThemedText type="smallBold">Leave {groupName}?</ThemedText>
+          <ThemedText type="smallBold">
+            {i18n.t('membership.leave', { value: groupName })}
+          </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {leaveExplanation(members, isOwner)}
           </ThemedText>
           <Button
-            title={leaving ? 'Leaving…' : 'Yes, leave'}
+            title={leaving ? i18n.t('membership.leaving') : i18n.t('membership.yesLeave')}
             variant="secondary"
             destructive
             icon="log-out-outline"
-            accessibilityLabel={`Yes, leave ${groupName}`}
+            accessibilityLabel={i18n.t('membership.leaveNamed', { value: groupName })}
             disabled={leaving}
             onPress={leave}
           />
           <Button
-            title="Stay in the group"
+            title={i18n.t('membership.stay')}
             variant="secondary"
             disabled={leaving}
             onPress={() => setConfirming(false)}
@@ -76,7 +80,7 @@ export function LeaveGroup({ groupName, members, isOwner, onLeave }: LeaveGroupP
         </Card>
       ) : (
         <Button
-          title="Leave group"
+          title={i18n.t('membership.leaveGroup')}
           variant="secondary"
           destructive
           icon="log-out-outline"

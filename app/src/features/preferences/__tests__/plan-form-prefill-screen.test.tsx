@@ -339,7 +339,7 @@ it('preserves edits made during loading and prefills only untouched fields', asy
   expect(screen.getByText(loading)).toBeOnTheScreen();
   await fireEvent.changeText(budget(), '77');
   // The optional notes start folded away; unfold them to type.
-  await fireEvent.press(screen.getByRole('button', { name: 'Vibe & other wishes, optional' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Vibe and other wishes, optional' }));
   await fireEvent.changeText(screen.getByLabelText('Additional preferences'), 'quiet places');
   await userEvent.setup().press(screen.getByRole('checkbox', { name: 'Cinema' }));
   await userEvent.setup().press(screen.getByRole('checkbox', { name: 'Walking' }));

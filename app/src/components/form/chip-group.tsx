@@ -56,7 +56,7 @@ export function ChipGroup<T extends string>({
             )}
             <ThemedText
               type="label"
-              style={{ color: checked ? theme.onTint : theme.textSecondary }}>
+              style={{ flexShrink: 1, color: checked ? theme.onTint : theme.textSecondary }}>
               {options[value]}
             </ThemedText>
             {checked && (
@@ -83,6 +83,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   chip: {
+    maxWidth: '100%',
     alignItems: 'center',
     borderRadius: Radius.full,
     borderWidth: 1,

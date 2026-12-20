@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import * as Calendar from 'expo-calendar/legacy';
 import { Platform } from 'react-native';
 
@@ -33,8 +34,8 @@ export async function addPlanToCalendar(
     const { venue } = item;
     const price =
       item.estimatedCostPerPerson == null
-        ? 'Price unknown'
-        : `About ${format(item.estimatedCostPerPerson)} per person`;
+        ? translate('common.priceUnknown')
+        : translate('calendar.estimate', { value: format(item.estimatedCostPerPerson) });
     await Calendar.createEventAsync(calendarId, {
       title: venue.name,
       startDate: new Date(item.startTime),
@@ -42,8 +43,8 @@ export async function addPlanToCalendar(
       location: venue.address,
       notes: [
         `${activityName(venue.category)}. ${price}.`,
-        `Directions: ${directionsUrl(venue.latitude, venue.longitude)}`,
-        `Part of "${plan.title}", planned with LinkUp.`,
+        translate('calendar.directions', { value: directionsUrl(venue.latitude, venue.longitude) }),
+        translate('calendar.part', { value: plan.title }),
       ].join('\n'),
       timeZone: 'Europe/Madrid',
     });

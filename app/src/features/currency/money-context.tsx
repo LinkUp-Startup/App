@@ -5,6 +5,7 @@ import { getExchangeRates } from '@/api/currency';
 import { useAuth } from '@/features/auth/auth-context';
 import { Euro, formatMoney } from '@/features/currency/currencies';
 import { formatEuros } from '@/features/plans/format';
+import { useI18n } from '@/i18n';
 import type { ExchangeRates } from '@/types/api';
 
 const StorageKey = 'linkup.exchangeRates';
@@ -37,6 +38,7 @@ const MoneyContext = createContext<Money>(euros);
  * isn't known (offline on first use, or the server has none) see euros.
  */
 export function MoneyProvider({ children }: { children: ReactNode }) {
+  const i18n = useI18n();
   const { user } = useAuth();
   const wanted = user?.isPremium ? (user.currency ?? Euro) : Euro;
   const [stored, setStored] = useState<StoredRates | null>(null);
@@ -76,13 +78,17 @@ export function MoneyProvider({ children }: { children: ReactNode }) {
 
   const money = useMemo<Money>(() => {
     const rate = wanted === Euro ? undefined : stored?.rates.rates[wanted];
-    if (!rate) return euros;
+    if (!rate && i18n.locale === 'en') return euros;
+    const currency = rate ? wanted : Euro;
     return {
-      format: (amount) => (amount == null ? 'price unknown' : formatMoney(amount * rate, wanted)),
-      currency: wanted,
-      ratesDate: stored?.rates.date ?? null,
+      format: (amount) =>
+        amount == null
+          ? i18n.t('common.unknownPrice')
+          : formatMoney(rate ? amount * rate : amount, currency, i18n.locale),
+      currency,
+      ratesDate: rate ? (stored?.rates.date ?? null) : null,
     };
-  }, [wanted, stored]);
+  }, [wanted, stored, i18n]);
 
   return <MoneyContext.Provider value={money}>{children}</MoneyContext.Provider>;
 }

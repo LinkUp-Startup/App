@@ -1,3 +1,4 @@
+import { translate, getI18n, useI18n } from '@/i18n';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
 
@@ -8,7 +9,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
-import { activityName, formatEuros, formatTimeRange } from '@/features/plans/format';
+import { activityName, formatEuros, formatTimeRange, spokenRange } from '@/features/plans/format';
 import { useMoney } from '@/features/currency/money-context';
 import { useTheme } from '@/hooks/use-theme';
 import type { GeoPoint, Plan } from '@/types/api';
@@ -39,6 +40,7 @@ type State =
  * Give it a `key` per stop, so opening it for another stop starts from "loading" again.
  */
 export function SwapStopSheet({ plan, stopIndex, context, onChoose, onClose }: Props) {
+  const i18n = useI18n();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -91,11 +93,13 @@ export function SwapStopSheet({ plan, stopIndex, context, onChoose, onClose }: P
         {stop && stopIndex !== null && (
           <>
             <ThemedText type="subtitle" accessibilityRole="header">
-              Swap {venueLabel(stop.venue)}
+              {i18n.t('summary.swapNamed', { value: venueLabel(stop.venue) })}
             </ThemedText>
             <ThemedText themeColor="textSecondary">
-              Other {activityName(stop.venue.category).toLowerCase()} places open from{' '}
-              {formatTimeRange(stop.startTime, stop.endTime)}, close to the rest of your plan.
+              {i18n.t('swap.alternatives', {
+                activity: activityName(stop.venue.category).toLowerCase(),
+                time: formatTimeRange(stop.startTime, stop.endTime),
+              })}
             </ThemedText>
             <Options
               state={state}
@@ -109,7 +113,7 @@ export function SwapStopSheet({ plan, stopIndex, context, onChoose, onClose }: P
             />
           </>
         )}
-        <Button title="Keep this stop" variant="secondary" onPress={onClose} />
+        <Button title={i18n.t('swap.keep')} variant="secondary" onPress={onClose} />
       </Screen>
     </Modal>
   );
@@ -128,6 +132,7 @@ function Options({
   onChoose: (plan: Plan) => void;
   onRetry: () => void;
 }) {
+  const i18n = useI18n();
   const theme = useTheme();
   const { format } = useMoney();
   if (state.status === 'loading')
@@ -135,7 +140,7 @@ function Options({
       <View style={styles.center} accessibilityLiveRegion="polite">
         <ActivityIndicator color={theme.tint} />
         <ThemedText type="small" themeColor="textSecondary">
-          Looking for other places…
+          {i18n.t('swap.loading')}
         </ThemedText>
       </View>
     );
@@ -143,14 +148,13 @@ function Options({
     return (
       <View style={styles.list} accessibilityLiveRegion="polite">
         <ThemedText themeColor="danger">{state.message}</ThemedText>
-        <Button title="Try again" onPress={onRetry} />
+        <Button title={i18n.t('common.retry')} onPress={onRetry} />
       </View>
     );
   if (state.options.length === 0)
     return (
       <ThemedText themeColor="textSecondary" accessibilityLiveRegion="polite">
-        No other place fits this stop: none is open at that time, within the budget and close
-        enough.
+        {i18n.t('swap.none')}
       </ThemedText>
     );
 
@@ -164,12 +168,12 @@ function Options({
             accessibilityRole="button"
             // What the options differ in is the point of choosing, so it is all in the name, not only the venue.
             accessibilityLabel={[
-              `Swap to ${venueLabel(item.venue)}`,
-              formatTimeRange(item.startTime, item.endTime).replace('-', ' to '),
+              i18n.t('swap.to', { value: venueLabel(item.venue) }),
+              spokenRange(formatTimeRange(item.startTime, item.endTime), i18n),
               item.venue.address,
               item.estimatedCostPerPerson == null
-                ? 'Price unknown'
-                : `Estimated ${format(item.estimatedCostPerPerson)} per person`,
+                ? i18n.t('common.priceUnknown')
+                : i18n.t('saved.estimate', { value: format(item.estimatedCostPerPerson) }),
               planChange(plan, option, format),
             ].join(', ')}
             onPress={() => onChoose(option)}
@@ -184,8 +188,8 @@ function Options({
             </ThemedText>
             <ThemedText type="small">
               {item.estimatedCostPerPerson == null
-                ? 'Price unknown'
-                : `Estimated ${format(item.estimatedCostPerPerson)} per person`}
+                ? i18n.t('common.priceUnknown')
+                : i18n.t('saved.estimate', { value: format(item.estimatedCostPerPerson) })}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {planChange(plan, option, format)}
@@ -211,17 +215,26 @@ export function planChange(
     const cost = after.estimatedCostPerPerson - before.estimatedCostPerPerson;
     parts.push(
       Math.abs(cost) < 0.005
-        ? 'same price'
-        : `${format(Math.abs(cost))} ${cost < 0 ? 'less' : 'more'} per person`,
+        ? translate('swap.price')
+        : translate('swap.perPerson', {
+            amount: format(Math.abs(cost)),
+            difference: cost < 0 ? translate('swap.less') : translate('swap.more'),
+          }),
     );
   }
   const km = after.totalDistanceKm - before.totalDistanceKm;
   parts.push(
     Math.abs(km) < 0.05
-      ? 'same distance'
-      : `${Math.abs(km).toFixed(1)} km ${km < 0 ? 'less' : 'more'} in total`,
+      ? translate('swap.distance')
+      : translate('swap.total', {
+          distance: Math.abs(km).toLocaleString(getI18n().locale, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          }),
+          difference: km < 0 ? translate('swap.less') : translate('swap.more'),
+        }),
   );
-  return `Plan: ${parts.join(', ')}`;
+  return translate('swap.plan', { value: parts.join(', ') });
 }
 
 const styles = StyleSheet.create({

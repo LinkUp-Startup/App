@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -24,6 +25,7 @@ type MemberRowProps = {
 
 /** A member of a group. For the owner it has a Remove button, which asks to confirm before anything is removed. */
 export function MemberRow({ name, detail, removal }: MemberRowProps) {
+  const i18n = useI18n();
   const theme = useTheme();
 
   return (
@@ -39,11 +41,11 @@ export function MemberRow({ name, detail, removal }: MemberRowProps) {
         </View>
         {removal && !removal.confirming && (
           <Button
-            title="Remove"
+            title={i18n.t('received.remove')}
             variant="secondary"
             destructive
             icon="person-remove-outline"
-            accessibilityLabel={`Remove ${name} from the group`}
+            accessibilityLabel={i18n.t('membership.removeNamed', { value: name })}
             onPress={removal.onAsk}
           />
         )}
@@ -52,23 +54,27 @@ export function MemberRow({ name, detail, removal }: MemberRowProps) {
       {removal?.confirming && (
         // Read out when it appears, so it is clear that the next press removes someone
         <View accessibilityLiveRegion="polite" style={styles.confirm}>
-          <ThemedText type="smallBold">Remove {name} from the group?</ThemedText>
+          <ThemedText type="smallBold">
+            {i18n.t('membership.removeQuestion', { value: name })}
+          </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            They will no longer see its plans or vote. You can add them back later.
+            {i18n.t('membership.removeHint')}
           </ThemedText>
           <Button
-            title={removal.removing ? 'Removing…' : 'Yes, remove'}
+            title={
+              removal.removing ? i18n.t('membership.removing') : i18n.t('membership.yesRemove')
+            }
             variant="secondary"
             destructive
             icon="person-remove-outline"
-            accessibilityLabel={`Yes, remove ${name}`}
+            accessibilityLabel={i18n.t('membership.confirmRemove', { value: name })}
             disabled={removal.removing}
             onPress={removal.onConfirm}
           />
           <Button
-            title="Keep in the group"
+            title={i18n.t('membership.keep')}
             variant="secondary"
-            accessibilityLabel={`Keep ${name} in the group`}
+            accessibilityLabel={i18n.t('membership.keepNamed', { value: name })}
             disabled={removal.removing}
             onPress={removal.onCancel}
           />

@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -16,7 +17,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-context';
 import { PlanCard } from '@/features/plans/plan-card';
-import { SavedPlanLimitMessage } from '@/features/plans/saved-plan-limit';
+import { savedPlanLimitMessage } from '@/features/plans/saved-plan-limit';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
 import { parseShareToken } from '@/features/plans/share-link';
 import { useAnnounce } from '@/hooks/use-announce';
@@ -31,6 +32,7 @@ type Saved = 'no' | 'saving' | 'account' | 'device' | 'limit' | 'already';
  * shared plan: it stays when the owner stops sharing or deletes theirs.
  */
 export default function SharedPlanScreen() {
+  const i18n = useI18n();
   const { accessToken } = useAuth();
   const [link, setLink] = useState('');
   const [error, setError] = useState<string>();
@@ -46,7 +48,7 @@ export default function SharedPlanScreen() {
   async function open() {
     const token = parseShareToken(link);
     if (!token) {
-      setError('This isn’t a LinkUp share link. It looks like https://linkup.th7bo.dev/plan/…');
+      setError(i18n.t('shared.invalid'));
       return;
     }
     setError(undefined);
@@ -58,10 +60,10 @@ export default function SharedPlanScreen() {
       setSaved((await getSavedPlan(shared.id)) ? 'already' : 'no');
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 404) {
-        setError('This plan isn’t shared anymore, or the link is wrong. Ask for a new link.');
+        setError(i18n.t('shared.gone'));
       } else {
         console.warn('Could not open shared plan', failure);
-        setError('Couldn’t open the plan. Check your connection and try again.');
+        setError(i18n.t('shared.failed'));
       }
     } finally {
       setLoading(false);
@@ -76,7 +78,7 @@ export default function SharedPlanScreen() {
       // Without this the button stayed on a disabled "Saving…" for ever, and nothing said what went wrong.
       console.warn('Could not save the shared plan', failure);
       setSaved('no');
-      setError('Couldn’t save the plan. Try again.');
+      setError(i18n.t('shared.saveFailed'));
     }
   }
 
@@ -84,11 +86,11 @@ export default function SharedPlanScreen() {
     <Screen gap={Spacing.four}>
       <PageHeader
         icon="link-outline"
-        title="Open a shared plan"
-        description="A friend sent you a link? Open their plan here and keep your own copy."
+        title={i18n.t('navigation.shared')}
+        description={i18n.t('shared.intro')}
       />
       <Card style={styles.form}>
-        <FormField label="Share link" hint="Paste the link someone sent you." error={error}>
+        <FormField label={i18n.t('shared.link')} hint={i18n.t('shared.pasteHint')} error={error}>
           <TextField
             value={link}
             onChangeText={(text) => {
@@ -102,16 +104,21 @@ export default function SharedPlanScreen() {
             returnKeyType="go"
             onSubmitEditing={open}
             invalid={!!error}
-            accessibilityLabel="Share link"
+            accessibilityLabel={i18n.t('shared.link')}
           />
         </FormField>
         <View style={styles.row}>
           <View style={styles.grow}>
-            <Button title="Paste" icon="clipboard-outline" variant="secondary" onPress={paste} />
+            <Button
+              title={i18n.t('shared.paste')}
+              icon="clipboard-outline"
+              variant="secondary"
+              onPress={paste}
+            />
           </View>
           <View style={styles.grow}>
             <Button
-              title={loading ? 'Opening…' : 'Open plan'}
+              title={loading ? i18n.t('shared.opening') : i18n.t('shared.open')}
               icon="open-outline"
               disabled={loading || link.trim() === ''}
               onPress={open}
@@ -139,13 +146,14 @@ function SaveFooter({
   onSave: () => void;
   planId: string;
 }) {
+  const i18n = useI18n();
   const theme = useTheme();
   const openSaved = () => router.replace({ pathname: '/saved-plan/[id]', params: { id: planId } });
   const messages = {
-    already: 'This plan is already in My plans.',
-    account: 'Saved to your plans. You keep it even if the person who shared it deletes theirs.',
-    device: 'Saved on this phone. You keep it even if the person who shared it deletes theirs.',
-    limit: SavedPlanLimitMessage,
+    already: i18n.t('shared.already'),
+    account: i18n.t('shared.account'),
+    device: i18n.t('shared.phone'),
+    limit: savedPlanLimitMessage(),
   };
   const message = saved === 'no' || saved === 'saving' ? undefined : messages[saved];
   // Say it on an iPhone too: the live region below only speaks on Android.
@@ -154,7 +162,7 @@ function SaveFooter({
   if (message === undefined) {
     return (
       <Button
-        title={saved === 'saving' ? 'Saving…' : 'Save to my plans'}
+        title={saved === 'saving' ? i18n.t('common.saving') : i18n.t('received.save')}
         icon="bookmark-outline"
         disabled={saved === 'saving'}
         onPress={onSave}
@@ -174,7 +182,12 @@ function SaveFooter({
           {message}
         </ThemedText>
       </View>
-      <Button title="Open in My plans" icon="bookmark" variant="secondary" onPress={openSaved} />
+      <Button
+        title={i18n.t('shared.view')}
+        icon="bookmark"
+        variant="secondary"
+        onPress={openSaved}
+      />
     </>
   );
 }

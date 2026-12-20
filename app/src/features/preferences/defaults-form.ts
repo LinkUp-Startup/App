@@ -1,3 +1,4 @@
+import { translate, getI18n, formatInputNumber } from '@/i18n';
 import { ActivityLabels, Limits, parseAmount, TransportLabels } from '@/features/preferences/form';
 import type { Activity, Transport, UserPreferences } from '@/types/api';
 
@@ -22,9 +23,9 @@ export function emptyDefaults(): UserPreferences {
 
 export function defaultsToForm(values: UserPreferences): DefaultsForm {
   return {
-    budget: values.budgetPerPerson == null ? '' : String(values.budgetPerPerson),
+    budget: values.budgetPerPerson == null ? '' : formatInputNumber(values.budgetPerPerson),
     groupSize: values.groupSize == null ? '' : String(values.groupSize),
-    maxDistanceKm: values.maxDistanceKm == null ? '' : String(values.maxDistanceKm),
+    maxDistanceKm: values.maxDistanceKm == null ? '' : formatInputNumber(values.maxDistanceKm),
     activities: [...(values.activities ?? [])],
     transport: [...(values.transport ?? [])],
   };
@@ -46,7 +47,7 @@ export function validateDefaults(form: DefaultsForm): DefaultsErrors {
   if (form.budget.trim() !== '') {
     const budget = parseAmount(form.budget);
     if (budget === undefined || !Number.isFinite(budget) || budget > Limits.budget.max)
-      errors.budget = `Enter a budget from €0 to €${Limits.budget.max}, with up to two decimal places.`;
+      errors.budget = translate('validation.budgetRange', { value: Limits.budget.max });
   }
   if (form.groupSize.trim() !== '') {
     const size = Number(form.groupSize);
@@ -56,7 +57,10 @@ export function validateDefaults(form: DefaultsForm): DefaultsErrors {
       size < Limits.groupSize.min ||
       size > Limits.groupSize.max
     )
-      errors.groupSize = `Enter a whole number from ${Limits.groupSize.min} to ${Limits.groupSize.max}.`;
+      errors.groupSize = translate('validation.integer', {
+        min: Limits.groupSize.min,
+        max: Limits.groupSize.max,
+      });
   }
   if (form.maxDistanceKm.trim() !== '') {
     const radius = parseDistance(form.maxDistanceKm);
@@ -65,12 +69,15 @@ export function validateDefaults(form: DefaultsForm): DefaultsErrors {
       radius < Limits.maxDistanceKm.min ||
       radius > Limits.maxDistanceKm.max
     )
-      errors.maxDistanceKm = `Enter a distance from ${Limits.maxDistanceKm.min} to ${Limits.maxDistanceKm.max} km.`;
+      errors.maxDistanceKm = translate('validation.distanceRange', {
+        min: Limits.maxDistanceKm.min.toLocaleString(getI18n().locale),
+        max: Limits.maxDistanceKm.max.toLocaleString(getI18n().locale),
+      });
   }
   if (!validSelection(form.activities, ActivityLabels))
-    errors.activities = 'Choose supported activities without duplicates.';
+    errors.activities = translate('validation.activityOptions');
   if (!validSelection(form.transport, TransportLabels))
-    errors.transport = 'Choose supported transport without duplicates.';
+    errors.transport = translate('validation.transportOptions');
   return errors;
 }
 

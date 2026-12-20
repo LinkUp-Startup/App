@@ -1,3 +1,6 @@
+import { formatEuros } from '@/lib/format';
+import { requestLocale } from '@/i18n/server';
+import { translations } from '@/i18n';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { buttonClass } from '@/components/button';
@@ -5,28 +8,22 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { Steps } from '@/components/steps';
 
-export const metadata: Metadata = {
-  title: 'Sponsorship for venue owners',
-  description:
-    'Learn how LinkUp gives promoted venues in Lleida more visibility when they fit a group’s night out.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = translations(await requestLocale());
+  return {
+    title: t('owners.title'),
+    description: t('owners.description'),
+  };
+}
 
-const steps = [
-  {
-    title: 'Promote your venue',
-    text: 'Any eligible venue can appear in a plan. Once sponsorship opens, you’ll be able to pay to have your venue marked as promoted.',
-  },
-  {
-    title: 'Reach the right groups',
-    text: 'When several places fit, the planner gives promoted venues preference. That can help groups discover you while they’re deciding where to go.',
-  },
-  {
-    title: 'Keep it clear',
-    text: 'A plan can include at most one promoted venue. We label that stop “Sponsored” in the app and on the website so everyone can identify it.',
-  },
-];
-
-export default function VenueOwnersPage() {
+export default async function VenueOwnersPage() {
+  const locale = await requestLocale();
+  const t = translations(locale);
+  const steps = [
+    { title: t('owners.promote'), text: t('owners.promoteText') },
+    { title: t('owners.reach'), text: t('owners.reachText') },
+    { title: t('owners.clear'), text: t('owners.clearText') },
+  ];
   return (
     <>
       <SiteHeader />
@@ -34,25 +31,26 @@ export default function VenueOwnersPage() {
         <div className="grid items-center gap-12 pt-12 sm:pt-16 lg:grid-cols-[1fr_27rem] lg:gap-20">
           <div>
             <p className="font-display text-2xl font-black text-coral uppercase">
-              For venue owners
+              {t('site.owners')}
             </p>
-            <h1 className="mt-4 font-display text-[clamp(3.75rem,10vw,7.5rem)] leading-[0.95] font-black text-butter uppercase text-balance">
-              Be part of their night.
+            <h1 className="mt-4 font-display text-[clamp(3rem,10vw,7.5rem)] leading-[0.95] font-black text-butter uppercase text-balance">
+              {t('owners.heading')}
             </h1>
             <p className="mt-6 max-w-[32rem] text-lg leading-relaxed text-mauve">
-              LinkUp helps groups plan a night out in Lleida, from dinner to the last stop.
-              Sponsorship can help more groups discover your venue when it fits their plans.
+              {t('owners.intro')}
             </p>
           </div>
 
           <figure className="max-w-md sm:-rotate-2">
             <figcaption className="mb-4 font-display text-2xl font-black uppercase">
-              A Friday night example
+              {t('owners.example')}
             </figcaption>
             <div className="rounded-xl bg-butter text-wine">
               <div className="p-6 sm:p-8">
-                <p className="font-display text-5xl font-black uppercase">Dinner for four</p>
-                <p className="mt-2 font-bold">20:30 · €25 each · Up to 2 km on foot</p>
+                <p className="font-display text-5xl font-black uppercase">{t('owners.dinner')}</p>
+                <p className="mt-2 font-bold">
+                  {t('owners.details', { price: formatEuros(25, locale) })}
+                </p>
               </div>
               <div className="relative rounded-b-xl border-t-[3px] border-dashed border-wine/60 bg-coral p-6 sm:p-8">
                 <span
@@ -63,19 +61,16 @@ export default function VenueOwnersPage() {
                   aria-hidden="true"
                   className="absolute -top-3 -right-2.5 size-5 rounded-full bg-wine"
                 />
-                <p className="font-display text-3xl font-black uppercase">
-                  Could your restaurant fit?
-                </p>
+                <p className="font-display text-3xl font-black uppercase">{t('owners.question')}</p>
                 <p className="mt-2 leading-relaxed">
-                  An €18 dinner a kilometre away could work. If your kitchen closes at 20:00,
-                  sponsorship can’t put you in that dinner slot.
+                  {t('owners.answer', { price: formatEuros(18, locale) })}
                 </p>
               </div>
             </div>
           </figure>
         </div>
 
-        <Steps title="How sponsorship works" steps={steps} />
+        <Steps locale={locale} title={t('owners.how')} steps={steps} />
 
         <section
           aria-labelledby="fair"
@@ -83,18 +78,11 @@ export default function VenueOwnersPage() {
           <h2
             id="fair"
             className="font-display text-5xl leading-none font-black text-butter uppercase text-balance sm:text-6xl">
-            The group comes first
+            {t('owners.fair')}
           </h2>
           <div className="max-w-prose leading-relaxed text-mauve">
-            <p className="font-bold text-blush">
-              Sponsorship never guarantees a place in a plan. Some nights have no sponsored stops.
-            </p>
-            <p className="mt-3">
-              The whole plan must fit the group’s budget. Each visit must fit your opening hours and
-              the group’s schedule. Their chosen activities, travel distance, available transport
-              and accessibility needs still apply. LinkUp uses group size to calculate the total
-              cost.
-            </p>
+            <p className="font-bold text-blush">{t('owners.guarantee')}</p>
+            <p className="mt-3">{t('owners.constraints')}</p>
           </div>
         </section>
 
@@ -105,19 +93,16 @@ export default function VenueOwnersPage() {
             <h2
               id="next"
               className="font-display text-4xl font-black text-butter uppercase sm:text-5xl">
-              Interested in sponsoring?
+              {t('owners.interested')}
             </h2>
-            <p className="mt-4 max-w-[32rem] leading-relaxed text-mauve">
-              Sponsorship signups aren’t open yet. See how a group compares times, prices and
-              distances in a LinkUp plan.
-            </p>
+            <p className="mt-4 max-w-[32rem] leading-relaxed text-mauve">{t('owners.closed')}</p>
           </div>
           <Link href="/#example-night" className={`${buttonClass} self-start lg:self-center`}>
-            See an example plan
+            {t('owners.cta')}
           </Link>
         </section>
       </main>
-      <SiteFooter />
+      <SiteFooter locale={locale} />
     </>
   );
 }
