@@ -1,5 +1,6 @@
+import { translations, type Locale } from '@/i18n';
 import type { Plan } from './api';
-import { activityLabel, directionsUrl, formatEuros } from './format';
+import { activityLabel, directionsUrl, priceLabel } from './format';
 
 // A plan as an iCalendar file (RFC 5545) with one event per stop (#227), for Google, Apple and Outlook calendars.
 
@@ -40,18 +41,16 @@ export function foldLine(line: string): string {
   return parts.join('\r\n ');
 }
 
-export function planToIcs(plan: Plan, now = new Date()): string {
+export function planToIcs(plan: Plan, now = new Date(), locale: Locale = 'en'): string {
+  const t = translations(locale);
   const stamp = icsTime(now.toISOString());
   const events = plan.items.flatMap((item, index) => {
     const { venue } = item;
-    const price =
-      item.estimatedCostPerPerson === null
-        ? 'Price not known'
-        : `About ${formatEuros(item.estimatedCostPerPerson)} per person`;
+    const price = priceLabel(item.estimatedCostPerPerson, locale);
     const description = [
-      `${activityLabel(venue.category)}. ${price}.`,
-      `Directions: ${directionsUrl(venue.latitude, venue.longitude)}`,
-      `Part of "${plan.title}", planned with LinkUp.`,
+      `${activityLabel(venue.category, locale)}. ${price}.`,
+      `${t('stop.directions')}: ${directionsUrl(venue.latitude, venue.longitude)}`,
+      t('plan.part', { title: plan.title }),
     ].join('\n');
     return [
       'BEGIN:VEVENT',
