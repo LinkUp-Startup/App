@@ -49,6 +49,8 @@ it.each([
   ['CA_es', 'ca', 'Compte'],
   ['ca-ES-valencia', 'ca', 'Compte'],
   ['fr-FR', 'en', 'Account'],
+  ['es-1', 'en', 'Account'],
+  ['ca-ES-ES', 'en', 'Account'],
   ['es--MX', 'en', 'Account'],
   ['', 'en', 'Account'],
   [42, 'en', 'Account'],
@@ -58,6 +60,18 @@ it.each([
   const { result } = await renderHook(useI18n, { wrapper: LocalizationProvider });
   expect(result.current.locale).toBe(language);
   expect(result.current.t('navigation.account')).toBe(account);
+});
+
+it('still uses regional tags on mobile runtimes without Intl.getCanonicalLocales', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(Intl, 'getCanonicalLocales')!;
+  try {
+    Object.defineProperty(Intl, 'getCanonicalLocales', { value: undefined });
+    device('ca-ES');
+    const { result } = await renderHook(useI18n, { wrapper: LocalizationProvider });
+    expect(result.current.t('navigation.account')).toBe('Compte');
+  } finally {
+    Object.defineProperty(Intl, 'getCanonicalLocales', descriptor);
+  }
 });
 
 it('starts in English without locales or a functioning native locale reader', async () => {
@@ -81,12 +95,18 @@ it('falls back to English for a missing key and keeps unknown keys visible', asy
 
 it('ships the same keys and interpolation parameters in each bundle', () => {
   function shape(bundle: Record<string, unknown>): unknown {
+    expect(Object.keys(bundle).length).toBeGreaterThan(0);
+    if ('one' in bundle || 'other' in bundle) {
+      expect(bundle).toMatchObject({ one: expect.any(String), other: expect.any(String) });
+    }
     return Object.fromEntries(
       Object.entries(bundle).map(([key, value]) => {
         if (typeof value === 'string') {
           expect(value.trim()).not.toBe('');
           return [key, value.match(/%\{\w+\}/g)?.sort() ?? []];
         }
+        expect(value).toBeInstanceOf(Object);
+        expect(Array.isArray(value)).toBe(false);
         return [key, shape(value as Record<string, unknown>)];
       }),
     );

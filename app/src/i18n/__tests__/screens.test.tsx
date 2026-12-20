@@ -41,6 +41,24 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+it.each(['en', 'es', 'ca'])('ships localized iOS permission prompts for %s', (locale) => {
+  const root = join(__dirname, '../../..');
+  const { expo } = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8'));
+  const prompts = (tag: string) =>
+    JSON.parse(readFileSync(join(root, expo.locales[tag]), 'utf8')).ios;
+  const original = prompts('en');
+  const translated = prompts(locale);
+  expect(Object.keys(translated).sort()).toEqual(Object.keys(original).sort());
+  for (const key of [
+    'NSLocationWhenInUseUsageDescription',
+    'NSCalendarsUsageDescription',
+    'NSCalendarsFullAccessUsageDescription',
+  ]) {
+    expect(translated[key]).toContain('LinkUp');
+    if (locale !== 'en') expect(translated[key]).not.toBe(original[key]);
+  }
+});
+
 it.each(['en', 'es', 'ca'])('keeps every JSON key unique in %s', (lang) => {
   const raw = readFileSync(join(__dirname, '../locales', lang + '.json'), 'utf8');
   // Parsing silently drops duplicate keys. Compare the number of properties before and after.

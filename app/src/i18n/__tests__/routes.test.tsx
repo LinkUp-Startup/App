@@ -82,6 +82,8 @@ describe.each([
       jest.mocked(getLocales).mockReturnValue([{ ...getLocales()[0], languageTag }]);
       await render(<Page />, { wrapper: LocalizationProvider });
       expect(await screen.findByText(label(bundle))).toBeVisible();
+      if (label(bundle) !== label(en)) expect(screen.queryByText(label(en))).toBeNull();
+      expect(screen.queryAllByLabelText(/\[missing |%\{\w+\}/)).toHaveLength(0);
       expect(screen.queryAllByText(/\[missing |%\{\w+\}/)).toHaveLength(0);
     },
   );
