@@ -13,7 +13,8 @@ export const GeneratePlansTimeoutMs = 60_000;
 /**
  * What to change when plans are made again (#361): the tweak, the venues of the plans already shown, and what those
  * plans cost and walked on average, so cheaper and less walking beat the plans on screen, not just the budget.
- * `tweaksUsed` is how many times these plans were changed already: after the free one the API needs premium (#362).
+ * `tweaksUsed` is how many times these plans were changed already. Only a guest's count matters: the API refuses the
+ * second change without an account (#362). A logged in account spends change tokens kept on the server (#449).
  */
 export type PlanTweak = Pick<
   GeneratePlansRequest,

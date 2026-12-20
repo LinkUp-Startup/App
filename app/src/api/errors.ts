@@ -14,6 +14,9 @@ export function describeApiError(error: unknown): string {
   }
 
   if (error instanceof ApiError) {
+    if (error.status === 403 && isChangeTokensUsedUp(error.message)) {
+      return translate('errors.changeTokensUsedUp');
+    }
     if ((error.status === 401 || error.status === 403) && isPremiumRequired(error.message)) {
       return translate(
         isPlanTweakLimit(error.message) ? 'errors.premiumTweak' : 'errors.premiumFilters',
@@ -49,7 +52,16 @@ export function isPremiumRequired(body: string): boolean {
   }
 }
 
-/** The premium answer for changing plans a second time (#362), not for the advanced filters. */
+/** A premium account that spent its change tokens for the month (#449). */
+function isChangeTokensUsedUp(body: string): boolean {
+  try {
+    return (JSON.parse(body) as { code?: unknown } | null)?.code === 'change_tokens_used_up';
+  } catch {
+    return false;
+  }
+}
+
+/** The premium answer for changing plans with no change token left (#449), not for the advanced filters. */
 function isPlanTweakLimit(body: string): boolean {
   try {
     return (JSON.parse(body) as { feature?: unknown } | null)?.feature === 'plan_tweak';
