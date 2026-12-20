@@ -19,17 +19,17 @@ and write the results in the Sprint 3 documentation (#323).
 
 Read each task out loud. Don't say which button to press.
 
-| # | Task | What we watch |
-| --- | --- | --- |
-| 1 | Create an account and set what you usually like (budget, activities). | Registration and default preferences are clear. |
-| 2 | Plan a night out for tonight in Lleida: your budget, how many people, what you want to do. | The form is understandable; plans arrive within the wait time. |
-| 3 | Pick the plan you like most. Find out when the second stop closes and how to get there. | They find the venue details (tap a stop) and the map/directions. |
-| 4 | You don't like one of the places. Change it for another one. | Swap is found and the result makes sense. |
-| 5 | Save the plan and send it to a friend. | Save and share link work; the website opens the shared plan. |
-| 6 | (Group) Make a group with a friend, plan a night together and vote on a plan. | Group creation, answers and voting. |
-| 7 | It's the evening of the plan: open it and follow it. | Tonight mode shows the current and next stop, the countdown and the map. |
-| 8 | The next day: rate the places you went to. | The rating reminder arrives and rating is quick. |
-| 9 | (Optional) Upgrade to Premium with the test card and try an advanced filter. | Checkout and premium features work end to end; ads disappear. |
+| #   | Task                                                                                       | What we watch                                                            |
+| --- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| 1   | Create an account and set what you usually like (budget, activities).                      | Registration and default preferences are clear.                          |
+| 2   | Plan a night out for tonight in Lleida: your budget, how many people, what you want to do. | The form is understandable; plans arrive within the wait time.           |
+| 3   | Pick the plan you like most. Find out when the second stop closes and how to get there.    | They find the venue details (tap a stop) and the map/directions.         |
+| 4   | You don't like one of the places. Change it for another one.                               | Swap is found and the result makes sense.                                |
+| 5   | Save the plan and send it to a friend.                                                     | Save and share link work; the website opens the shared plan.             |
+| 6   | (Group) Make a group with a friend, plan a night together and vote on a plan.              | Group creation, answers and voting.                                      |
+| 7   | It's the evening of the plan: open it and follow it.                                       | Tonight mode shows the current and next stop, the countdown and the map. |
+| 8   | The next day: rate the places you went to.                                                 | The rating reminder arrives and rating is quick.                         |
+| 9   | (Optional) Upgrade to Premium with the test card and try an advanced filter.               | Checkout and premium features work end to end; ads disappear.            |
 
 ## Feedback form
 
@@ -66,9 +66,9 @@ Ready to paste into a Google Form. Answers are anonymous; only the tester number
 One line per problem. Severity: **blocker** (could not finish the task), **major** (finished, but with help or a long
 hesitation), **minor** (small annoyance or text).
 
-| Tester | Task | What happened | Severity | Issue |
-| --- | --- | --- | --- | --- |
-| T1 | 4 | Looked for "Swap" in the venue sheet first. | minor | #… |
+| Tester | Task | What happened                               | Severity | Issue |
+| ------ | ---- | ------------------------------------------- | -------- | ----- |
+| T1     | 4    | Looked for "Swap" in the venue sheet first. | minor    | #…    |
 
 Every blocker and major problem gets a GitHub issue under #322. Minor ones are grouped into one issue.
 
