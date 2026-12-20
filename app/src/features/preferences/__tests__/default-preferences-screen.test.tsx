@@ -34,6 +34,7 @@ function signedIn(id = 'a') {
     isPremium: false,
     premiumUntil: null,
     currency: 'EUR',
+    changeTokensLeft: 1,
   };
   mockAuth.accessToken = `token-${id}`;
 }

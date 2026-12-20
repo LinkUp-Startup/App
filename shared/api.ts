@@ -1261,7 +1261,7 @@ export interface paths {
         put?: never;
         /**
          * Generate plans for the group
-         * @description Like /api/plans/generate, but the group size is the number of members (the request's groupSize is ignored) and the plans are saved to the group. 404 when you are not a member; 400, 422 and 502 as for /api/plans/generate, and nothing is saved then. Advanced filters need the member asking to be premium: 403 with code "premium_required" otherwise, and so does changing plans again (tweaksUsed of 1 or more).
+         * @description Like /api/plans/generate, but the group size is the number of members (the request's groupSize is ignored) and the plans are saved to the group. 404 when you are not a member; 400, 422 and 502 as for /api/plans/generate, and nothing is saved then. Advanced filters need the member asking to be premium: 403 with code "premium_required" otherwise. Changing plans (tweak) costs a change token as for /api/plans/generate, and a failed change gives it back.
          */
         post: {
             parameters: {
@@ -1760,7 +1760,7 @@ export interface paths {
         put?: never;
         /**
          * Generate 2-3 night plans
-         * @description Validates the preferences (400), filters the venue database (422 when too few venues match), lets the AI combine the remaining venues into plans, and checks every plan against the database before returning 2 or 3 distinct plans. 502 when the AI is unavailable or returns fewer than 2 usable plans. Advanced filters (preferences.filters) are premium only: 401 without a login, 403 for a free account, both with code "premium_required". So is changing plans more than once (tweak with tweaksUsed of 1 or more): the same 401 and 403, with feature "plan_tweak".
+         * @description Validates the preferences (400), filters the venue database (422 when too few venues match), lets the AI combine the remaining venues into plans, and checks every plan against the database before returning 2 or 3 distinct plans. 502 when the AI is unavailable or returns fewer than 2 usable plans. Advanced filters (preferences.filters) are premium only: 401 without a login, 403 for a free account, both with code "premium_required". Changing plans (tweak) costs a change token: a free account gets 1 a month, a premium account 15, and with none left the answer is 403 with feature "plan_tweak" and code "premium_required" (free) or "change_tokens_used_up" (premium). A failed change gives the token back. A guest has no tokens: the app counts the changes in tweaksUsed and from the second one the answer is 401.
          */
         post: {
             parameters: {
@@ -3410,6 +3410,8 @@ export interface components {
             /** Format: date-time */
             premiumUntil: null | string;
             currency: string;
+            /** Format: int32 */
+            changeTokensLeft: number;
         };
         UserPreferencesDto: {
             /** Format: double */

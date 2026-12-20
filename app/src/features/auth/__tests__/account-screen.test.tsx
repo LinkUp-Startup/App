@@ -29,6 +29,7 @@ function SignedInAsAnn({
         isPremium,
         premiumUntil: isPremium ? new Date(Date.now() + 30 * 86_400_000).toISOString() : null,
         currency,
+        changeTokensLeft: isPremium ? 15 : 1,
       },
     });
   }, [signIn, isPremium, currency]);

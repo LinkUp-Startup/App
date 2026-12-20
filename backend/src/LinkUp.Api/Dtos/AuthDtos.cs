@@ -24,14 +24,17 @@ public sealed record LoginRequest(
 /// <summary>
 /// What the API reveals about an account. Never includes the password hash. <see cref="IsPremium"/> is true while
 /// <see cref="PremiumUntil"/> is in the future. <see cref="Currency"/> is the one the account picked (#317), "EUR"
-/// when it never picked one; the app only converts prices while the account is premium.
+/// when it never picked one; the app only converts prices while the account is premium. <see cref="ChangeTokensLeft"/>
+/// is how many times the account can still change its plans this month (#449): 1 a month for a free account, 15 for a
+/// premium one, back at the start of each month in Lleida.
 /// </summary>
 public sealed record UserDto(
-    Guid Id, string Email, string DisplayName, bool IsPremium, DateTimeOffset? PremiumUntil, string Currency)
+    Guid Id, string Email, string DisplayName, bool IsPremium, DateTimeOffset? PremiumUntil, string Currency,
+    int ChangeTokensLeft)
 {
     public static UserDto From(Data.Entities.User user, DateTimeOffset now) =>
         new(user.Id, user.Email, user.DisplayName, user.PremiumUntil > now, user.PremiumUntil,
-            user.Currency ?? Services.Currencies.Euro);
+            user.Currency ?? Services.Currencies.Euro, Planning.ChangeTokens.Left(user, now));
 }
 
 /// <summary>The currency to show prices in (#317): "EUR", or another of the supported ISO 4217 codes.</summary>

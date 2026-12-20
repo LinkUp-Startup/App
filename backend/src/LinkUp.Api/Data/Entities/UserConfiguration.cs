@@ -16,6 +16,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
             table.HasCheckConstraint("CK_users_DefaultBudgetPerPerson", "CAST(\"DefaultBudgetPerPerson\" AS numeric) BETWEEN 0 AND 500");
             table.HasCheckConstraint("CK_users_DefaultGroupSize", "\"DefaultGroupSize\" BETWEEN 1 AND 20");
             table.HasCheckConstraint("CK_users_DefaultMaxDistanceKm", "\"DefaultMaxDistanceKm\" BETWEEN 0.5 AND 30");
+            table.HasCheckConstraint("CK_users_ChangeTokensUsed", "\"ChangeTokensUsed\" >= 0");
         });
         builder.HasKey(u => u.Id);
 
@@ -25,6 +26,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.PasswordHash);
         builder.Property(u => u.DisplayName).HasMaxLength(DisplayNameMaxLength);
         builder.Property(u => u.Currency).HasMaxLength(3);
+        builder.Property(u => u.ChangeTokensUsed).HasDefaultValue(0);
 
         builder.Property(u => u.DefaultBudgetPerPerson).HasPrecision(8, 2);
         // EF primitive collections use native integer[] columns with PostgreSQL and JSON with SQLite.
