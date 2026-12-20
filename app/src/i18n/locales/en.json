@@ -105,7 +105,8 @@
     "server": "Something went wrong on our side. Try again in a moment.",
     "unexpected": "Something unexpected went wrong. Try again.",
     "noCandidates": "No venues match your preferences. Try a higher budget, a larger distance or more activities.",
-    "insufficient": "Too few venues match your preferences. Try a higher budget, a larger distance or more activities."
+    "insufficient": "Too few venues match your preferences. Try a higher budget, a larger distance or more activities.",
+    "premiumTweak": "Changing plans again is part of premium. Go premium on the Account tab."
   },
   "account": {
     "signedIn": "Signed in as %{value}",
@@ -342,7 +343,8 @@
       "tradeOff": {
         "cheaper": "These cost less than before, but walk a bit more.",
         "lessWalking": "These walk less than before, but cost a bit more."
-      }
+      },
+      "limit": "You changed these plans once. Go premium to keep changing them."
     }
   },
   "received": {

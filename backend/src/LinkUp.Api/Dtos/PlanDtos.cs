@@ -32,12 +32,18 @@ public enum PlanTweakKind
 /// <param name="ShownWalkingKm">
 /// The average walk of the plans the person saw, in km. Plans with less walking must beat it.
 /// </param>
+/// <param name="TweaksUsed">
+/// How many times the person already changed these plans (#362). One change is free; changing them again needs a
+/// premium account: 401 without a login and 403 for a free account, with <c>code: "premium_required"</c>. Counted by
+/// the app, so it limits what the app offers, not what someone calling the API directly can do.
+/// </param>
 public sealed record GeneratePlansRequest(
     NightPreferencesDto Preferences,
     PlanTweakKind? Tweak = null,
     [MaxLength(30)] IReadOnlyList<string>? AvoidVenueIds = null,
     [Range(0, 100000)] decimal? ShownCostPerPerson = null,
-    [Range(0, 1000)] double? ShownWalkingKm = null);
+    [Range(0, 1000)] double? ShownWalkingKm = null,
+    [Range(0, 1000)] int? TweaksUsed = null);
 
 /// <param name="NothingBetter">
 /// True when the person asked for cheaper plans or less walking and no plan beat the plans they saw. The plans are

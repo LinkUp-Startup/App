@@ -676,6 +676,61 @@ describe('PlanResultsScreen', () => {
       }
     });
 
+    describe('one free change, then premium (#362)', () => {
+      const limit = 'You changed these plans once. Go premium to keep changing them.';
+
+      it('lets a free person change the plans once, then offers premium instead of the buttons', async () => {
+        withParams({ preferences: JSON.stringify(preferences) });
+        generatePlansMock
+          .mockResolvedValueOnce({ plans: [tapasPlan] })
+          .mockResolvedValueOnce({ plans: [cheaperPlan] });
+        const user = userEvent.setup();
+        await render(<PlanResultsScreen />);
+        expect(screen.queryByText(limit)).not.toBeOnTheScreen();
+
+        await pressTweak(user, 'Cheaper');
+
+        expect(await screen.findByText(limit)).toBeOnTheScreen();
+        for (const name of ['Less walking', 'Cheaper', 'Something different']) {
+          expect(screen.queryByRole('button', { name })).not.toBeOnTheScreen();
+        }
+        await user.press(screen.getByRole('link', { name: 'Go premium' }));
+        expect(router.navigate).toHaveBeenCalledWith('/account');
+        expect(generatePlansMock).toHaveBeenCalledTimes(2);
+      });
+
+      it('counts a change that found nothing better, since it still asked the AI', async () => {
+        withParams({ preferences: JSON.stringify(preferences) });
+        generatePlansMock
+          .mockResolvedValueOnce({ plans: [tapasPlan] })
+          .mockResolvedValueOnce({ plans: [], nothingBetter: true });
+        const user = userEvent.setup();
+        await render(<PlanResultsScreen />);
+
+        await pressTweak(user, 'Something different');
+
+        expect(await screen.findByText(limit)).toBeOnTheScreen();
+      });
+
+      it('lets a premium account keep changing the plans and tells the API how many changes it made', async () => {
+        mockAuth.isPremium = true;
+        withParams({ preferences: JSON.stringify(preferences) });
+        generatePlansMock.mockResolvedValue({ plans: [tapasPlan] });
+        const user = userEvent.setup();
+        await render(<PlanResultsScreen />);
+
+        await pressTweak(user, 'Cheaper');
+        await pressTweak(user, 'Less walking');
+        await pressTweak(user, 'Something different');
+
+        expect(screen.queryByText(limit)).not.toBeOnTheScreen();
+        const sent = generatePlansMock.mock.calls
+          .slice(1)
+          .map(([, , , tweak]) => tweak?.tweaksUsed);
+        expect(sent).toEqual([0, 1, 2]);
+      });
+    });
+
     it('asks for cheaper plans without the venues already shown, then shows the new plans', async () => {
       withParams({ preferences: JSON.stringify(preferences) });
       generatePlansMock
@@ -693,12 +748,14 @@ describe('PlanResultsScreen', () => {
         // What the plans on screen cost and walk, so the new ones have to beat them.
         shownCostPerPerson: 25.5,
         shownWalkingKm: 0.91,
+        tweaksUsed: 0,
       });
       expect(await screen.findByText('Budget bites')).toBeOnTheScreen();
       expect(screen.queryByText('Tapas and drinks')).not.toBeOnTheScreen();
     });
 
     it('remembers the venues of every round, not only the plans on screen', async () => {
+      mockAuth.isPremium = true;
       withParams({ preferences: JSON.stringify(preferences) });
       const second: Plan = {
         ...cheaperPlan,
@@ -720,6 +777,7 @@ describe('PlanResultsScreen', () => {
     });
 
     it('starts fresh for something different: only the plans on screen, none of the numbers or earlier venues', async () => {
+      mockAuth.isPremium = true;
       withParams({ preferences: JSON.stringify(preferences) });
       const second: Plan = {
         ...cheaperPlan,
@@ -739,10 +797,12 @@ describe('PlanResultsScreen', () => {
         tweak: 'different',
         // The one plan on screen only, not the venues of the first round too.
         avoidVenueIds: ['40'],
+        tweaksUsed: 1,
       });
     });
 
     it('never sends more than 30 venues to avoid, dropping the oldest', async () => {
+      mockAuth.isPremium = true;
       withParams({ preferences: JSON.stringify(preferences) });
       const manyVenues = (from: number): Plan => ({
         ...tapasPlan,

@@ -1,4 +1,5 @@
 import { useI18n } from '@/i18n';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { PlanTweak } from '@/api/plans';
@@ -8,6 +9,12 @@ import { MinTapTarget, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type TweakKind = NonNullable<PlanTweak['tweak']>;
+
+/**
+ * The changes a free person may make to one set of plans; after that it is premium (#362). Mirrors
+ * PlanTweakAccess.FreeTweaks on the server, which refuses the next one.
+ */
+export const FreeTweaks = 1;
 
 const Tweaks: { kind: TweakKind; icon: IconName }[] = [
   { kind: 'lessWalking', icon: 'walk-outline' },
@@ -47,6 +54,29 @@ export function TweakButtons({ onTweak }: { onTweak: (tweak: TweakKind) => void 
           </Pressable>
         ))}
       </View>
+    </View>
+  );
+}
+
+/** In place of the buttons once the free change is used: why, and a way to premium (#362). */
+export function TweakLimitNote() {
+  const i18n = useI18n();
+  const theme = useTheme();
+  return (
+    <View style={styles.container} accessibilityLiveRegion="polite">
+      <ThemedText type="small" themeColor="textSecondary">
+        {i18n.t('results.tweak.limit')}
+      </ThemedText>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={i18n.t('common.upgrade')}
+        onPress={() => router.navigate('/account')}
+        // A line of small text: more room above and below makes the touch area 48px.
+        hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}>
+        <ThemedText type="small" style={{ color: theme.highlight }}>
+          {i18n.t('common.upgrade')}
+        </ThemedText>
+      </Pressable>
     </View>
   );
 }

@@ -51,6 +51,47 @@ public sealed class AiPlanServiceTests
         Assert.Equal([120m, 40m, 84m], plans.Select(p => p.EstimatedTotalCost));
     }
 
+    [Fact]
+    public async Task Logs_one_cost_line_for_the_whole_generation_with_the_cost_per_plan()
+    {
+        // Two attempts of one plan each: 6,000 input and 1,600 output tokens in total, for two plans.
+        var ai = new FakeAi(Returns(PlansJson([1])), Returns(PlansJson([2])));
+        var (service, logs) = Create(ai);
+
+        var plans = await service.GeneratePlansAsync(Preferences(), Two, CancellationToken.None);
+
+        Assert.Equal(2, plans.Count);
+        var line = Assert.Single(logs.Messages, m => m.Contains("cost:"));
+        Assert.Contains($"({PlanPrompt.Version}, none)", line);
+        Assert.Contains("2 request(s), 6000 input + 1600 output tokens", line);
+        Assert.Matches(@"~\$0[.,]00140 for 2 plan\(s\), ~\$0[.,]00070 and 3800 tokens per plan", line);
+    }
+
+    [Fact]
+    public async Task The_cost_line_names_the_tweak_and_is_still_logged_when_the_generation_fails()
+    {
+        var ai = new FakeAi(Returns("""{"plans":[]}"""), Returns("""{"plans":[]}"""));
+        var (service, logs) = Create(ai);
+        var tweak = new PlanTweak(Dtos.PlanTweakKind.Cheaper, new HashSet<int>());
+
+        await Assert.ThrowsAsync<PlanGenerationException>(() =>
+            service.GeneratePlansAsync(Preferences(), Two, null, null, tweak, CancellationToken.None));
+
+        var line = Assert.Single(logs.Messages, m => m.Contains("cost:"));
+        Assert.Contains($"({PlanPrompt.Version}, Cheaper)", line);
+        Assert.Contains("2 request(s), 6000 input + 1600 output tokens", line);
+        Assert.Contains("for 0 plan(s)", line);
+    }
+
+    [Fact]
+    public void The_estimated_cost_uses_the_list_prices_per_million_tokens()
+    {
+        var options = new AiOptions { InputPricePerMillionTokens = 0.10m, OutputPricePerMillionTokens = 0.50m };
+
+        // The Sprint 0 estimate: 3,000 input and 800 output tokens come to $0.0007.
+        Assert.Equal(0.0007m, options.EstimateCost(3000, 800));
+    }
+
     private sealed class FakeAi(params Func<CancellationToken, Task<AiJsonResponse>>[] responses) : IAiClient
     {
         public List<AiJsonRequest> Requests { get; } = [];

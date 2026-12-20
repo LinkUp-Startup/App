@@ -336,13 +336,39 @@ public sealed class PlanTweakTests
     }
 
     [Fact]
-    public void The_prompt_has_rules_for_the_tweaks_and_the_seen_venues()
+    public void A_request_without_a_tweak_gets_the_plain_instructions_and_nothing_about_tweaks()
     {
-        Assert.Contains("`tweak`", PlanPrompt.Instructions);
-        Assert.Contains("lessWalking", PlanPrompt.Instructions);
-        Assert.Contains("cheaper", PlanPrompt.Instructions);
-        Assert.Contains("different", PlanPrompt.Instructions);
-        Assert.Contains("`avoidVenueIds`", PlanPrompt.Instructions);
+        Assert.Equal(PlanPrompt.Instructions, PlanPrompt.InstructionsFor(null));
+        Assert.DoesNotContain("`tweak`", PlanPrompt.Instructions);
+        Assert.DoesNotContain("avoidVenueIds", PlanPrompt.Instructions);
+    }
+
+    [Theory]
+    [InlineData(PlanTweakKind.LessWalking, "`lessWalking`", new[] { "`cheaper`", "`different`" })]
+    [InlineData(PlanTweakKind.Cheaper, "`cheaper`", new[] { "`lessWalking`", "`different`" })]
+    [InlineData(PlanTweakKind.Different, "`different`", new[] { "`lessWalking`", "`cheaper`" })]
+    public void A_tweak_adds_the_rules_for_its_own_kind_only(PlanTweakKind kind, string own, string[] others)
+    {
+        var instructions = PlanPrompt.InstructionsFor(new PlanTweak(kind, new HashSet<int> { 1 }));
+
+        Assert.StartsWith(PlanPrompt.Instructions, instructions);
+        Assert.Contains("14. `tweak` appears", instructions);
+        Assert.Contains(own, instructions);
+        foreach (var other in others) Assert.DoesNotContain(other, instructions);
+        Assert.Contains("15. `avoidVenueIds`", instructions);
+    }
+
+    [Fact]
+    public void The_targets_are_explained_only_when_there_are_some_and_the_avoid_rule_only_with_venues_to_avoid()
+    {
+        var plain = PlanPrompt.InstructionsFor(new PlanTweak(PlanTweakKind.Different, new HashSet<int>()));
+        var withTargets = PlanPrompt.InstructionsFor(new PlanTweak(PlanTweakKind.Cheaper, new HashSet<int>(), 30m, 1.0));
+
+        Assert.DoesNotContain("targetMaxWalkingKm", plain);
+        Assert.DoesNotContain("avoidVenueIds", plain);
+        Assert.Contains("targetMaxWalkingKm", withTargets);
+        Assert.Contains("Never return an empty list", withTargets);
+        Assert.DoesNotContain("avoidVenueIds", withTargets);
     }
 
     [Fact]
