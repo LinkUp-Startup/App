@@ -57,6 +57,8 @@ describe.each([
     selected: over(theme.backgroundSelected, '#000000'),
     'input on the page': over(theme.inputFill, theme.background),
     'input on a card': over(theme.inputFill, theme.backgroundElement),
+    'time box on a card': over(theme.timeFill, theme.backgroundElement),
+    'time box on the page': over(theme.timeFill, theme.background),
   };
 
   describe.each(TextColors)('%s text', (color) => {
