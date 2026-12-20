@@ -61,7 +61,27 @@ jobs:
       # A stand-in for Stripe's Checkout API, so the scan reaches the real checkout path instead of the
       # "payments not available" 503 the API gives without keys. Nothing is sent to Stripe.
       - name: Start a fake Stripe
-        run: nohup python3 .github/zap/fake-stripe.py > fake-stripe.log 2>&1 &
+        run: |
+          cat > "$RUNNER_TEMP/fake-stripe.py" <<'PY'
+          import json
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+
+          class FakeStripe(BaseHTTPRequestHandler):
+              def do_POST(self):
+                  self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                  if self.path != "/v1/checkout/sessions":
+                      self.send_error(404)
+                      return
+                  body = json.dumps({"id": "cs_test_zap", "url": "https://checkout.stripe.com/c/pay/cs_test_zap"}).encode()
+                  self.send_response(200)
+                  self.send_header("Content-Type", "application/json")
+                  self.send_header("Content-Length", str(len(body)))
+                  self.end_headers()
+                  self.wfile.write(body)
+
+          HTTPServer(("127.0.0.1", 12111), FakeStripe).serve_forever()
+          PY
+          nohup python3 "$RUNNER_TEMP/fake-stripe.py" > fake-stripe.log 2>&1 &
 
       - name: Start the API
         env:
