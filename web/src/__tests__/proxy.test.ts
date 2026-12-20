@@ -10,6 +10,7 @@ describe('content security policy', () => {
     expect(policy).toContain("style-src 'self' 'nonce-abc'");
     expect(policy).toContain("frame-ancestors 'none'");
     expect(policy).toContain("object-src 'none'");
+    expect(policy).toContain("worker-src 'self'");
     expect(policy).toContain('upgrade-insecure-requests');
     expect(policy).not.toContain('unsafe-eval');
     expect(policy).not.toContain('unsafe-inline');

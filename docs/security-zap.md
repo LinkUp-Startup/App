@@ -114,6 +114,18 @@ All 9 website findings and all 3 API findings from before are gone.
 | Authentication request identified (10111)   | ZAP noting that `/api/auth/login` is a login endpoint.                                                                                                     |
 | Re-examine cache-control directives (10015) | A reminder to check caching on API answers that have no `Cache-Control`; these are public data (the health check and the venue list).                      |
 
+### Sprint 3: full scans in CI, 20 December 2026
+
+Sprint 3 added premium (Stripe Checkout and webhooks), venue details, ratings, groups and more API routes. The
+weekly full scan of `main` reported two warnings and no failures:
+
+| Target  | Finding                             | Cause                                                                                | Fix                                                                                                           |
+| ------- | ----------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Website | CSP: Wildcard Directive (10055) × 5 | The policy had no `worker-src`, so workers fell back to the broader `script-src`.    | `worker-src 'self'` in `web/src/proxy.ts`.                                                                    |
+| API     | Server error response (100000) × 2  | CI runs without Stripe keys, so `POST /api/billing/checkout` answered 503 by design. | The workflow starts a fake Stripe (`.github/zap/fake-stripe.py`), so the scan reaches the real checkout path. |
+
+No injection, authentication or information-leak findings on the new routes.
+
 ## Open points
 
 - The HTML reports (production before and after, CI full scans) are attached to the Sprint 2 delivery.

@@ -58,12 +58,20 @@ jobs:
           # Same exact version as sonarqube.yml (see the note there).
           dotnet-version: '10.0.403'
 
+      # A stand-in for Stripe's Checkout API, so the scan reaches the real checkout path instead of the
+      # "payments not available" 503 the API gives without keys. Nothing is sent to Stripe.
+      - name: Start a fake Stripe
+        run: nohup python3 .github/zap/fake-stripe.py > fake-stripe.log 2>&1 &
+
       - name: Start the API
         env:
           ASPNETCORE_ENVIRONMENT: Development # serves /openapi/v1.json for the API scan
           ASPNETCORE_URLS: ${{ env.API_URL }}
           ConnectionStrings__Default: Host=localhost;Port=5432;Username=linkup;Password=linkup;Database=linkup
           Ai__ApiKey: ''
+          Stripe__SecretKey: sk_test_zap
+          Stripe__WebhookSecret: whsec_zap
+          Stripe__BaseUrl: http://127.0.0.1:12111/
           # The scanner sends many requests from one address; the limits are tested elsewhere.
           RateLimiting__RequestsPerMinute: '100000'
           RateLimiting__GenerationsPerMinute: '10000'
