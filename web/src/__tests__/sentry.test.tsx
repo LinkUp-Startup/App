@@ -9,7 +9,6 @@ const sentry = vi.hoisted(() => ({
   serveTunnelIntegration: vi.fn(() => ({ name: 'ServeTunnel' })),
 }));
 vi.mock('@sentry/nextjs', () => sentry);
-vi.mock('next/error', () => ({ default: () => <p>Something went wrong</p> }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -52,6 +51,21 @@ describe('Sentry setup', () => {
     const client = await import('@/instrumentation-client');
     expect(sentry.init).toHaveBeenCalledWith(expect.objectContaining({ tunnel: true }));
     expect(client.onRouterTransitionStart).toBe(sentry.captureRouterTransitionStart);
+  });
+
+  it('uses the browser language without the normal layout when the preference list is empty', async () => {
+    const { default: GlobalError } = await import('@/app/global-error');
+    const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue([]);
+    const language = vi.spyOn(navigator, 'language', 'get').mockReturnValue('ca-ES');
+    try {
+      const view = render(<GlobalError error={new Error('boom')} />, {
+        container: document.createElement('div'),
+      });
+      expect(view.getByRole('heading')).toHaveTextContent('Alguna cosa ha fallat');
+    } finally {
+      languages.mockRestore();
+      language.mockRestore();
+    }
   });
 
   it('reports render errors from the error page', async () => {

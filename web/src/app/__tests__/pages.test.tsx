@@ -5,8 +5,8 @@ import NotFound from '../not-found';
 import PremiumPage from '../premium/page';
 
 describe('home page', () => {
-  it('explains LinkUp and shows an example night', () => {
-    render(<Home />);
+  it('explains LinkUp and shows an example night', async () => {
+    render(await Home());
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Your whole night, planned.' }),

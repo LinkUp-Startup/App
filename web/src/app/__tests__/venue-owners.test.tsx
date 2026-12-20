@@ -4,8 +4,8 @@ import Home from '../page';
 import VenueOwnersPage from '../for-venue-owners/page';
 
 describe('venue sponsorship', () => {
-  it('organizes the sponsorship rules under navigable headings and keeps examples unsponsored', () => {
-    const view = render(<VenueOwnersPage />);
+  it('organizes the sponsorship rules under navigable headings and keeps examples unsponsored', async () => {
+    const view = render(await VenueOwnersPage());
     const main = within(screen.getByRole('main'));
     expect(
       main.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
@@ -18,14 +18,14 @@ describe('venue sponsorship', () => {
       'Some nights have no sponsored stops',
     );
 
-    view.rerender(<Home />);
+    view.rerender(await Home());
     const example = within(screen.getByRole('figure'));
     expect(example.getAllByRole('article')).toHaveLength(3);
     expect(example.queryByText('Sponsored')).toBeNull();
   });
 
-  it('links from the home footer without replacing existing destinations', () => {
-    render(<Home />);
+  it('links from the home footer without replacing existing destinations', async () => {
+    render(await Home());
     const footer = within(screen.getByRole('navigation', { name: 'Footer' }));
     expect(footer.getByRole('link', { name: 'For venue owners' })).toHaveAttribute(
       'href',
@@ -38,8 +38,8 @@ describe('venue sponsorship', () => {
     expect(screen.getByRole('link', { name: 'Get the app' })).toHaveAttribute('href', '#app');
   });
 
-  it('introduces the opportunity without needing account or venue data', () => {
-    render(<VenueOwnersPage />);
+  it('introduces the opportunity without needing account or venue data', async () => {
+    render(await VenueOwnersPage());
     const main = within(screen.getByRole('main'));
     expect(main.getByText('For venue owners')).toBeVisible();
     expect(main.getByRole('heading', { level: 1, name: 'Be part of their night.' })).toBeVisible();
@@ -48,8 +48,8 @@ describe('venue sponsorship', () => {
     expect(screen.getByRole('link', { name: 'LinkUp' })).toHaveAttribute('href', '/');
   });
 
-  it('explains who can be discovered, the promotion limit and the disclosure', () => {
-    render(<VenueOwnersPage />);
+  it('explains who can be discovered, the promotion limit and the disclosure', async () => {
+    render(await VenueOwnersPage());
     const how = screen.getByRole('region', { name: 'How sponsorship works' });
     expect(how).toHaveTextContent('Any eligible venue can appear');
     expect(how).toHaveTextContent('pay to have your venue marked as promoted');
@@ -59,8 +59,8 @@ describe('venue sponsorship', () => {
     expect(how).toHaveTextContent('We label that stop “Sponsored” in the app and on the website');
   });
 
-  it('keeps recommendations subject to group preferences and availability', () => {
-    render(<VenueOwnersPage />);
+  it('keeps recommendations subject to group preferences and availability', async () => {
+    render(await VenueOwnersPage());
     const fair = screen.getByRole('region', { name: 'The group comes first' });
     expect(fair).toHaveTextContent('Sponsorship never guarantees a place');
     expect(fair).toHaveTextContent('whole plan must fit the group’s budget');
@@ -69,15 +69,15 @@ describe('venue sponsorship', () => {
     expect(fair).toHaveTextContent('group size to calculate the total cost');
   });
 
-  it('offers a focusable link to the real example while signup is unavailable', () => {
-    const { rerender } = render(<VenueOwnersPage />);
+  it('offers a focusable link to the real example while signup is unavailable', async () => {
+    const { rerender } = render(await VenueOwnersPage());
     const next = screen.getByRole('region', { name: 'Interested in sponsoring?' });
     expect(next).toHaveTextContent('Sponsorship signups aren’t open yet');
     const link = within(next).getByRole('link', { name: 'See an example plan' });
     link.focus();
     expect(link).toHaveFocus();
     expect(link).toHaveAttribute('href', '/#example-night');
-    rerender(<Home />);
+    rerender(await Home());
     expect(screen.getByRole('figure')).toHaveAttribute('id', 'example-night');
   });
 });

@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/i18n/client';
 
 import Link from 'next/link';
 import { useActionState } from 'react';
@@ -15,6 +16,7 @@ export function SavePlan({
   loggedIn: boolean;
   alreadySaved: boolean;
 }) {
+  const t = useTranslations();
   const [state, action, pending] = useActionState<SaveState>(
     saveSharedPlan.bind(null, shareToken),
     { saved: alreadySaved },
@@ -26,11 +28,9 @@ export function SavePlan({
         <Link
           href={`/login?next=${encodeURIComponent(`/plan/${shareToken}`)}`}
           className={buttonClass}>
-          Log in to save this plan
+          {t('save.login')}
         </Link>
-        <p className="mt-3 text-sm text-mauve">
-          Your copy stays in your plans, even if this link stops working.
-        </p>
+        <p className="mt-3 text-sm text-mauve">{t('save.keep')}</p>
       </div>
     );
   }
@@ -38,8 +38,7 @@ export function SavePlan({
   if (state.saved) {
     return (
       <p role="status" className="mt-8 max-w-prose rounded-xl bg-plum px-5 py-4 text-blush">
-        {alreadySaved && !pending ? 'This plan is in your saved plans.' : 'Saved to your plans.'}{' '}
-        Open the LinkUp app to see it; you keep it even if this link stops working.
+        {alreadySaved && !pending ? t('save.already') : t('save.saved')} {t('save.open')}
       </p>
     );
   }
@@ -47,7 +46,7 @@ export function SavePlan({
   return (
     <form action={action} className="mt-8">
       <button type="submit" disabled={pending} className={buttonClass}>
-        {pending ? 'Saving…' : 'Save to my plans'}
+        {pending ? t('save.pending') : t('save.action')}
       </button>
       {state.error && (
         <p role="alert" className="mt-3 text-sm text-coral">
