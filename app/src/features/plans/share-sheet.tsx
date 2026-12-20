@@ -194,6 +194,7 @@ const styles = StyleSheet.create({
   section: { gap: Spacing.two },
   center: { alignItems: 'center', paddingVertical: Spacing.three },
   friend: { borderRadius: Radius.default, gap: Spacing.one, padding: Spacing.three },
-  friendRow: { alignItems: 'center', flexDirection: 'row', gap: Spacing.two },
-  name: { flex: 1 },
+  // The button drops under the name when the larger text leaves no room beside it, instead of squeezing the name.
+  friendRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  name: { flex: 1, minWidth: 120 },
 });

@@ -23,7 +23,7 @@ export function Avatar({ name, size = 40 }: AvatarProps) {
         styles.avatar,
         { backgroundColor: theme.highlight, borderRadius: Radius.full, height: size, width: size },
       ]}>
-      <ThemedText type="value" themeColor="onTint">
+      <ThemedText type="value" themeColor="onTint" maxFontSizeMultiplier={1.2}>
         {initial}
       </ThemedText>
     </View>

@@ -22,11 +22,25 @@ export type ThemedTextProps = TextProps & {
   themeColor?: ThemeColor;
 };
 
+/**
+ * How far a type may grow with the system font size. The poster capitals are large to begin with: at the largest
+ * setting a 48 px title would be 150 px and push everything else off the screen. The small labels sit in badges,
+ * pills and buttons of a fixed shape. Text people read, such as the body, hints and errors, is never capped.
+ */
+const MaxFontScale: Partial<Record<NonNullable<ThemedTextProps['type']>, number>> = {
+  title: 1.3,
+  subtitle: 1.3,
+  headline: 1.3,
+  label: 1.6,
+  micro: 1.6,
+};
+
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
 
   return (
     <Text
+      maxFontSizeMultiplier={MaxFontScale[type]}
       style={[
         { color: theme[themeColor ?? (type === 'linkPrimary' ? 'tint' : 'text')] },
         type === 'default' && styles.default,

@@ -55,7 +55,7 @@ export function TextField({
         styles.done,
         { backgroundColor: theme.tint, opacity: pressed ? 0.7 : 1 },
       ]}>
-      <ThemedText type="label" themeColor="onTint">
+      <ThemedText type="label" themeColor="onTint" maxFontSizeMultiplier={1.2}>
         {i18n.t('common.done')}
       </ThemedText>
     </Pressable>
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
   reserveDone: {
-    paddingRight: 72,
+    paddingRight: 88,
   },
   wrapper: {
     alignItems: 'center',

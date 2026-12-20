@@ -273,7 +273,6 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
   const { locale } = useI18n();
   const night = plan.items[0] ? formatNightDate(plan.items[0].startTime, locale) : undefined;
   const route = plan.items.map((item) => venueLabel(item.venue)).join('  →  ');
-  const hasPromotion = plan.items.some((item) => item.venue.isPromoted === true);
   // The whole card is one button, so its name carries what the card shows: the day, the stops in order (not the
   // arrows, which a reader would speak), the price and the weather.
   const label = [
@@ -313,10 +312,8 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
         <ThemedText type="heading">{plan.title}</ThemedText>
         <WeatherLine plan={plan} />
         {route !== '' && (
-          <ThemedText
-            type="small"
-            themeColor="textSecondary"
-            numberOfLines={hasPromotion ? undefined : 2}>
+          // The whole route, never cut to two lines: at a large font that hid the last stops of the night.
+          <ThemedText type="small" themeColor="textSecondary">
             {route}
           </ThemedText>
         )}

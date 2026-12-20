@@ -93,7 +93,7 @@ function LargeValue({ text }: { text: string }) {
         {amount}
       </ThemedText>
       {unit.length > 0 && (
-        <ThemedText type="micro" themeColor="textSecondary" numberOfLines={1} style={styles.unit}>
+        <ThemedText type="micro" themeColor="textSecondary" style={styles.unit}>
           {unit.join(' ')}
         </ThemedText>
       )}
@@ -125,7 +125,11 @@ function StepButton({ symbol, label, disabled, compact, onPress }: StepButtonPro
         compact ? styles.compactButton : { backgroundColor: theme.backgroundElement },
         { opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
       ]}>
-      <ThemedText type="heading" style={compact ? styles.compactSymbol : styles.symbol}>
+      <ThemedText
+        type="heading"
+        // The sign sits in a small box: it grows a little with the font, not out of the box.
+        maxFontSizeMultiplier={1.3}
+        style={compact ? styles.compactSymbol : styles.symbol}>
         {symbol}
       </ThemedText>
     </Pressable>
@@ -150,13 +154,13 @@ const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
     borderRadius: 6,
-    height: 36,
     justifyContent: 'center',
-    width: 36,
+    minHeight: 36,
+    minWidth: 36,
   },
   compactButton: {
-    height: 24,
-    width: 24,
+    minHeight: 24,
+    minWidth: 24,
   },
   symbol: {
     fontSize: 18,

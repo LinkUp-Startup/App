@@ -32,8 +32,8 @@ const styles = StyleSheet.create({
   badge: {
     alignItems: 'center',
     borderRadius: Radius.full,
-    height: 24,
     justifyContent: 'center',
+    minHeight: 24,
     minWidth: 24,
     paddingHorizontal: Spacing.two,
   },

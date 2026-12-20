@@ -172,12 +172,12 @@ const styles = StyleSheet.create({
     minHeight: MinTapTarget,
   },
   page: {
-    flexGrow: 1,
-    paddingVertical: Spacing.two,
     alignItems: 'center',
+    flexGrow: 1,
     gap: Spacing.four,
     justifyContent: 'center',
     paddingHorizontal: Spacing.five,
+    paddingVertical: Spacing.three,
   },
   art: {
     alignItems: 'center',

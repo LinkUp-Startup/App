@@ -261,7 +261,8 @@ function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={i18n.t('summary.swapNamed', { value: item.venue.name })}
-          hitSlop={8}
+          // The pill is about 24px tall: more room above and below makes the touch area 48px.
+          hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
           onPress={onSwap}
           style={({ pressed }) => [
             styles.swap,

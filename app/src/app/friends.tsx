@@ -195,12 +195,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
   },
+  // The button drops under the name when the larger text leaves no room beside it, instead of squeezing the name.
   row: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.three,
   },
   name: {
     flex: 1,
+    minWidth: 120,
   },
 });
