@@ -5,6 +5,10 @@ import { formatDay, formatTime, formatEuros, formatKm, activityLabel } from '@/l
 import { weatherText } from '@/lib/weather';
 
 it.each([
+  ['en', 'en'],
+  ['es', 'es'],
+  ['ca', 'ca'],
+  ['fr,ca;q=0.8,es;q=0.8', 'ca'],
   ['en-US', 'en'],
   ['en-GB,es', 'en'],
   ['es-ES', 'es'],
@@ -25,13 +29,21 @@ function catalog(locale: string) {
   const placeholders: Record<string, string[]> = {};
   let properties = 0;
   function visit(data: Record<string, unknown>, prefix: string) {
+    expect(Object.keys(data).length).toBeGreaterThan(0);
+    if ('one' in data || 'other' in data) {
+      expect(data).toMatchObject({ one: expect.any(String), other: expect.any(String) });
+    }
     for (const [key, value] of Object.entries(data)) {
       properties++;
       const path = prefix + key;
       if (typeof value === 'string') {
         expect(value.trim()).not.toBe('');
         placeholders[path] = (value.match(/%\{\w+\}/g) ?? []).sort();
-      } else visit(value as Record<string, unknown>, path + '.');
+      } else {
+        expect(value).toBeTypeOf('object');
+        expect(Array.isArray(value)).toBe(false);
+        visit(value as Record<string, unknown>, path + '.');
+      }
     }
   }
   visit(JSON.parse(raw), '');

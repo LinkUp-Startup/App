@@ -14,9 +14,13 @@ function deviceTranslations(previous = english) {
     // Load inside the guard so an outdated native build can still start in English.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { getLocales } = require('expo-localization') as typeof import('expo-localization');
-    const tag = getLocales()[0]?.languageTag;
-    const locale = tag?.match(/^(ca|es)(?:[-_][a-z0-9]{1,8})*$/i)?.[1].toLowerCase();
-    if (!locale) return english;
+    const tag = getLocales()[0]?.languageTag?.replaceAll('_', '-');
+    if (!tag) return english;
+    // Reject malformed tags even on runtimes without Intl.getCanonicalLocales.
+    // The device's number-format data doesn't determine which translations we ship.
+    Intl.NumberFormat.supportedLocalesOf(tag);
+    const locale = tag.split('-')[0].toLowerCase();
+    if (locale !== 'es' && locale !== 'ca') return english;
     if (previous.locale === locale) return previous;
     return new I18n({ en, es, ca }, { defaultLocale: 'en', enableFallback: true, locale });
   } catch {

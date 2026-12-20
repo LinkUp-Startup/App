@@ -1,4 +1,4 @@
-import { translate } from '@/i18n';
+import { displayLocale, translate } from '@/i18n';
 import { decidedPlan } from '@/features/groups/winning-plan';
 import { isOver } from '@/features/plans/nights';
 import type { GroupPlanRound, GroupRating, Plan } from '@/types/api';
@@ -11,7 +11,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** "75%": the average share of the stops the members liked. */
 export function likedPercent(averageLiked: number): string {
-  return `${Math.round(averageLiked * 100)}%`;
+  return new Intl.NumberFormat(displayLocale(), { style: 'percent' }).format(averageLiked);
 }
 
 /** "2 of 3 members rated it" */
