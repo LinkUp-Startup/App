@@ -22,7 +22,8 @@ export function LinkRow({ title, icon, iconColor = 'tint', description, onPress 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      // The line under the title is part of the name: on Account it holds the current value, such as the currency.
+      accessibilityLabel={description ? `${title}, ${description}` : title}
       onPress={onPress}
       style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
       <Card style={styles.row}>

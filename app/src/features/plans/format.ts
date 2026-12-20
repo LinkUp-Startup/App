@@ -1,3 +1,5 @@
+import type { I18n } from 'i18n-js';
+
 import { formatMoney } from '@/features/currency/currencies';
 import { translate, getI18n } from '@/i18n';
 import { formatTime } from '@/components/form/time-field';
@@ -10,6 +12,17 @@ export function activityName(activity: Activity) {
 /** "20:30-22:00" in the device's time zone. */
 export function formatTimeRange(start: string, end: string) {
   return `${formatTime(new Date(start))}-${formatTime(new Date(end))}`;
+}
+
+/**
+ * "18:00-03:00" as "18:00 to 03:00" for a screen reader, which says a dash between two times in different ways, or
+ * not at all. Handles several ranges ("12:00-16:00, 19:00-01:00") and leaves other text alone.
+ */
+export function spokenRange(text: string, i18n: I18n) {
+  return text.replace(
+    /(\d{1,2}:\d{2})\s*[–-]\s*(\d{1,2}:\d{2})/g,
+    (_match, from: string, to: string) => i18n.t('access.to', { from, to }),
+  );
 }
 
 /** EUR with cents; missing amounts are unknown, never free. */

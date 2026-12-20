@@ -248,7 +248,7 @@ export default function GroupVoteScreen() {
       ))}
 
       {isOwner && !closed && (
-        <Card style={styles.close}>
+        <Card style={styles.close} accessibilityLiveRegion="polite">
           {confirmingClose ? (
             <>
               <ThemedText type="smallBold">{i18n.t('voting.confirm')}</ThemedText>

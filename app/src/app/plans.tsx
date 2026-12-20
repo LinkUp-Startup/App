@@ -200,7 +200,17 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
           </ThemedText>
         </View>
         {/* One pill: how many plans, for how many people, and the budget they were made for. */}
-        <View style={[styles.summaryPill, { backgroundColor: theme.inputFill }]}>
+        <View
+          accessible
+          accessibilityLabel={i18n.t('results.summary', {
+            plans: i18n.t('common.plans', { count: plans.length }),
+            size: preferences.groupSize,
+            budget:
+              currency === Euro
+                ? `€${preferences.budgetPerPerson}`
+                : format(preferences.budgetPerPerson),
+          })}
+          style={[styles.summaryPill, { backgroundColor: theme.inputFill }]}>
           <Icon name="people-outline" size={14} color="highlight" />
           <ThemedText type="label" themeColor="textSecondary">
             {i18n.t('results.found', {

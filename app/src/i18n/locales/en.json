@@ -194,7 +194,12 @@
     "waiting": "Waiting for an answer",
     "expired": "Your session has expired. Log in again to add friends.",
     "gone": "This user no longer exists.",
-    "failed": "That didn’t work. Search again and try once more."
+    "failed": "That didn’t work. Search again and try once more.",
+    "found": {
+      "one": "1 person found",
+      "other": "%{count} people found"
+    },
+    "requestSent": "Friend request sent to %{name}"
   },
   "groupPlan": {
     "open": "Open a group to plan a night for it.",
@@ -321,7 +326,8 @@
     "found": "%{plans} found for a group of %{size}",
     "budget": "Budget / person: %{budget}",
     "conversion": "Prices in %{currency}, converted from euros at the European Central Bank's rate%{date}. Venues charge in euros.",
-    "rateDate": " of %{date}"
+    "rateDate": " of %{date}",
+    "summary": "%{plans} found for a group of %{size}, budget per person %{budget}"
   },
   "received": {
     "former": "A former friend",
@@ -383,7 +389,8 @@
     "already": "This plan is already in My plans.",
     "account": "Saved to your plans. You keep it even if the person who shared it deletes theirs.",
     "phone": "Saved on this phone. You keep it even if the person who shared it deletes theirs.",
-    "view": "Open in My plans"
+    "view": "Open in My plans",
+    "saveFailed": "Couldn’t save the plan. Try again."
   },
   "welcome": {
     "title": "Your night out, planned for you",
@@ -394,7 +401,8 @@
     "offline": "Save the plans you like: they stay on your phone, even offline. On the night, Tonight mode shows where to go next.",
     "skip": "Skip",
     "page": "Page %{page} of %{total}",
-    "start": "Get started"
+    "start": "Get started",
+    "skipLabel": "Skip introduction"
   },
   "api": {
     "checking": "Checking API…",
@@ -754,5 +762,9 @@
     "friday": "Friday",
     "saturday": "Saturday",
     "sunday": "Sunday"
+  },
+  "access": {
+    "then": ", then ",
+    "to": "%{from} to %{to}"
   }
 }

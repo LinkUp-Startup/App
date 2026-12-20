@@ -11,6 +11,7 @@ import {
   formatDistance,
   formatTimeRange,
   planDurationHours,
+  spokenRange,
 } from '@/features/plans/format';
 import { useMoney } from '@/features/currency/money-context';
 import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
@@ -100,6 +101,10 @@ export function SummaryStrip({ plan }: { plan: Plan }) {
   const hours = planDurationHours(plan);
   const stops = i18n.t('summary.stops', { count: plan.items.length });
   const distance = formatDistance(plan.totalDistanceKm, i18n.locale);
+  const hoursText =
+    hours === undefined
+      ? undefined
+      : i18n.t('summary.hours', { count: hours, value: hours.toLocaleString(i18n.locale) });
   const dot = (
     <ThemedText type="label" themeColor="textSecondary">
       •
@@ -107,7 +112,13 @@ export function SummaryStrip({ plan }: { plan: Plan }) {
   );
 
   return (
-    <View style={[styles.strip, { backgroundColor: theme.inputFill }]}>
+    // One element for a reader: "6 h, 3 stops, 2.1 km total", not three stops with a "bullet" between them.
+    <View
+      accessible
+      accessibilityLabel={[hoursText, stops, i18n.t('summary.totalDistance', { distance })]
+        .filter((part) => part)
+        .join(', ')}
+      style={[styles.strip, { backgroundColor: theme.inputFill }]}>
       {hours !== undefined && (
         <>
           <View style={styles.stat}>
@@ -190,13 +201,20 @@ function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
         accessibilityRole="button"
         accessibilityHint={i18n.t('summary.detailsHint')}
         onPress={onOpen}
-        accessibilityLabel={i18n.t('summary.stop', {
-          number: number,
-          venue: venueLabel(item.venue),
-          activity: activityName(item.venue.category),
-          time: time,
-          price: price,
-        })}>
+        // The label replaces the text inside, so it has to hold all of it: the address and the walk too.
+        accessibilityLabel={[
+          i18n.t('summary.stop', {
+            number: number,
+            venue: venueLabel(item.venue),
+            activity: activityName(item.venue.category),
+            time: spokenRange(time, i18n),
+            price: price,
+          }),
+          item.venue.address,
+          leg,
+        ]
+          .filter((part) => part)
+          .join(', ')}>
         <View style={styles.spine} importantForAccessibility="no-hide-descendants">
           <View
             style={[styles.number, { backgroundColor: theme.inputFill, borderColor: theme.tint }]}>

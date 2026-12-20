@@ -11,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { describeFriendError } from '@/features/friends/errors';
 import { sendToFriend } from '@/features/plans/share-plan';
+import { announce } from '@/hooks/use-announce';
 import { useTheme } from '@/hooks/use-theme';
 import type { SavedPlan } from '@/storage/saved-plans';
 import type { Friend } from '@/types/api';
@@ -62,6 +63,8 @@ export function ShareSheet({ plan, accessToken, visible, onShareLink, onClose }:
     try {
       await sendToFriend(plan, friend.userId, accessToken);
       setSends((current) => ({ ...current, [friend.userId]: 'sent' }));
+      // The button the person pressed only changes its name: say that it worked.
+      announce(i18n.t('share.sentTo', { value: friend.displayName }));
     } catch (error) {
       console.warn('Could not send plan', error);
       const message =

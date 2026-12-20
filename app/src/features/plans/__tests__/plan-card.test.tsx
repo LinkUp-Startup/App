@@ -140,8 +140,9 @@ describe('PlanCard', () => {
 
     const stops = screen.getAllByLabelText(/^Stop \d/);
     expect(stops.map((stop) => stop.props.accessibilityLabel)).toEqual([
-      'Stop 1: Teresa Carles, Dinner, 20:30-22:00, Estimated €20.00 per person',
-      'Stop 2: Pub Legend, Drinks, 22:15-23:45, Estimated €5.50 per person',
+      // The label replaces the text inside the stop, so it holds the address and the walk as well.
+      'Stop 1: Teresa Carles, Dinner, 20:30 to 22:00, Estimated €20.00 per person, Carrer Major 1, Lleida',
+      'Stop 2: Pub Legend, Drinks, 22:15 to 23:45, Estimated €5.50 per person, Carrer del Pub 2, Lleida, 910 m from the previous stop',
     ]);
     expect(screen.getByText('Dinner · Carrer Major 1, Lleida')).toBeOnTheScreen();
     expect(screen.getByText('20:30 – 22:00')).toBeOnTheScreen();

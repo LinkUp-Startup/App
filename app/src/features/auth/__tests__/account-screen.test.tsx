@@ -47,7 +47,7 @@ describe('AccountScreen', () => {
           <AccountScreen />
         </AuthProvider>,
       );
-      await userEvent.setup().press(screen.getByRole('button', { name: 'Default preferences' }));
+      await userEvent.setup().press(screen.getByRole('button', { name: /^Default preferences/ }));
       expect(router.push).toHaveBeenCalledWith('/default-preferences');
     },
   );
@@ -60,12 +60,13 @@ describe('AccountScreen', () => {
           <AccountScreen />
         </AuthProvider>,
       );
-      const link = await screen.findByRole('button', { name: 'Open a shared link' });
-      if (signedIn) await screen.findByRole('button', { name: 'Groups' });
+      const link = await screen.findByRole('button', { name: /^Open a shared link/ });
+      if (signedIn) await screen.findByRole('button', { name: /^Groups/ });
 
       const order = screen
-        .getAllByLabelText(/^(Default preferences|Groups|Open a shared link|Dark mode)$/)
-        .map((el) => el.props.accessibilityLabel);
+        .getAllByLabelText(/^(Default preferences|Groups|Open a shared link|Dark mode)/)
+        // The rows are named with their description after a comma: compare the titles.
+        .map((el) => String(el.props.accessibilityLabel).split(', ')[0]);
       expect(order).toEqual([
         'Default preferences',
         ...(signedIn ? ['Groups'] : []),
@@ -140,7 +141,7 @@ describe('AccountScreen', () => {
       </AuthProvider>,
     );
 
-    await user.press(await screen.findByRole('button', { name: 'Friends' }));
+    await user.press(await screen.findByRole('button', { name: /^Friends/ }));
 
     expect(router.push).toHaveBeenCalledWith('/my-friends');
   });
@@ -155,7 +156,7 @@ describe('AccountScreen', () => {
       );
 
       expect(await screen.findByText('Prices in US dollar (USD)')).toBeOnTheScreen();
-      await userEvent.setup().press(screen.getByRole('button', { name: 'Currency' }));
+      await userEvent.setup().press(screen.getByRole('button', { name: /^Currency/ }));
       expect(router.push).toHaveBeenCalledWith('/currency');
     });
 
@@ -178,7 +179,7 @@ describe('AccountScreen', () => {
         </AuthProvider>,
       );
 
-      expect(screen.queryByRole('button', { name: 'Currency' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: /^Currency/ })).not.toBeOnTheScreen();
     });
   });
 });

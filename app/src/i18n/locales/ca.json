@@ -194,7 +194,12 @@
     "waiting": "Esperant resposta",
     "expired": "La sessió ha caducat. Torna a iniciar-la per afegir amics.",
     "gone": "Aquest usuari ja no existeix.",
-    "failed": "No ha funcionat. Torna a cercar i a provar-ho."
+    "failed": "No ha funcionat. Torna a cercar i a provar-ho.",
+    "found": {
+      "one": "1 persona trobada",
+      "other": "%{count} persones trobades"
+    },
+    "requestSent": "Sol·licitud d’amistat enviada a %{name}"
   },
   "groupPlan": {
     "open": "Obre un grup per organitzar una sortida.",
@@ -321,7 +326,8 @@
     "found": "%{plans} per a un grup de %{size}",
     "budget": "Pressupost per persona: %{budget}",
     "conversion": "Preus en %{currency}, convertits des d’euros al canvi del Banc Central Europeu%{date}. Els locals cobren en euros.",
-    "rateDate": " del %{date}"
+    "rateDate": " del %{date}",
+    "summary": "%{plans} per a un grup de %{size}, pressupost per persona %{budget}"
   },
   "received": {
     "former": "Antic amic",
@@ -383,7 +389,8 @@
     "already": "Aquest pla ja és a Els meus plans.",
     "account": "Desat als teus plans. El conservaràs encara que qui l’ha compartit n’esborri la còpia.",
     "phone": "Desat en aquest mòbil. El conservaràs encara que qui l’ha compartit n’esborri la còpia.",
-    "view": "Obre a Els meus plans"
+    "view": "Obre a Els meus plans",
+    "saveFailed": "No s’ha pogut desar el pla. Torna-ho a provar."
   },
   "welcome": {
     "title": "La teva nit, a mida",
@@ -394,7 +401,8 @@
     "offline": "Desa els plans que t’agradin al mòbil per consultar-los sense connexió. Quan surtis, el mode Aquesta nit t’indica on anar.",
     "skip": "Omet",
     "page": "Pàgina %{page} de %{total}",
-    "start": "Comença"
+    "start": "Comença",
+    "skipLabel": "Omet la introducció"
   },
   "api": {
     "checking": "Comprovant l’API…",
@@ -754,5 +762,9 @@
     "friday": "Divendres",
     "saturday": "Dissabte",
     "sunday": "Diumenge"
+  },
+  "access": {
+    "then": ", després ",
+    "to": "%{from} a %{to}"
   }
 }

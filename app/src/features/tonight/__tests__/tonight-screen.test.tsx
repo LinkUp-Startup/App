@@ -51,7 +51,7 @@ async function open(plan: Plan = tapasPlan) {
 }
 
 const rowLabels = () =>
-  within(screen.getByLabelText('All stops tonight'))
+  within(screen.getByTestId('stop-list'))
     .getAllByText(/^(Done|Now|Next|Later)$/)
     .map((node) => node.props.children);
 
@@ -79,7 +79,7 @@ describe('TonightScreen', () => {
     });
     expect(screen.getByText('Sponsored')).toBeVisible();
     expect(
-      within(screen.getByLabelText('All stops tonight')).getByText('Teresa Carles (Sponsored)'),
+      within(screen.getByTestId('stop-list')).getByText('Teresa Carles (Sponsored)'),
     ).toBeVisible();
     expect(screen.getByText('Pub Legend')).toBeOnTheScreen();
   });
@@ -279,7 +279,7 @@ describe('TonightScreen', () => {
     await open();
 
     expect(screen.getByText("That's the night.")).toBeOnTheScreen();
-    expect(screen.queryByLabelText('All stops tonight')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('stop-list')).not.toBeOnTheScreen();
   });
 
   it('moves on as time passes', async () => {

@@ -16,7 +16,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { MinTapTarget, Radius, Spacing } from '@/constants/theme';
+import { announce } from '@/hooks/use-announce';
 import { useTheme } from '@/hooks/use-theme';
 
 type Page = { icon: IconName; title: string; text: string };
@@ -68,6 +69,8 @@ export default function WelcomeScreen() {
   function goTo(index: number) {
     setPage(index);
     scroller.current?.scrollTo({ x: index * width, animated: true });
+    // Focus stays on the Next button when the page changes: say what the new page is about.
+    announce(WelcomePages[index].title);
   }
 
   function onSwiped(event: NativeSyntheticEvent<NativeScrollEvent>) {
@@ -80,9 +83,10 @@ export default function WelcomeScreen() {
         {!last && (
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={i18n.t('welcome.skipLabel')}
             onPress={toPreferences}
             hitSlop={12}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => [styles.skip, { opacity: pressed ? 0.6 : 1 }]}>
             <ThemedText type="smallBold" themeColor="highlight">
               {i18n.t('welcome.skip')}
             </ThemedText>
@@ -162,6 +166,10 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.two,
+  },
+  skip: {
+    justifyContent: 'center',
+    minHeight: MinTapTarget,
   },
   page: {
     flexGrow: 1,

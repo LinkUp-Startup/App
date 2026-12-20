@@ -102,7 +102,11 @@ export function TextField({
             borderColor: invalid ? theme.danger : focused ? theme.tint : theme.border,
           },
         ]}>
-        <ThemedText type="value" themeColor="tint" accessibilityElementsHidden>
+        <ThemedText
+          type="value"
+          themeColor="tint"
+          accessibilityElementsHidden
+          importantForAccessibility="no">
           {prefix}
         </ThemedText>
         {input}

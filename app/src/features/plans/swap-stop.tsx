@@ -9,7 +9,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
-import { activityName, formatEuros, formatTimeRange } from '@/features/plans/format';
+import { activityName, formatEuros, formatTimeRange, spokenRange } from '@/features/plans/format';
 import { useMoney } from '@/features/currency/money-context';
 import { useTheme } from '@/hooks/use-theme';
 import type { GeoPoint, Plan } from '@/types/api';
@@ -166,7 +166,16 @@ function Options({
           <Pressable
             key={item.venue.id}
             accessibilityRole="button"
-            accessibilityLabel={i18n.t('swap.to', { value: venueLabel(item.venue) })}
+            // What the options differ in is the point of choosing, so it is all in the name, not only the venue.
+            accessibilityLabel={[
+              i18n.t('swap.to', { value: venueLabel(item.venue) }),
+              spokenRange(formatTimeRange(item.startTime, item.endTime), i18n),
+              item.venue.address,
+              item.estimatedCostPerPerson == null
+                ? i18n.t('common.priceUnknown')
+                : i18n.t('saved.estimate', { value: format(item.estimatedCostPerPerson) }),
+              planChange(plan, option, format),
+            ].join(', ')}
             onPress={() => onChoose(option)}
             style={({ pressed }) => [
               styles.option,

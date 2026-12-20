@@ -167,7 +167,16 @@ function CurrencyRow({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityLabel={currencyLabel(code)}
+      accessibilityLabel={[
+        currencyLabel(code),
+        busy
+          ? i18n.t('common.saving')
+          : example
+            ? i18n.t('common.example', { value: example })
+            : undefined,
+      ]
+        .filter((part) => part)
+        .join(', ')}
       accessibilityState={{ checked: selected, disabled }}
       disabled={disabled}
       onPress={onPress}

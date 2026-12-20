@@ -99,8 +99,15 @@ export default function SavedPlansScreen() {
     <Screen gap={Spacing.four}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
-          <ThemedText type="subtitle">{i18n.t('navigation.saved')}</ThemedText>
-          {plans !== undefined && plans.length > 0 && <CountBadge count={plans.length} />}
+          <ThemedText type="subtitle" accessibilityRole="header">
+            {i18n.t('navigation.saved')}
+          </ThemedText>
+          {plans !== undefined && plans.length > 0 && (
+            <CountBadge
+              count={plans.length}
+              label={i18n.t('common.plans', { count: plans.length })}
+            />
+          )}
         </View>
         <ThemedText type="small" themeColor="textSecondary">
           {i18n.t('saved.intro')}
@@ -216,7 +223,9 @@ function EmptyTab({ tab, nothingSaved }: { tab: PlanTab; nothingSaved: boolean }
       <View style={[styles.emptyIcon, { backgroundColor: theme.backgroundSelected }]}>
         <Icon name={current ? 'bookmark' : 'time-outline'} size={28} color="highlight" />
       </View>
-      <ThemedText type="heading">{title}</ThemedText>
+      <ThemedText type="heading" accessibilityRole="header">
+        {title}
+      </ThemedText>
       <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
         {text}
       </ThemedText>
@@ -265,16 +274,24 @@ function SavedPlanRow({ plan, past = false }: { plan: SavedPlan; past?: boolean 
   const night = plan.items[0] ? formatNightDate(plan.items[0].startTime, locale) : undefined;
   const route = plan.items.map((item) => venueLabel(item.venue)).join('  →  ');
   const hasPromotion = plan.items.some((item) => item.venue.isPromoted === true);
+  // The whole card is one button, so its name carries what the card shows: the day, the stops in order (not the
+  // arrows, which a reader would speak), the price and the weather.
+  const label = [
+    i18n.t('saved.open', { value: plan.title }),
+    night,
+    plan.items.map((item) => venueLabel(item.venue)).join(i18n.t('access.then')),
+    plan.estimatedCostPerPerson == null
+      ? i18n.t('common.priceUnknown')
+      : i18n.t('saved.estimate', { value: format(plan.estimatedCostPerPerson) }),
+    plan.weatherSummary ? weatherText(plan.weatherSummary) : undefined,
+  ]
+    .filter((part) => part)
+    .join(', ');
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={
-        hasPromotion
-          ? i18n.t('saved.openWithDate', { title: plan.title, date: route })
-          : i18n.t('saved.open', { value: plan.title })
-      }
-      accessibilityHint={plan.weatherSummary ? weatherText(plan.weatherSummary) : undefined}
+      accessibilityLabel={label}
       onPress={() => router.push({ pathname: '/saved-plan/[id]', params: { id: plan.id } })}
       style={({ pressed }) => ({ opacity: (pressed ? 0.85 : 1) * (past ? 0.75 : 1) })}>
       <Card style={styles.row}>

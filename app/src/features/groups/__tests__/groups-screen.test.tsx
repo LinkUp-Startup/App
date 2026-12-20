@@ -60,7 +60,7 @@ describe('GroupsScreen', () => {
 
     expect(await screen.findByText('Friday crew')).toBeOnTheScreen();
     expect(screen.getByText('2 members · You own it')).toBeOnTheScreen();
-    await user.press(screen.getByRole('button', { name: 'Open Friday crew' }));
+    await user.press(screen.getByRole('button', { name: /^Open Friday crew/ }));
 
     expect(router.push).toHaveBeenCalledWith({ pathname: '/group/[id]', params: { id: 'g1' } });
   });

@@ -142,7 +142,7 @@ it('keeps each forecast with its itinerary through a swap and save', async () =>
     expect(within(stop).getByText('Estimated €5.50 per person')).toBeVisible();
     expect(screen.getAllByText('Sponsored')).toHaveLength(1);
     await user.press(screen.getByRole('button', { name: 'Swap Pub Legend' }));
-    await user.press(await screen.findByRole('button', { name: 'Swap to Another pub' }));
+    await user.press(await screen.findByRole('button', { name: /^Swap to Another pub/ }));
     expect(await screen.findByLabelText(/^Stop 2: Another pub, Drinks/)).toBeOnTheScreen();
     expect(screen.queryByText(generated.weatherSummary)).toBeNull();
     expect(screen.getByText(swapped.weatherSummary)).toBeVisible();
@@ -512,7 +512,7 @@ describe('PlanResultsScreen', () => {
     await user.press(await screen.findByRole('button', { name: 'Save Tapas and drinks' }));
     await screen.findByRole('button', { name: 'Tapas and drinks saved' });
     await user.press(screen.getByRole('button', { name: 'Swap Teresa Carles' }));
-    await user.press(await screen.findByRole('button', { name: 'Swap to Casa Pepe' }));
+    await user.press(await screen.findByRole('button', { name: /^Swap to Casa Pepe/ }));
 
     expect(swapOptions).toHaveBeenCalledWith(
       {

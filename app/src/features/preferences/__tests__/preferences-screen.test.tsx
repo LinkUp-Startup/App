@@ -41,7 +41,7 @@ describe('PreferencesScreen', () => {
     await user.type(screen.getByLabelText('Budget per person in euros'), '25');
     // The optional notes start folded away.
     expect(screen.queryByLabelText('Additional preferences')).toBeNull();
-    await user.press(screen.getByRole('button', { name: 'Vibe and other wishes' }));
+    await user.press(screen.getByRole('button', { name: 'Vibe and other wishes, optional' }));
     await user.type(screen.getByLabelText('Additional preferences'), 'vegetarian');
     await user.press(screen.getByRole('button', { name: 'Generate plans' }));
 

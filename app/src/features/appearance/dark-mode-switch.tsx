@@ -20,7 +20,11 @@ export function DarkModeSwitch() {
       <View style={[styles.icon, { backgroundColor: theme.inputFill }]}>
         <Icon name={dark ? 'moon-outline' : 'sunny-outline'} size={22} color="highlight" />
       </View>
-      <View style={styles.text}>
+      {/* The switch has the name and the description as its hint; the text is for the eyes only. */}
+      <View
+        style={styles.text}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants">
         <ThemedText type="smallBold">{i18n.t('appearance.dark')}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           {dark ? i18n.t('appearance.darkHint') : i18n.t('appearance.lightHint')}
@@ -28,6 +32,7 @@ export function DarkModeSwitch() {
       </View>
       <Switch
         accessibilityLabel={i18n.t('appearance.dark')}
+        accessibilityHint={dark ? i18n.t('appearance.darkHint') : i18n.t('appearance.lightHint')}
         value={dark}
         onValueChange={(on) => setColorScheme(on ? 'dark' : 'light')}
         trackColor={{ false: theme.border, true: theme.tint }}

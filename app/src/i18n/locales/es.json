@@ -194,7 +194,12 @@
     "waiting": "Esperando respuesta",
     "expired": "Tu sesión ha caducado. Vuelve a iniciar sesión para añadir amigos.",
     "gone": "Este usuario ya no existe.",
-    "failed": "No ha funcionado. Busca de nuevo y vuelve a intentarlo."
+    "failed": "No ha funcionado. Busca de nuevo y vuelve a intentarlo.",
+    "found": {
+      "one": "1 persona encontrada",
+      "other": "%{count} personas encontradas"
+    },
+    "requestSent": "Solicitud de amistad enviada a %{name}"
   },
   "groupPlan": {
     "open": "Abre un grupo para organizar una salida.",
@@ -321,7 +326,8 @@
     "found": "%{plans} para un grupo de %{size}",
     "budget": "Presupuesto por persona: %{budget}",
     "conversion": "Precios en %{currency}, convertidos desde euros al cambio del Banco Central Europeo%{date}. Los locales cobran en euros.",
-    "rateDate": " del %{date}"
+    "rateDate": " del %{date}",
+    "summary": "%{plans} para un grupo de %{size}, presupuesto por persona %{budget}"
   },
   "received": {
     "former": "Antiguo amigo",
@@ -383,7 +389,8 @@
     "already": "Este plan ya está en Mis planes.",
     "account": "Guardado en tus planes. Lo conservarás aunque quien lo compartió borre su copia.",
     "phone": "Guardado en este móvil. Lo conservarás aunque quien lo compartió borre su copia.",
-    "view": "Abrir en Mis planes"
+    "view": "Abrir en Mis planes",
+    "saveFailed": "No se ha podido guardar el plan. Inténtalo de nuevo."
   },
   "welcome": {
     "title": "Tu noche, a tu medida",
@@ -394,7 +401,8 @@
     "offline": "Guarda los planes que te gusten en el móvil para consultarlos sin conexión. Al salir, el modo Esta noche te indica adónde ir.",
     "skip": "Saltar",
     "page": "Página %{page} de %{total}",
-    "start": "Empezar"
+    "start": "Empezar",
+    "skipLabel": "Saltar la introducción"
   },
   "api": {
     "checking": "Comprobando la API…",
@@ -754,5 +762,9 @@
     "friday": "Viernes",
     "saturday": "Sábado",
     "sunday": "Domingo"
+  },
+  "access": {
+    "then": ", después ",
+    "to": "%{from} a %{to}"
   }
 }

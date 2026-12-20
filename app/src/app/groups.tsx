@@ -78,7 +78,7 @@ export default function GroupsScreen() {
               <Pressable
                 key={group.id}
                 accessibilityRole="button"
-                accessibilityLabel={i18n.t('saved.open', { value: group.name })}
+                accessibilityLabel={`${i18n.t('saved.open', { value: group.name })}, ${groupSummaryLine(group)}`}
                 onPress={() => router.push({ pathname: '/group/[id]', params: { id: group.id } })}>
                 <Row name={group.name} detail={groupSummaryLine(group)} />
               </Pressable>

@@ -11,7 +11,7 @@ import { SectionHeader } from '@/components/section-header';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useMoney } from '@/features/currency/money-context';
-import { activityName, directionsUrl, formatTimeRange } from '@/features/plans/format';
+import { activityName, directionsUrl, formatTimeRange, spokenRange } from '@/features/plans/format';
 import { SponsoredLabel } from '@/features/plans/sponsored-label';
 import { VenueMap } from '@/features/venues/venue-map';
 import { openingWeek, priceLevelLabel, venueFacts } from '@/features/venues/venue-info';
@@ -148,7 +148,8 @@ function Details({
     );
 
   const details = state.venue;
-  const level = priceLevelLabel(details.priceLevel ?? venue.priceLevel);
+  const levelNumber = details.priceLevel ?? venue.priceLevel;
+  const level = priceLevelLabel(levelNumber);
   const facts = venueFacts(details);
 
   return (
@@ -177,7 +178,8 @@ function Details({
                 key={row.day}
                 style={styles.hourRow}
                 accessible
-                accessibilityLabel={`${row.name}${row.today ? i18n.t('venue.today') : ''}: ${row.hours}`}>
+                // "18:00 to 03:00": readers say a dash between times in different ways, or not at all.
+                accessibilityLabel={`${row.name}${row.today ? i18n.t('venue.today') : ''}: ${spokenRange(row.hours, i18n)}`}>
                 <ThemedText type={row.today ? 'smallBold' : 'small'}>
                   {row.name}
                   {row.today ? i18n.t('venue.todayLabel') : ''}
@@ -200,7 +202,7 @@ function Details({
       <View style={styles.section}>
         <SectionHeader title={i18n.t('venue.price')} icon="wallet-outline" />
         {level && (
-          <ThemedText accessibilityLabel={i18n.t('venue.level', { value: details.priceLevel })}>
+          <ThemedText accessibilityLabel={i18n.t('venue.level', { value: levelNumber })}>
             <ThemedText type="smallBold" themeColor="tint">
               {level}
             </ThemedText>

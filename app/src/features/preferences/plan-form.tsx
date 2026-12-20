@@ -26,6 +26,7 @@ import { AdvancedFiltersField } from '@/features/preferences/advanced-filters-fi
 import { StartLocationField } from '@/features/preferences/start-location-field';
 import { toggle, usePreferencesForm } from '@/features/preferences/use-preferences-form';
 import { usePlanPrefill } from '@/features/preferences/use-plan-prefill';
+import { useAnnounce } from '@/hooks/use-announce';
 import { useTheme } from '@/hooks/use-theme';
 import type { NightPreferences, Transport } from '@/types/api';
 
@@ -77,7 +78,10 @@ function LocationPill() {
   const theme = useTheme();
 
   return (
-    <View style={[styles.locationPill, { backgroundColor: theme.inputFill }]}>
+    <View
+      accessible
+      accessibilityLabel={`Lleida, ${i18n.t('navigation.tonight')}`}
+      style={[styles.locationPill, { backgroundColor: theme.inputFill }]}>
       <Icon name="location" size={16} color="highlight" />
       <ThemedText type="label">Lleida</ThemedText>
       <View style={[styles.dot, { backgroundColor: theme.accent }]} />
@@ -89,6 +93,7 @@ function LocationPill() {
 }
 
 function FieldError({ message }: { message?: string }) {
+  useAnnounce(message);
   return message ? (
     <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
       {message}
@@ -116,6 +121,7 @@ export function PlanForm({
   const { loading, message } = usePlanPrefill(accessToken, applyDefaults, hasDraft);
   const theme = useTheme();
   const hasErrors = Object.keys(errors).length > 0;
+  useAnnounce(hasErrors ? i18n.t('planner.fix') : undefined);
   // The optional notes start folded away, unless there is something in them or something wrong with them.
   const [notesOpen, setNotesOpen] = useState(form.notes !== '');
   const showNotes = notesOpen || !!errors.notes || form.notes !== '';
@@ -139,7 +145,9 @@ export function PlanForm({
       {banner}
       <View style={styles.header}>
         <LocationPill />
-        <ThemedText type="subtitle">{title}</ThemedText>
+        <ThemedText type="subtitle" accessibilityRole="header">
+          {title}
+        </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           {intro}
         </ThemedText>
@@ -309,7 +317,8 @@ export function PlanForm({
       <Card>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={i18n.t('planner.vibeLabel')}
+          // The words on the button, so a reader says it as it is written, and that the field is optional.
+          accessibilityLabel={`${i18n.t('planner.vibeLabel')}, ${i18n.t('planner.optional').toLowerCase()}`}
           accessibilityState={{ expanded: showNotes }}
           onPress={() => setNotesOpen(!showNotes)}
           style={styles.collapsible}>
@@ -347,7 +356,7 @@ export function PlanForm({
       </Card>
 
       {hasErrors && (
-        <ThemedText type="small" themeColor="danger">
+        <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
           {i18n.t('planner.fix')}
         </ThemedText>
       )}

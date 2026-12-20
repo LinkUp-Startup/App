@@ -28,7 +28,7 @@ describe('VenueSheet', () => {
     await open();
 
     expect(screen.getByRole('header', { name: 'Pub Legend' })).toBeOnTheScreen();
-    expect(await screen.findByLabelText('Wednesday, today: 18:00–03:00')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Wednesday, today: 18:00 to 03:00')).toBeOnTheScreen();
     expect(screen.getByLabelText('Tuesday: Closed')).toBeOnTheScreen();
     expect(screen.getByLabelText('Price level 1 of 4')).toBeOnTheScreen();
     expect(screen.getByText('Free entrance')).toBeOnTheScreen();

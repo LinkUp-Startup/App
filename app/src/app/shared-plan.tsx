@@ -20,6 +20,7 @@ import { PlanCard } from '@/features/plans/plan-card';
 import { savedPlanLimitMessage } from '@/features/plans/saved-plan-limit';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
 import { parseShareToken } from '@/features/plans/share-link';
+import { useAnnounce } from '@/hooks/use-announce';
 import { useTheme } from '@/hooks/use-theme';
 import { getSavedPlan } from '@/storage/saved-plans';
 import type { Plan } from '@/types/api';
@@ -71,7 +72,14 @@ export default function SharedPlanScreen() {
 
   async function save(shared: Plan) {
     setSaved('saving');
-    setSaved(await savePlanFor(shared, accessToken));
+    try {
+      setSaved(await savePlanFor(shared, accessToken));
+    } catch (failure) {
+      // Without this the button stayed on a disabled "Saving…" for ever, and nothing said what went wrong.
+      console.warn('Could not save the shared plan', failure);
+      setSaved('no');
+      setError(i18n.t('shared.saveFailed'));
+    }
   }
 
   return (
@@ -141,8 +149,17 @@ function SaveFooter({
   const i18n = useI18n();
   const theme = useTheme();
   const openSaved = () => router.replace({ pathname: '/saved-plan/[id]', params: { id: planId } });
+  const messages = {
+    already: i18n.t('shared.already'),
+    account: i18n.t('shared.account'),
+    device: i18n.t('shared.phone'),
+    limit: savedPlanLimitMessage(),
+  };
+  const message = saved === 'no' || saved === 'saving' ? undefined : messages[saved];
+  // Say it on an iPhone too: the live region below only speaks on Android.
+  useAnnounce(message);
 
-  if (saved === 'no' || saved === 'saving') {
+  if (message === undefined) {
     return (
       <Button
         title={saved === 'saving' ? i18n.t('common.saving') : i18n.t('received.save')}
@@ -152,13 +169,6 @@ function SaveFooter({
       />
     );
   }
-
-  const message = {
-    already: i18n.t('shared.already'),
-    account: i18n.t('shared.account'),
-    device: i18n.t('shared.phone'),
-    limit: savedPlanLimitMessage(),
-  }[saved];
 
   return (
     <>

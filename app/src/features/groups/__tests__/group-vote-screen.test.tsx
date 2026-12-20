@@ -641,7 +641,7 @@ describe('swapping a stop before the vote', () => {
     await render(<GroupVoteScreen />);
     const [tapasSwap] = await screen.findAllByRole('button', { name: 'Swap Teresa Carles' });
     await user.press(tapasSwap);
-    await user.press(await screen.findByRole('button', { name: 'Swap to Casa Pepe' }));
+    await user.press(await screen.findByRole('button', { name: /^Swap to Casa Pepe/ }));
   }
 
   it('changes the plan for the whole group and shows it', async () => {

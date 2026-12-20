@@ -17,6 +17,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-context';
 import { describeFriendError, FriendSearchMinLength } from '@/features/friends/errors';
+import { announce } from '@/hooks/use-announce';
 import type { FriendRelation, UserSearchResult } from '@/types/api';
 
 const RelationLabels: Record<Exclude<FriendRelation, 'none'>, string> = {
@@ -53,6 +54,12 @@ export default function AddFriendsScreen() {
       const { users } = await searchUsers(accessToken, value, controller.signal);
       setResults(users);
       setSearchedFor(value);
+      // The list appears under the button with nothing to focus: say how many there are.
+      announce(
+        users.length === 0
+          ? i18n.t('friends.none', { value })
+          : i18n.t('friends.found', { count: users.length }),
+      );
     } catch (caught) {
       if (!controller.signal.aborted) setError(describeFriendError(caught));
     } finally {
@@ -69,6 +76,8 @@ export default function AddFriendsScreen() {
       setResults((current) =>
         current?.map((u) => (u.id === user.id ? { ...u, relation: 'requestSent' } : u)),
       );
+      // The button the person pressed turns into text, so focus is lost: say it worked.
+      announce(i18n.t('friends.requestSent', { name: user.displayName }));
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 409) {
         // Already friends, or they asked you at the same time: search again to show the real state
