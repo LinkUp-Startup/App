@@ -1,4 +1,5 @@
-import { activityLabel, directionsUrl, formatEuros, formatKm, formatTime } from '@/lib/format';
+import { translations, type Locale } from '@/i18n';
+import { activityLabel, directionsUrl, priceLabel, formatKm, formatTime } from '@/lib/format';
 
 export type RouteStop = {
   name: string;
@@ -24,14 +25,17 @@ const scattered = ['', 'sm:ml-10', 'sm:ml-4'];
  * This is the one visual idea of the site, used for shared plans and the example on the home page.
  */
 export function Route({
+  locale = 'en',
   stops,
   withDirections = true,
   tilted = false,
 }: {
+  locale?: Locale;
   stops: RouteStop[];
   withDirections?: boolean;
   tilted?: boolean;
 }) {
+  const t = translations(locale);
   return (
     <ol className={tilted ? 'deal sm:-rotate-2' : undefined}>
       {stops.map((stop, index) => (
@@ -40,13 +44,13 @@ export function Route({
           className={tilted ? scattered[index % scattered.length] : undefined}>
           {index > 0 && stop.distanceKm > 0 && (
             <p className="py-2 pl-24 text-sm text-mauve sm:pl-32">
-              {formatKm(stop.distanceKm)} to here
+              {t('stop.here', { distance: formatKm(stop.distanceKm, locale) })}
             </p>
           )}
           {index > 0 && stop.distanceKm <= 0 && <div className="h-3" />}
 
           <article
-            className={`relative grid grid-cols-[5.5rem_1fr] rounded-xl text-wine sm:grid-cols-[7.5rem_1fr] ${paper[index % paper.length]}`}>
+            className={`relative grid grid-cols-[5.5rem_minmax(0,1fr)] rounded-xl text-wine sm:grid-cols-[7.5rem_minmax(0,1fr)] ${paper[index % paper.length]}`}>
             {/* The perforation: a dashed line with a notch bitten out at each end. */}
             <span
               aria-hidden="true"
@@ -61,10 +65,10 @@ export function Route({
               <time
                 dateTime={stop.startTime}
                 className="block font-display text-3xl leading-none font-black tabular-nums sm:text-4xl">
-                {formatTime(stop.startTime)}
+                {formatTime(stop.startTime, locale)}
               </time>
               <p className="mt-1.5 text-xs font-bold tabular-nums opacity-75">
-                until {formatTime(stop.endTime)}
+                {t('stop.until', { time: formatTime(stop.endTime, locale) })}
               </p>
             </div>
 
@@ -74,26 +78,22 @@ export function Route({
               </h3>
               {stop.isPromoted === true && (
                 <span className="mt-1 inline-block max-w-full rounded-full bg-wine px-2.5 py-1 text-xs font-bold text-blush">
-                  Sponsored
+                  {t('stop.sponsored')}
                 </span>
               )}
               <p className="mt-1.5 text-sm font-medium">
-                {activityLabel(stop.activity)}, {stop.address}
+                {activityLabel(stop.activity, locale)}, {stop.address}
               </p>
               <p className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm font-bold">
-                <span>
-                  {stop.costPerPerson === null
-                    ? 'Price not known'
-                    : `About ${formatEuros(stop.costPerPerson)} per person`}
-                </span>
+                <span>{priceLabel(stop.costPerPerson, locale)}</span>
                 {withDirections && (
                   <a
                     href={directionsUrl(stop.latitude, stop.longitude)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Directions to ${stop.name} (opens Google Maps)`}
+                    aria-label={t('stop.maps', { name: stop.name })}
                     className="underline decoration-2 underline-offset-4 hover:decoration-wine/50 focus-visible:outline-wine">
-                    Directions
+                    {t('stop.directions')}
                   </a>
                 )}
               </p>

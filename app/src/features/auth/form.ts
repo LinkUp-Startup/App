@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import type { LoginRequest, RegisterRequest } from '@/types/api';
 
 /**
@@ -27,9 +28,9 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+$/;
 
 function validateEmail(email: string): string | undefined {
   const value = email.trim();
-  if (!value) return 'Enter your email.';
+  if (!value) return translate('auth.emailRequired');
   if (value.length > AuthLimits.emailMaxLength || !EMAIL_PATTERN.test(value)) {
-    return 'Enter a valid email address.';
+    return translate('auth.emailInvalid');
   }
 }
 
@@ -39,9 +40,9 @@ export function validateLogin(form: AuthForm): AuthErrors {
   const email = validateEmail(form.email);
   if (email) errors.email = email;
 
-  if (!form.password) errors.password = 'Enter your password.';
+  if (!form.password) errors.password = translate('auth.passwordRequired');
   else if (form.password.length > AuthLimits.passwordMaxLength) {
-    errors.password = `Passwords are at most ${AuthLimits.passwordMaxLength} characters.`;
+    errors.password = translate('auth.passwordMax', { value: AuthLimits.passwordMaxLength });
   }
 
   return errors;
@@ -54,15 +55,15 @@ export function validateRegister(form: AuthForm): AuthErrors {
   if (email) errors.email = email;
 
   if (form.password.length < AuthLimits.passwordMinLength) {
-    errors.password = `Use at least ${AuthLimits.passwordMinLength} characters.`;
+    errors.password = translate('auth.minLength', { value: AuthLimits.passwordMinLength });
   } else if (form.password.length > AuthLimits.passwordMaxLength) {
-    errors.password = `Use at most ${AuthLimits.passwordMaxLength} characters.`;
+    errors.password = translate('auth.maxLength', { value: AuthLimits.passwordMaxLength });
   }
 
   const displayName = form.displayName.trim();
-  if (!displayName) errors.displayName = 'Enter a name.';
+  if (!displayName) errors.displayName = translate('auth.nameRequired');
   else if (displayName.length > AuthLimits.displayNameMaxLength) {
-    errors.displayName = `Use at most ${AuthLimits.displayNameMaxLength} characters.`;
+    errors.displayName = translate('auth.maxLength', { value: AuthLimits.displayNameMaxLength });
   }
 
   return errors;

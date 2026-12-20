@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "LinkUp usa tu ubicación para planificar una salida desde donde estás.",
+    "NSCalendarsUsageDescription": "LinkUp añade las paradas de tu plan al calendario.",
+    "NSCalendarsFullAccessUsageDescription": "LinkUp añade las paradas de tu plan al calendario."
+  }
+}

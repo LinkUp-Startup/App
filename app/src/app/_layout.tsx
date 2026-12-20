@@ -1,3 +1,4 @@
+import { LocalizationProvider, useI18n } from '@/i18n';
 import { BigShoulders_800ExtraBold, BigShoulders_900Black } from '@expo-google-fonts/big-shoulders';
 import {
   Figtree_400Regular,
@@ -15,6 +16,7 @@ import { Colors, FontFamily } from '@/constants/theme';
 import { ColorSchemeProvider } from '@/features/appearance/color-scheme-context';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { MoneyProvider } from '@/features/currency/money-context';
+import { useGroupRatingAlerts } from '@/features/groups/use-group-rating-alerts';
 import { initSentry, wrapRoot } from '@/features/monitoring/sentry';
 import { useSyncSavedPlans } from '@/features/plans/use-sync-saved-plans';
 import { useOpenReminders } from '@/features/tonight/use-open-reminders';
@@ -28,9 +30,11 @@ const sentryOn = initSentry();
 
 function RootLayout() {
   return (
-    <ColorSchemeProvider>
-      <ThemedRoot />
-    </ColorSchemeProvider>
+    <LocalizationProvider>
+      <ColorSchemeProvider>
+        <ThemedRoot />
+      </ColorSchemeProvider>
+    </LocalizationProvider>
   );
 }
 
@@ -69,11 +73,13 @@ function ThemedRoot() {
 }
 
 function RootNavigator() {
+  const i18n = useI18n();
   const { status, accessToken } = useAuth();
   const colors = useTheme();
   const { seen: welcomeSeen } = useWelcome();
   useSyncSavedPlans(accessToken);
   useOpenReminders();
+  useGroupRatingAlerts(accessToken);
 
   // A font that fails to load falls back to the system font, so errors never block the app.
   const [fontsLoaded, fontError] = useFonts({
@@ -100,7 +106,7 @@ function RootNavigator() {
     // Without a back title iOS shows the previous route's name, which for the tabs is "(tabs)".
     <Stack
       screenOptions={{
-        headerBackTitle: 'Back',
+        headerBackTitle: i18n.t('navigation.back'),
         headerTintColor: colors.text,
         headerTitleStyle: { fontFamily: FontFamily.display, fontSize: 22 },
       }}>
@@ -108,27 +114,33 @@ function RootNavigator() {
       <Stack.Protected guard={!welcomeSeen}>
         <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
         {/* Then the default preferences (#370), which can be skipped */}
-        <Stack.Screen name="welcome-preferences" options={{ title: 'Your preferences' }} />
+        <Stack.Screen
+          name="welcome-preferences"
+          options={{ title: i18n.t('navigation.preferences') }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={welcomeSeen}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="plans" options={{ title: 'Your plans' }} />
-        <Stack.Screen name="saved-plan/[id]" options={{ title: 'Saved plan' }} />
-        <Stack.Screen name="tonight/[id]" options={{ title: 'Tonight' }} />
-        <Stack.Screen name="shared-plan" options={{ title: 'Open a shared plan' }} />
-        <Stack.Screen name="login" options={{ title: 'Log in' }} />
-        <Stack.Screen name="register" options={{ title: 'Create account' }} />
-        <Stack.Screen name="my-friends" options={{ title: 'Friends' }} />
-        <Stack.Screen name="friends" options={{ title: 'Add friends' }} />
-        <Stack.Screen name="groups" options={{ title: 'Groups' }} />
-        <Stack.Screen name="new-group" options={{ title: 'New group' }} />
-        <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
-        <Stack.Screen name="group-plan" options={{ title: 'Plan for the group' }} />
-        <Stack.Screen name="group-vote" options={{ title: 'Vote on the plans' }} />
-        <Stack.Screen name="add-group-members" options={{ title: 'Add friends' }} />
-        <Stack.Screen name="received-plans" options={{ title: 'Sent to you' }} />
-        <Stack.Screen name="default-preferences" options={{ title: 'Default preferences' }} />
-        <Stack.Screen name="currency" options={{ title: 'Currency' }} />
+        <Stack.Screen name="plans" options={{ title: i18n.t('navigation.results') }} />
+        <Stack.Screen name="saved-plan/[id]" options={{ title: i18n.t('navigation.savedPlan') }} />
+        <Stack.Screen name="tonight/[id]" options={{ title: i18n.t('navigation.tonight') }} />
+        <Stack.Screen name="shared-plan" options={{ title: i18n.t('navigation.shared') }} />
+        <Stack.Screen name="login" options={{ title: i18n.t('account.login') }} />
+        <Stack.Screen name="register" options={{ title: i18n.t('account.register') }} />
+        <Stack.Screen name="my-friends" options={{ title: i18n.t('account.friends') }} />
+        <Stack.Screen name="friends" options={{ title: i18n.t('navigation.addFriends') }} />
+        <Stack.Screen name="groups" options={{ title: i18n.t('account.groups') }} />
+        <Stack.Screen name="new-group" options={{ title: i18n.t('navigation.newGroup') }} />
+        <Stack.Screen name="group/[id]" options={{ title: i18n.t('navigation.group') }} />
+        <Stack.Screen name="group-plan" options={{ title: i18n.t('navigation.groupPlan') }} />
+        <Stack.Screen name="group-vote" options={{ title: i18n.t('navigation.vote') }} />
+        <Stack.Screen
+          name="add-group-members"
+          options={{ title: i18n.t('navigation.addFriends') }}
+        />
+        <Stack.Screen name="received-plans" options={{ title: i18n.t('navigation.inbox') }} />
+        <Stack.Screen name="default-preferences" options={{ title: i18n.t('account.defaults') }} />
+        <Stack.Screen name="currency" options={{ title: i18n.t('account.currency') }} />
       </Stack.Protected>
     </Stack>
   );

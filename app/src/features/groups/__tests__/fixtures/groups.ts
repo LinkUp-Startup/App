@@ -1,5 +1,5 @@
 import { tapasPlan } from '@/features/plans/__tests__/fixtures/plans';
-import type { Friend, Group, GroupPlanRound, GroupSummary } from '@/types/api';
+import type { Friend, Group, GroupPlanRound, GroupSummary, Plan } from '@/types/api';
 
 /** Ann (u1) owns the group; Bob (u2) is a member. */
 export const crew: Group = {
@@ -33,3 +33,26 @@ export const roundByBob: GroupPlanRound = {
 
 export const bob: Friend = { userId: 'u2', displayName: 'Bob', since: '2026-11-01T18:00:00Z' };
 export const carla: Friend = { userId: 'u3', displayName: 'Carla', since: '2026-11-02T18:00:00Z' };
+
+const day = 24 * 60 * 60 * 1000;
+
+/** The plan moved to tomorrow, so it is still to come whatever the date. */
+export function upcomingPlan(plan: Plan): Plan {
+  const first = plan.items[0];
+  if (!first) return plan;
+  const shift = Date.now() + day - new Date(first.startTime).getTime();
+  const moved = (iso: string) => new Date(new Date(iso).getTime() + shift).toISOString();
+  return {
+    ...plan,
+    items: plan.items.map((item) => ({
+      ...item,
+      startTime: moved(item.startTime),
+      endTime: moved(item.endTime),
+    })),
+  };
+}
+
+/** The round with its plans moved to tomorrow: it shows under Current on the group's page. */
+export function upcomingRound(round: GroupPlanRound): GroupPlanRound {
+  return { ...round, plans: round.plans.map(upcomingPlan) };
+}

@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -9,6 +10,7 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { MinTapTarget, Radius, Spacing } from '@/constants/theme';
 import {
+  optionLabels,
   DietLabels,
   hasFilters,
   SettingLabels,
@@ -18,7 +20,7 @@ import {
 import { useTheme } from '@/hooks/use-theme';
 
 const Diets = Object.keys(DietLabels) as Diet[];
-const Accessibility = { wheelchairAccessible: 'Wheelchair accessible' } as const;
+const Accessibility = { wheelchairAccessible: 'filters.wheelchair' } as const;
 
 type AdvancedFiltersFieldProps = {
   value: FormFilters;
@@ -40,6 +42,7 @@ export function AdvancedFiltersField({
   isPremium,
   signedIn,
 }: AdvancedFiltersFieldProps) {
+  const i18n = useI18n();
   const theme = useTheme();
   // Folded away like the notes, unless a filter is already on.
   const [open, setOpen] = useState(hasFilters(value));
@@ -50,12 +53,12 @@ export function AdvancedFiltersField({
     <View style={styles.title}>
       <Icon name="funnel-outline" size={18} color="tint" />
       <ThemedText type="smallBold" style={styles.titleText}>
-        Advanced filters
+        {i18n.t('filters.title')}
       </ThemedText>
       <View style={[styles.badge, { backgroundColor: theme.inputFill }]}>
         <Icon name="star" size={12} color="highlight" />
         <ThemedText type="micro" style={{ color: theme.highlight }}>
-          Premium
+          {i18n.t('common.premium')}
         </ThemedText>
       </View>
     </View>
@@ -66,14 +69,13 @@ export function AdvancedFiltersField({
       <Card>
         {header}
         <ThemedText type="small" themeColor="textSecondary">
-          Only get places that fit: indoor or outdoor, vegetarian, vegan or gluten-free options, and
-          wheelchair access.
+          {i18n.t('filters.premium')}
         </ThemedText>
         <Button
-          title={signedIn ? 'Go premium' : 'Log in to go premium'}
+          title={signedIn ? i18n.t('common.upgrade') : i18n.t('currency.login')}
           icon="star-outline"
           variant="secondary"
-          accessibilityHint="Opens your account, where you can get premium"
+          accessibilityHint={i18n.t('common.upgradeHint')}
           onPress={() => router.navigate(signedIn ? '/account' : '/login')}
         />
       </Card>
@@ -84,7 +86,7 @@ export function AdvancedFiltersField({
     <Card>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Advanced filters"
+        accessibilityLabel={i18n.t('filters.title')}
         accessibilityState={{ expanded: showFilters }}
         onPress={() => setOpen(!showFilters)}
         style={styles.collapsible}>
@@ -94,12 +96,12 @@ export function AdvancedFiltersField({
       {showFilters && (
         <>
           <ThemedText type="caption" themeColor="textSecondary">
-            Only places known to match are used, so fewer plans may fit.
+            {i18n.t('filters.hint')}
           </ThemedText>
 
-          <FilterGroup title="Indoor or outdoor">
+          <FilterGroup title={i18n.t('filters.setting')}>
             <ChipGroup
-              options={SettingLabels}
+              options={optionLabels(SettingLabels, i18n)}
               selected={value.setting ? [value.setting] : []}
               onToggle={(setting) =>
                 set({ setting: value.setting === setting ? undefined : setting })
@@ -107,17 +109,17 @@ export function AdvancedFiltersField({
             />
           </FilterGroup>
 
-          <FilterGroup title="Dietary options">
+          <FilterGroup title={i18n.t('filters.diet')}>
             <ChipGroup
-              options={DietLabels}
+              options={optionLabels(DietLabels, i18n)}
               selected={Diets.filter((diet) => value[diet])}
               onToggle={(diet) => set({ [diet]: !value[diet] })}
             />
           </FilterGroup>
 
-          <FilterGroup title="Accessibility">
+          <FilterGroup title={i18n.t('filters.access')}>
             <ChipGroup
-              options={Accessibility}
+              options={optionLabels(Accessibility, i18n)}
               selected={value.wheelchairAccessible ? ['wheelchairAccessible'] : []}
               onToggle={() => set({ wheelchairAccessible: !value.wheelchairAccessible })}
             />

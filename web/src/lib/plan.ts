@@ -1,3 +1,4 @@
+import { translations, type Locale } from '@/i18n';
 import type { RouteStop } from '@/components/route';
 import type { Plan } from './api';
 import { formatDay, formatTime } from './format';
@@ -17,9 +18,13 @@ export const toRouteStops = (plan: Plan): RouteStop[] =>
   }));
 
 /** "Friday 6 November, 20:30 to 04:00": the night the plan is for, from its first and last stop. */
-export function describeWhen(plan: Plan): string {
+export function describeWhen(plan: Plan, locale: Locale = 'en'): string {
   const first = plan.items[0];
   const last = plan.items.at(-1);
   if (!first || !last) return '';
-  return `${formatDay(first.startTime)}, ${formatTime(first.startTime)} to ${formatTime(last.endTime)}`;
+  return translations(locale)('plan.when', {
+    day: formatDay(first.startTime, locale),
+    start: formatTime(first.startTime, locale),
+    end: formatTime(last.endTime, locale),
+  });
 }

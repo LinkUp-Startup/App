@@ -38,6 +38,31 @@ afterEach(() => {
 });
 
 describe('SavedPlanScreen', () => {
+  it('reopens the right forecast offline even when two nights have the same title', async () => {
+    const friday = 'Forecast at planning · 16°C · Clear';
+    const saturday = 'Forecast (may be outdated) · Rain expected';
+    await savePlan({ ...tapasPlan, weatherSummary: friday });
+    await savePlan({
+      ...tapasPlan,
+      id: 'p2',
+      weatherSummary: saturday,
+      items: tapasPlan.items.map((item) => ({
+        ...item,
+        startTime: item.startTime.replace('10-30', '10-31'),
+        endTime: item.endTime.replace('10-30', '10-31'),
+      })),
+    });
+    const view = await render(<SavedPlanScreen />);
+    expect(await screen.findByText(friday)).toBeVisible();
+    expect(screen.queryByText(saturday)).toBeNull();
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'p2' });
+    await view.rerender(<SavedPlanScreen />);
+    expect(await screen.findByText(saturday)).toBeVisible();
+    expect(screen.queryByText(/°C|Clear/)).toBeNull();
+    expect(screen.getByRole('header', { name: tapasPlan.title })).toBeVisible();
+    expect(screen.getByText('Pub Legend')).toBeVisible();
+  });
+
   it('discloses a promotion when reopening the saved details offline', async () => {
     const [first, last] = tapasPlan.items;
     const items = [{ ...first, venue: { ...first.venue, isPromoted: true } }, last];

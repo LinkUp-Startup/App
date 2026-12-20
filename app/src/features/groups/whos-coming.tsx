@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -38,6 +39,7 @@ export function WhosComing({
   myUserId,
   onOutdated,
 }: WhosComingProps) {
+  const i18n = useI18n();
   const [answers, setAnswers] = useState<GroupAnswers>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -104,7 +106,7 @@ export function WhosComing({
   return (
     <View style={styles.container}>
       <ThemedText type="smallBold" accessibilityRole="header">
-        Who&apos;s coming
+        {i18n.t('attendance.title')}
       </ThemedText>
       {saveError && <ErrorNote>{saveError}</ErrorNote>}
       {current ? (
@@ -112,13 +114,13 @@ export function WhosComing({
           <Answers answers={current} myUserId={myUserId} />
           <View style={styles.buttons}>
             <AnswerButton
-              title="I'm going"
+              title={i18n.t('attendance.yes')}
               selected={current.myAnswer === true}
               disabled={saving}
               onPress={() => answer(true)}
             />
             <AnswerButton
-              title="I can't go"
+              title={i18n.t('attendance.no')}
               selected={current.myAnswer === false}
               disabled={saving}
               onPress={() => answer(false)}
@@ -127,12 +129,12 @@ export function WhosComing({
         </>
       ) : loadFailed ? (
         <>
-          <ErrorNote>Couldn&apos;t load who&apos;s coming.</ErrorNote>
-          <Button title="Try again" variant="secondary" onPress={() => load()} />
+          <ErrorNote>{i18n.t('attendance.failed')}</ErrorNote>
+          <Button title={i18n.t('common.retry')} variant="secondary" onPress={() => load()} />
         </>
       ) : (
         <ThemedText type="small" themeColor="textSecondary">
-          Loading…
+          {i18n.t('common.loading')}
         </ThemedText>
       )}
     </View>
@@ -141,24 +143,27 @@ export function WhosComing({
 
 /** "2 of 4 going", then the names per answer. An answer nobody gave is left out. */
 function Answers({ answers, myUserId }: { answers: GroupAnswers; myUserId: string | undefined }) {
+  const i18n = useI18n();
   const names = (going: boolean | null) =>
     answers.members
       .filter((member) => member.going === going)
       .map((member) =>
-        member.userId === myUserId ? `${member.displayName} (you)` : member.displayName,
+        member.userId === myUserId
+          ? i18n.t('groups.you', { name: member.displayName })
+          : member.displayName,
       )
       .join(', ');
   const lines = [
-    { label: 'Going', names: names(true) },
-    { label: "Can't go", names: names(false) },
-    { label: 'No answer yet', names: names(null) },
+    { label: i18n.t('attendance.going'), names: names(true) },
+    { label: i18n.t('attendance.absent'), names: names(false) },
+    { label: i18n.t('attendance.pending'), names: names(null) },
   ].filter((line) => line.names !== '');
 
   return (
     // Read out when someone's answer changes
     <View accessibilityLiveRegion="polite" style={styles.answers}>
       <ThemedText type="small">
-        {`${answers.goingCount} of ${answers.members.length} going`}
+        {i18n.t('attendance.count', { going: answers.goingCount, total: answers.members.length })}
       </ThemedText>
       {lines.map((line) => (
         <ThemedText key={line.label} type="small" themeColor="textSecondary">

@@ -1,3 +1,4 @@
+import { displayLocale, useI18n } from '@/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, StyleSheet, View } from 'react-native';
 
@@ -11,18 +12,10 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 
-/** What one premium period costs; the server's Stripe settings decide the real price at Checkout. */
-export const PremiumPrice = '€3.99 for 30 days';
-
-const Perks = [
-  'No ads',
-  'More filters when planning',
-  'Your full plan history',
-  'Prices in your currency',
-];
+const Perks = ['premium.ads', 'premium.filters', 'premium.history', 'currency.title'];
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(displayLocale(), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -34,6 +27,7 @@ function formatDate(iso: string) {
  * fetches the account again, so the new plan shows as soon as Stripe has told the server.
  */
 export function PremiumCard() {
+  const i18n = useI18n();
   const theme = useTheme();
   const { user, accessToken, refreshUser } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -62,8 +56,8 @@ export function PremiumCard() {
       awaitingReturn.current = false;
       setError(
         caught instanceof ApiError && caught.status === 503
-          ? 'Payments are not available right now.'
-          : 'Could not open the payment page. Check your connection and try again.',
+          ? i18n.t('premium.unavailable')
+          : i18n.t('premium.failed'),
       );
     } finally {
       setBusy(false);
@@ -77,11 +71,13 @@ export function PremiumCard() {
           <Icon name={user.isPremium ? 'star' : 'star-outline'} size={22} color="highlight" />
         </View>
         <View style={styles.text}>
-          <ThemedText type="smallBold">{user.isPremium ? 'Premium' : 'Free plan'}</ThemedText>
+          <ThemedText type="smallBold">
+            {user.isPremium ? i18n.t('common.premium') : i18n.t('premium.free')}
+          </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {user.isPremium && user.premiumUntil
-              ? `Until ${formatDate(user.premiumUntil)}`
-              : `Go premium: ${PremiumPrice}`}
+              ? i18n.t('premium.until', { value: formatDate(user.premiumUntil) })
+              : i18n.t('premium.upgrade', { value: i18n.t('premium.price') })}
           </ThemedText>
         </View>
       </View>
@@ -92,18 +88,18 @@ export function PremiumCard() {
             {Perks.map((perk) => (
               <View key={perk} style={styles.perk}>
                 <Icon name="checkmark" size={16} color="tint" />
-                <ThemedText type="small">{perk}</ThemedText>
+                <ThemedText type="small">{i18n.t(perk)}</ThemedText>
               </View>
             ))}
           </View>
           <Button
-            title={busy ? 'Opening payment…' : 'Go premium'}
+            title={busy ? i18n.t('premium.opening') : i18n.t('common.upgrade')}
             icon="star-outline"
             onPress={goPremium}
             disabled={busy}
           />
           <ThemedText type="small" themeColor="textSecondary">
-            Test mode: pay with card 4242 4242 4242 4242, any future date and any CVC.
+            {i18n.t('premium.test')}
           </ThemedText>
         </>
       )}

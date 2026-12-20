@@ -50,6 +50,7 @@ export function SectionHeader({
 
 const styles = StyleSheet.create({
   row: {
+    flexWrap: 'wrap',
     alignItems: 'center',
     flexDirection: 'row',
     gap: Spacing.two,

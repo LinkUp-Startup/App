@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/i18n/client';
 
 import { useActionState } from 'react';
 import { login, type LoginState } from '@/app/actions/auth';
@@ -8,6 +9,7 @@ const field =
   'mt-2 block w-full rounded-xl border-2 border-mauve/40 bg-wine px-4 py-3 text-blush placeholder:text-mauve/70 focus-visible:border-butter';
 
 export function LoginForm({ next }: { next: string }) {
+  const t = useTranslations();
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
 
   return (
@@ -17,7 +19,7 @@ export function LoginForm({ next }: { next: string }) {
       noValidate>
       <input type="hidden" name="next" value={next} />
       <label className="block">
-        <span className="text-sm font-bold">Email</span>
+        <span className="text-sm font-bold">{t('auth.email')}</span>
         <input
           name="email"
           type="email"
@@ -28,7 +30,7 @@ export function LoginForm({ next }: { next: string }) {
         />
       </label>
       <label className="block">
-        <span className="text-sm font-bold">Password</span>
+        <span className="text-sm font-bold">{t('auth.password')}</span>
         <input
           name="password"
           type="password"
@@ -43,7 +45,7 @@ export function LoginForm({ next }: { next: string }) {
         </p>
       )}
       <button type="submit" disabled={pending} className={`mt-2 ${buttonClass}`}>
-        {pending ? 'Logging in…' : 'Log in'}
+        {pending ? t('auth.pending') : t('auth.login')}
       </button>
     </form>
   );

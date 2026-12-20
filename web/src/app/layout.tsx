@@ -1,3 +1,6 @@
+import { requestLocale } from '@/i18n/server';
+import { translations } from '@/i18n';
+import { LocaleProvider } from '@/i18n/client';
 import type { Metadata, Viewport } from 'next';
 import { Big_Shoulders, Figtree } from 'next/font/google';
 import { connection } from 'next/server';
@@ -11,22 +14,28 @@ const bigShoulders = Big_Shoulders({
 });
 const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL ?? 'https://linkup.th7bo.dev'),
-  title: { default: 'LinkUp', template: '%s – LinkUp' },
-  description: 'Plan a whole night out in Lleida: real places, times and prices, in one go.',
-  // Big preview images when a link is shared (#226).
-  twitter: { card: 'summary_large_image' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = translations(await requestLocale());
+  return {
+    metadataBase: new URL(process.env.SITE_URL ?? 'https://linkup.th7bo.dev'),
+    title: { default: 'LinkUp', template: '%s – LinkUp' },
+    description: t('site.description'),
+    // Big preview images when a link is shared (#226).
+    twitter: { card: 'summary_large_image' },
+  };
+}
 
 export const viewport: Viewport = { themeColor: '#2b0d1e' };
 
 // Rendered per request: the Content Security Policy nonce (src/proxy.ts) can't be added to a page built ahead of time.
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await connection();
+  const locale = await requestLocale();
   return (
-    <html lang="en" className={`${bigShoulders.variable} ${figtree.variable}`}>
-      <body className="min-h-dvh">{children}</body>
+    <html lang={locale} className={`${bigShoulders.variable} ${figtree.variable}`}>
+      <body className="min-h-dvh">
+        <LocaleProvider value={locale}>{children}</LocaleProvider>
+      </body>
     </html>
   );
 }

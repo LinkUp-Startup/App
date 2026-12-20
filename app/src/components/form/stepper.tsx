@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -28,6 +29,7 @@ export function Stepper({
   format = String,
   size = 'default',
 }: StepperProps) {
+  const i18n = useI18n();
   const theme = useTheme();
   const compact = size === 'compact';
   // Round to avoid floating-point drift with steps like 0.5.
@@ -54,7 +56,7 @@ export function Stepper({
       ]}>
       <StepButton
         symbol="−"
-        label={`Decrease ${label.toLowerCase()}`}
+        label={i18n.t('controls.decrease', { value: label.toLowerCase() })}
         disabled={value <= min}
         compact={compact}
         onPress={() => change(-step)}
@@ -72,7 +74,7 @@ export function Stepper({
       )}
       <StepButton
         symbol="+"
-        label={`Increase ${label.toLowerCase()}`}
+        label={i18n.t('controls.increase', { value: label.toLowerCase() })}
         disabled={value >= max}
         compact={compact}
         onPress={() => change(step)}

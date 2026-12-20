@@ -2,6 +2,19 @@
 
 React Native + TypeScript app built with [Expo](https://expo.dev) (SDK 58) and Expo Router. One codebase for Android and iOS; the school release targets Android first.
 
+## App translations
+
+The root layout reads the first Expo device locale at startup and on return to the foreground.
+Spanish and Catalan regional variants use `es` and `ca`. All other languages use English.
+The dictionaries ship with the app and work offline. Rebuild existing native development clients
+after adding Expo Localization so the native module and supported locales are available.
+
+Add matching feature keys to `src/i18n/locales/{en,es,ca}.json`. Keep placeholders identical.
+In components, call `const i18n = useI18n()` from `@/i18n` and translate during render.
+For example, `i18n.t('summary.stops', { count: items.length })` selects the singular or plural.
+Missing translations fall back to English. Use `i18n.locale` with display formatters and keep
+API identifiers, timestamps and monetary amounts unchanged.
+
 ## Requirements
 
 - Node 22 (`nvm use` reads `.nvmrc`)

@@ -1,3 +1,4 @@
+import { translate, getI18n, useI18n } from '@/i18n';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -14,6 +15,7 @@ import { SectionHeader } from '@/components/section-header';
 import { ThemedText } from '@/components/themed-text';
 import { MinTapTarget, Radius, Spacing } from '@/constants/theme';
 import {
+  optionLabels,
   ActivityLabels,
   Limits,
   resolveEndTime,
@@ -64,23 +66,27 @@ type PlanFormProps = {
 function totalHours(start: Date, end: Date) {
   const hours = (resolveEndTime(start, end).getTime() - start.getTime()) / (60 * 60 * 1000);
   const rounded = Math.round(hours * 10) / 10;
-  return `${rounded} ${rounded === 1 ? 'hour' : 'hours'} total`;
+  return translate('planner.duration', {
+    hours: rounded.toLocaleString(getI18n().locale),
+    count: rounded,
+  });
 }
 
 /** "Lleida · Tonight": the city with an amber pin, and a cyan dot for tonight. */
 function LocationPill() {
+  const i18n = useI18n();
   const theme = useTheme();
 
   return (
     <View
       accessible
-      accessibilityLabel="Lleida, tonight"
+      accessibilityLabel={`Lleida, ${i18n.t('navigation.tonight')}`}
       style={[styles.locationPill, { backgroundColor: theme.inputFill }]}>
       <Icon name="location" size={16} color="highlight" />
       <ThemedText type="label">Lleida</ThemedText>
       <View style={[styles.dot, { backgroundColor: theme.accent }]} />
       <ThemedText type="label" style={{ color: theme.accent }}>
-        Tonight
+        {i18n.t('navigation.tonight')}
       </ThemedText>
     </View>
   );
@@ -96,7 +102,7 @@ function FieldError({ message }: { message?: string }) {
 }
 
 function people(n: number) {
-  return n === 1 ? '1 person' : `${n} people`;
+  return translate('common.people', { count: n });
 }
 
 /** The night preferences form, prefilled with the saved defaults. Used for solo plans and group plans. */
@@ -110,11 +116,12 @@ export function PlanForm({
   banner,
   children,
 }: PlanFormProps) {
+  const i18n = useI18n();
   const { form, errors, setField, submit, applyDefaults, hasDraft } = usePreferencesForm();
   const { loading, message } = usePlanPrefill(accessToken, applyDefaults, hasDraft);
   const theme = useTheme();
   const hasErrors = Object.keys(errors).length > 0;
-  useAnnounce(hasErrors ? 'Fix the highlighted fields to continue.' : undefined);
+  useAnnounce(hasErrors ? i18n.t('planner.fix') : undefined);
   // The optional notes start folded away, unless there is something in them or something wrong with them.
   const [notesOpen, setNotesOpen] = useState(form.notes !== '');
   const showNotes = notesOpen || !!errors.notes || form.notes !== '';
@@ -145,12 +152,12 @@ export function PlanForm({
           {intro}
         </ThemedText>
         <ThemedText type="caption" themeColor="textSecondary">
-          Changes here only affect this plan. Your saved defaults stay the same.
+          {i18n.t('planner.hint')}
         </ThemedText>
       </View>
       {loading && (
         <ThemedText type="small" accessibilityLiveRegion="polite">
-          Loading saved defaults… You can edit while they load.
+          {i18n.t('planner.loading')}
         </ThemedText>
       )}
       {message !== '' && (
@@ -161,12 +168,12 @@ export function PlanForm({
 
       <View style={styles.section}>
         <SectionHeader
-          title="What do you feel like?"
+          title={i18n.t('planner.activities')}
           icon="ticket-outline"
-          right="Pick one or more"
+          right={i18n.t('planner.choose')}
         />
         <ChipGroup
-          options={ActivityLabels}
+          options={optionLabels(ActivityLabels, i18n)}
           selected={form.activities}
           onToggle={(activity) => setField('activities', toggle(form.activities, activity))}
           invalid={!!errors.activities}
@@ -177,13 +184,13 @@ export function PlanForm({
       <View style={styles.cardRow}>
         <Card style={styles.cardColumn}>
           <SectionHeader
-            title="Budget / person"
+            title={i18n.t('defaults.budget')}
             icon="wallet-outline"
             iconColor="highlight"
             size="small"
           />
           <TextField
-            accessibilityLabel="Budget per person in euros"
+            accessibilityLabel={i18n.t('planner.budget')}
             prefix="€"
             value={form.budget}
             onChangeText={(budget) => setField('budget', budget)}
@@ -194,11 +201,16 @@ export function PlanForm({
           <FieldError message={errors.budget} />
         </Card>
         <Card style={styles.cardColumn}>
-          <SectionHeader title="Group size" icon="people-outline" iconColor="accent" size="small" />
+          <SectionHeader
+            title={i18n.t('defaults.groupSize')}
+            icon="people-outline"
+            iconColor="accent"
+            size="small"
+          />
           {groupSize === undefined ? (
             <>
               <Stepper
-                label="Group size"
+                label={i18n.t('defaults.groupSize')}
                 size="large"
                 value={form.groupSize}
                 onChange={(size) => setField('groupSize', size)}
@@ -212,7 +224,7 @@ export function PlanForm({
             <>
               <ThemedText type="value">{people(groupSize)}</ThemedText>
               <ThemedText type="caption" themeColor="textSecondary">
-                Everyone in the group
+                {i18n.t('planner.group')}
               </ThemedText>
             </>
           )}
@@ -221,7 +233,7 @@ export function PlanForm({
 
       <Card>
         <SectionHeader
-          title="Time window"
+          title={i18n.t('planner.window')}
           icon="time-outline"
           iconColor="highlight"
           right={totalHours(form.startTime, form.endTime)}
@@ -229,20 +241,20 @@ export function PlanForm({
         <View style={styles.row}>
           <View style={styles.column}>
             <TimeField
-              caption="From (Start)"
+              caption={i18n.t('planner.from')}
               icon="wine-outline"
               iconColor="tint"
-              label="Start time"
+              label={i18n.t('planner.startTime')}
               value={form.startTime}
               onChange={(startTime) => setField('startTime', startTime)}
             />
           </View>
           <View style={styles.column}>
             <TimeField
-              caption="Until (Last Call)"
+              caption={i18n.t('planner.until')}
               icon="partly-sunny-outline"
               iconColor="accent"
-              label="End time"
+              label={i18n.t('planner.endTime')}
               value={form.endTime}
               onChange={(endTime) => setField('endTime', endTime)}
               invalid={!!errors.endTime}
@@ -254,19 +266,19 @@ export function PlanForm({
 
       <Card style={styles.roomy}>
         <SectionHeader
-          title="Maximum exploration radius"
+          title={i18n.t('planner.radius')}
           icon="locate-outline"
           iconColor="accent"
           right={
             <Stepper
-              label="Maximum distance"
+              label={i18n.t('defaults.distance')}
               size="compact"
               value={form.maxDistanceKm}
               onChange={(km) => setField('maxDistanceKm', km)}
               min={Limits.maxDistanceKm.min}
               max={Limits.maxDistanceKm.max}
               step={Limits.maxDistanceKm.step}
-              format={(km) => `${km} km`}
+              format={(km) => `${km.toLocaleString(i18n.locale)} km`}
             />
           }
         />
@@ -279,10 +291,14 @@ export function PlanForm({
       </Card>
 
       <Card>
-        <SectionHeader title="Transport mode" icon="bus-outline" right="Select all that apply" />
+        <SectionHeader
+          title={i18n.t('planner.transport')}
+          icon="bus-outline"
+          right={i18n.t('planner.select')}
+        />
         <CheckboxList
           grid
-          options={TransportOptions}
+          options={optionLabels(TransportOptions, i18n)}
           icons={TransportIcons}
           selected={form.transport}
           onToggle={(transport) => setField('transport', toggle(form.transport, transport))}
@@ -301,19 +317,19 @@ export function PlanForm({
       <Card>
         <Pressable
           accessibilityRole="button"
-          // The words on the button, so Voice Control ("tap Vibe and other wishes") finds it.
-          accessibilityLabel="Vibe & other wishes, optional"
+          // The words on the button, so a reader says it as it is written, and that the field is optional.
+          accessibilityLabel={`${i18n.t('planner.vibeLabel')}, ${i18n.t('planner.optional').toLowerCase()}`}
           accessibilityState={{ expanded: showNotes }}
           onPress={() => setNotesOpen(!showNotes)}
           style={styles.collapsible}>
           <View style={styles.collapsibleTitle}>
             <Icon name="chatbubble-ellipses-outline" size={18} color="tint" />
             <ThemedText type="smallBold" style={styles.collapsibleText}>
-              Vibe & other wishes
+              {i18n.t('planner.vibe')}
             </ThemedText>
             <View style={[styles.optional, { backgroundColor: theme.inputFill }]}>
               <ThemedText type="micro" themeColor="textSecondary">
-                Optional
+                {i18n.t('planner.optional')}
               </ThemedText>
             </View>
           </View>
@@ -323,13 +339,13 @@ export function PlanForm({
           <>
             <ThemedText type="caption" themeColor="textSecondary">
               {/* Free text goes to the AI as a hint; the advanced filters above are the strict ones (#305). */}
-              {`A hint for the planner, not a strict filter (max ${Limits.notesMaxLength} characters).`}
+              {i18n.t('planner.notesHint', { value: Limits.notesMaxLength })}
             </ThemedText>
             <TextField
-              accessibilityLabel="Additional preferences"
+              accessibilityLabel={i18n.t('planner.notes')}
               value={form.notes}
               onChangeText={(notes) => setField('notes', notes)}
-              placeholder="e.g. quiet places, live music, it's a birthday"
+              placeholder={i18n.t('planner.example')}
               multiline
               maxLength={Limits.notesMaxLength + 50}
               invalid={!!errors.notes}
@@ -341,7 +357,7 @@ export function PlanForm({
 
       {hasErrors && (
         <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
-          Fix the highlighted fields to continue.
+          {i18n.t('planner.fix')}
         </ThemedText>
       )}
       <Button
@@ -377,10 +393,7 @@ const styles = StyleSheet.create({
   section: {
     gap: Spacing.two,
   },
-  row: {
-    flexDirection: 'row',
-    gap: Spacing.three,
-  },
+  row: { flexWrap: 'wrap', flexDirection: 'row', gap: Spacing.three },
   // The radius card has more room between its parts than the other cards.
   roomy: {
     gap: Spacing.three,
@@ -401,7 +414,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   column: {
-    flex: 1,
+    flexBasis: 120,
+    flexGrow: 1,
   },
   collapsible: {
     alignItems: 'center',

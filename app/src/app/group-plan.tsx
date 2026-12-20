@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -25,6 +26,7 @@ type Step =
  * generated plans are saved to the group.
  */
 export default function GroupPlanScreen() {
+  const i18n = useI18n();
   const params = useLocalSearchParams<{ groupId?: string; groupSize?: string }>();
   const { accessToken, user } = useAuth();
   const theme = useTheme();
@@ -62,8 +64,8 @@ export default function GroupPlanScreen() {
   if (!accessToken || !params.groupId || !Number.isInteger(groupSize) || groupSize < 1) {
     return (
       <Screen edges={['bottom']}>
-        <ThemedText themeColor="textSecondary">Open a group to plan a night for it.</ThemedText>
-        <Button title="Go to your groups" onPress={() => router.replace('/groups')} />
+        <ThemedText themeColor="textSecondary">{i18n.t('groupPlan.open')}</ThemedText>
+        <Button title={i18n.t('invite.goToGroups')} onPress={() => router.replace('/groups')} />
       </Screen>
     );
   }
@@ -74,9 +76,9 @@ export default function GroupPlanScreen() {
         <Screen edges={['bottom']}>
           <View style={styles.centered} accessibilityLiveRegion="polite">
             <ActivityIndicator size="large" color={theme.tint} />
-            <ThemedText type="smallBold">Putting your group&apos;s night together…</ThemedText>
+            <ThemedText type="smallBold">{i18n.t('groupPlan.generating')}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              This can take a few seconds.
+              {i18n.t('groupPlan.wait')}
             </ThemedText>
           </View>
         </Screen>
@@ -86,13 +88,13 @@ export default function GroupPlanScreen() {
         <Screen edges={['bottom']}>
           <View style={styles.gap} accessibilityLiveRegion="polite">
             <ThemedText type="smallBold" themeColor="danger">
-              Couldn&apos;t generate plans
+              {i18n.t('common.generationFailed')}
             </ThemedText>
             <ThemedText>{step.message}</ThemedText>
           </View>
-          <Button title="Try again" onPress={() => generate(step.preferences)} />
+          <Button title={i18n.t('common.retry')} onPress={() => generate(step.preferences)} />
           <Button
-            title="Change preferences"
+            title={i18n.t('common.changePreferences')}
             variant="secondary"
             onPress={() => setStep({ status: 'form' })}
           />
@@ -102,21 +104,27 @@ export default function GroupPlanScreen() {
       return (
         <Screen edges={['bottom']}>
           <ThemedText type="smallBold" accessibilityLiveRegion="polite">
-            {step.round.plans.length} plans for{' '}
-            {groupSize === 1 ? '1 person' : `${groupSize} people`} saved to the group.
+            {i18n.t('groupPlan.saved', {
+              plans: i18n.t('common.plans', { count: step.round.plans.length }),
+              people: i18n.t('common.people', { count: groupSize }),
+            })}
           </ThemedText>
           {step.round.plans.map((plan) => (
             <PlanCard key={plan.id} plan={plan} />
           ))}
           <Button
-            title="Vote on these plans"
+            title={i18n.t('groupPlan.vote')}
             onPress={() =>
               router.push({ pathname: '/group-vote', params: { groupId: params.groupId } })
             }
           />
-          <Button title="Back to the group" variant="secondary" onPress={() => router.back()} />
           <Button
-            title="Plan another night"
+            title={i18n.t('groupPlan.back')}
+            variant="secondary"
+            onPress={() => router.back()}
+          />
+          <Button
+            title={i18n.t('groupPlan.another')}
             variant="secondary"
             onPress={() => setStep({ status: 'form' })}
           />
@@ -127,9 +135,9 @@ export default function GroupPlanScreen() {
         <PlanForm
           key={user?.id ?? 'guest'}
           accessToken={accessToken}
-          title="Plan a night together"
-          intro="Pick what the group feels like. The plans are saved to the group."
-          submitLabel="Generate group plans"
+          title={i18n.t('groupPlan.together')}
+          intro={i18n.t('groupPlan.hint')}
+          submitLabel={i18n.t('groupPlan.generate')}
           groupSize={groupSize}
           onSubmit={generate}
         />
