@@ -36,6 +36,91 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
+describe('useGeneratePlans regenerate', () => {
+  it('asks again with the tweak and the venues already shown, and shows the loading state meanwhile', async () => {
+    answerAfter(100, [tapasPlan]);
+    const { result } = await renderHook(() => useGeneratePlans(preferences, null));
+    await wait(100);
+    expect(generatePlansMock).toHaveBeenLastCalledWith(
+      preferences,
+      expect.anything(),
+      null,
+      undefined,
+    );
+
+    await act(async () => result.current.regenerate({ tweak: 'cheaper', avoidVenueIds: ['22'] }));
+    expect(result.current.state.status).toBe('loading');
+    expect(generatePlansMock).toHaveBeenCalledTimes(2);
+    expect(generatePlansMock).toHaveBeenLastCalledWith(preferences, expect.anything(), null, {
+      tweak: 'cheaper',
+      avoidVenueIds: ['22'],
+    });
+
+    await wait(100);
+    expect(result.current.state).toEqual({ status: 'success', plans: [tapasPlan] });
+  });
+
+  it('keeps the tweak when you try again after an error', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    answerAfter(100, [tapasPlan]);
+    const { result } = await renderHook(() => useGeneratePlans(preferences, null));
+    await wait(100);
+
+    answerAfter(100, new Error('boom'));
+    await act(async () => result.current.regenerate({ tweak: 'lessWalking', avoidVenueIds: [] }));
+    await wait(100);
+    expect(result.current.state.status).toBe('error');
+
+    answerAfter(100, [tapasPlan]);
+    await act(async () => result.current.retry());
+    expect(generatePlansMock).toHaveBeenLastCalledWith(preferences, expect.anything(), null, {
+      tweak: 'lessWalking',
+      avoidVenueIds: [],
+    });
+  });
+
+  it('keeps the plans on screen when the tweak found nothing better', async () => {
+    answerAfter(100, [tapasPlan]);
+    const { result } = await renderHook(() => useGeneratePlans(preferences, null));
+    await wait(100);
+
+    const other = { ...tapasPlan, id: 'other', title: 'Worse' };
+    generatePlansMock.mockResolvedValue({ plans: [other], nothingBetter: true });
+    await act(async () => result.current.regenerate({ tweak: 'cheaper', avoidVenueIds: [] }));
+
+    expect(result.current.state).toEqual({
+      status: 'success',
+      plans: [tapasPlan],
+      nothingBetter: true,
+    });
+  });
+
+  it('shows the new plans when the tweak found better ones', async () => {
+    answerAfter(100, [tapasPlan]);
+    const { result } = await renderHook(() => useGeneratePlans(preferences, null));
+    await wait(100);
+
+    const better = { ...tapasPlan, id: 'better', title: 'Better' };
+    generatePlansMock.mockResolvedValue({ plans: [better], nothingBetter: null });
+    await act(async () => result.current.regenerate({ tweak: 'cheaper', avoidVenueIds: [] }));
+
+    expect(result.current.state).toMatchObject({ status: 'success', plans: [better] });
+  });
+
+  it('does not ask again just because the same tweak object is sent after a token change', async () => {
+    answerAfter(100, [tapasPlan]);
+    const { rerender } = await renderHook(
+      ({ token }: { token: string }) => useGeneratePlans(preferences, token),
+      { initialProps: { token: 'a' } },
+    );
+    await wait(100);
+
+    await rerender({ token: 'b' });
+    await wait(100);
+    expect(generatePlansMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('useGeneratePlans with a minimum time', () => {
   it('holds plans that come back in 2 s until 5 s have passed', async () => {
     answerAfter(2_000, [tapasPlan]);

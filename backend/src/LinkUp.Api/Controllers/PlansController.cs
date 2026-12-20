@@ -40,9 +40,10 @@ public sealed class PlansController(PlanGenerator generator) : ControllerBase
         var taste = Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var userId)
             ? await tastes.GetAsync(userId, cancellationToken)
             : null;
-        var result = await generator.GenerateAsync(request.Preferences, taste, cancellationToken);
+        var result = await generator.GenerateAsync(request.Preferences, taste, PlanTweak.From(request), cancellationToken);
         return result is PlanGenerationResult.Generated generated
-            ? Ok(new GeneratePlansResponse(generated.Plans))
+            ? Ok(new GeneratePlansResponse(
+                generated.Plans, generated.NothingBetter ? true : null, generated.TradeOff ? true : null))
             : PlanGenerationResponses.Failure(this, result);
     }
 

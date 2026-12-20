@@ -40,6 +40,19 @@ describe('endpoints', () => {
     });
   });
 
+  it('generatePlans adds the tweak and the venues already shown when plans are made again', async () => {
+    await generatePlans(preferences, undefined, null, {
+      tweak: 'lessWalking',
+      avoidVenueIds: ['22', '6'],
+    });
+    expect(apiRequest).toHaveBeenCalledWith('/api/plans/generate', {
+      method: 'POST',
+      body: { preferences, tweak: 'lessWalking', avoidVenueIds: ['22', '6'] },
+      signal: undefined,
+      timeoutMs: 60000,
+    });
+  });
+
   it('swapOptions posts the plan and the stop to swap', async () => {
     const request = {
       plan: {

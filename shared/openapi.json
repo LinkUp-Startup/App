@@ -4431,6 +4431,39 @@
         "properties": {
           "preferences": {
             "$ref": "#/components/schemas/NightPreferencesDto"
+          },
+          "tweak": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlanTweakKind"
+              }
+            ]
+          },
+          "avoidVenueIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "shownCostPerPerson": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "shownWalkingKm": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -4445,6 +4478,18 @@
             "items": {
               "$ref": "#/components/schemas/PlanDto"
             }
+          },
+          "nothingBetter": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "tradeOff": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -5082,6 +5127,14 @@
             "type": "string"
           }
         }
+      },
+      "PlanTweakKind": {
+        "enum": [
+          "lessWalking",
+          "cheaper",
+          "different",
+          null
+        ]
       },
       "PlanVotesDto": {
         "required": [

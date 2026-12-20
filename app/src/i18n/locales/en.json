@@ -327,7 +327,23 @@
     "budget": "Budget / person: %{budget}",
     "conversion": "Prices in %{currency}, converted from euros at the European Central Bank's rate%{date}. Venues charge in euros.",
     "rateDate": " of %{date}",
-    "summary": "%{plans} found for a group of %{size}, budget per person %{budget}"
+    "summary": "%{plans} found for a group of %{size}, budget per person %{budget}",
+    "tweak": {
+      "title": "Not quite right?",
+      "lessWalking": "Less walking",
+      "cheaper": "Cheaper",
+      "different": "Something different",
+      "hint": "Makes new plans",
+      "noBetter": {
+        "cheaper": "We couldn't find anything cheaper than these plans.",
+        "lessWalking": "We couldn't find anything with a shorter walk than these plans.",
+        "different": "We couldn't find different plans this time, so these are the plans you had."
+      },
+      "tradeOff": {
+        "cheaper": "These cost less than before, but walk a bit more.",
+        "lessWalking": "These walk less than before, but cost a bit more."
+      }
+    }
   },
   "received": {
     "former": "A former friend",

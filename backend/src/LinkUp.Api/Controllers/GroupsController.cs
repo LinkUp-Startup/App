@@ -142,8 +142,11 @@ public sealed class GroupsController(IGroupService groups, PlanGenerator generat
             is { } denied)
             return denied;
 
-        var result = await generator.GenerateAsync(request.Preferences with { GroupSize = groupSize }, cancellationToken);
+        var result = await generator.GenerateAsync(
+            request.Preferences with { GroupSize = groupSize }, null, PlanTweak.From(request), cancellationToken);
         if (result is not PlanGenerationResult.Generated generated) return PlanGenerationResponses.Failure(this, result);
+        // Only a tweak with nothing better has no plans, and a group round needs some.
+        if (generated.Plans.Count == 0) return PlanGenerationResponses.Failure(this, new PlanGenerationResult.Unavailable());
 
         return await groups.AddPlanRoundAsync(userId, groupId, groupSize, generated.Plans, cancellationToken) is { } round
             ? Ok(round)

@@ -20,16 +20,21 @@ public sealed class AiPlanService(
         NightPreferencesDto preferences, IReadOnlyList<Venue> filtered, CancellationToken cancellationToken) =>
         GeneratePlansAsync(preferences, filtered, null, null, cancellationToken);
 
+    public Task<IReadOnlyList<PlanDto>> GeneratePlansAsync(
+        NightPreferencesDto preferences, IReadOnlyList<Venue> filtered, TasteProfile? taste,
+        OutdoorAvailability? outdoor, CancellationToken cancellationToken) =>
+        GeneratePlansAsync(preferences, filtered, taste, outdoor, null, cancellationToken);
+
     public async Task<IReadOnlyList<PlanDto>> GeneratePlansAsync(
         NightPreferencesDto preferences, IReadOnlyList<Venue> filtered, TasteProfile? taste,
-        OutdoorAvailability? outdoor, CancellationToken cancellationToken)
+        OutdoorAvailability? outdoor, PlanTweak? tweak, CancellationToken cancellationToken)
     {
         PlanBudgetValidation.ValidatePreferences(preferences);
         // The AI only sees, and may only use, this selection. Venues the person liked are picked more often.
         var candidates = CandidateSelector.Select(
             filtered, preferences.Activities, planOptions.Value.MaxAiCandidates, Random.Shared, taste);
         var request = new AiJsonRequest(
-            PlanPrompt.Instructions, PlanPrompt.BuildInput(preferences, candidates, taste, outdoor), PlanSchema.Name, PlanSchema.Schema);
+            PlanPrompt.Instructions, PlanPrompt.BuildInput(preferences, candidates, taste, outdoor, tweak), PlanSchema.Name, PlanSchema.Schema);
 
         // One deadline for every attempt together, so a retry never pushes past the app's timeout.
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

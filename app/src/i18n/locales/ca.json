@@ -327,7 +327,23 @@
     "budget": "Pressupost per persona: %{budget}",
     "conversion": "Preus en %{currency}, convertits des d’euros al canvi del Banc Central Europeu%{date}. Els locals cobren en euros.",
     "rateDate": " del %{date}",
-    "summary": "%{plans} per a un grup de %{size}, pressupost per persona %{budget}"
+    "summary": "%{plans} per a un grup de %{size}, pressupost per persona %{budget}",
+    "tweak": {
+      "title": "No és el que buscaves?",
+      "lessWalking": "Menys caminar",
+      "cheaper": "Més barat",
+      "different": "Una altra cosa",
+      "hint": "Genera plans nous",
+      "noBetter": {
+        "cheaper": "No hem trobat res més barat que aquests plans.",
+        "lessWalking": "No hem trobat res amb menys caminada que aquests plans.",
+        "different": "Aquesta vegada no hem trobat plans diferents, així que es queden els que tenies."
+      },
+      "tradeOff": {
+        "cheaper": "Aquests costen menys que abans, però caminaràs una mica més.",
+        "lessWalking": "Aquests caminen menys que abans, però costen una mica més."
+      }
+    }
   },
   "received": {
     "former": "Antic amic",

@@ -1,5 +1,6 @@
 import { apiRequest } from '@/api/client';
 import type {
+  GeneratePlansRequest,
   GeneratePlansResponse,
   NightPreferences,
   SwapOptionsRequest,
@@ -9,15 +10,28 @@ import type {
 /** Plan generation calls an AI model on the server, so allow more time than other requests. */
 export const GeneratePlansTimeoutMs = 60_000;
 
-/** Works without an account; advanced filters need a premium account's token (#304), or the API answers 401/403. */
+/**
+ * What to change when plans are made again (#361): the tweak, the venues of the plans already shown, and what those
+ * plans cost and walked on average, so cheaper and less walking beat the plans on screen, not just the budget.
+ */
+export type PlanTweak = Pick<
+  GeneratePlansRequest,
+  'tweak' | 'avoidVenueIds' | 'shownCostPerPerson' | 'shownWalkingKm'
+>;
+
+/**
+ * Works without an account; advanced filters need a premium account's token (#304), or the API answers 401/403.
+ * With a `tweak` the plans are made again with that change (less walking, cheaper, something different).
+ */
 export function generatePlans(
   preferences: NightPreferences,
   signal?: AbortSignal,
   accessToken?: string | null,
+  tweak?: PlanTweak,
 ) {
   return apiRequest<GeneratePlansResponse>('/api/plans/generate', {
     method: 'POST',
-    body: { preferences },
+    body: { preferences, ...tweak },
     ...(accessToken && { headers: { Authorization: `Bearer ${accessToken}` } }),
     signal,
     timeoutMs: GeneratePlansTimeoutMs,

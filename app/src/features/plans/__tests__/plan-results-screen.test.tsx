@@ -259,7 +259,12 @@ describe('PlanResultsScreen', () => {
 
     expect(screen.getByText('Putting your night together…')).toBeOnTheScreen();
     // A guest sends no token.
-    expect(generatePlansMock).toHaveBeenCalledWith(preferences, expect.any(AbortSignal), null);
+    expect(generatePlansMock).toHaveBeenCalledWith(
+      preferences,
+      expect.any(AbortSignal),
+      null,
+      undefined,
+    );
   });
 
   it('keeps the animation on for at least 5 seconds, even when the plans come back sooner (#413)', async () => {
@@ -296,7 +301,12 @@ describe('PlanResultsScreen', () => {
     generatePlansMock.mockReturnValue(new Promise(() => {}));
     await render(<PlanResultsScreen />);
 
-    expect(generatePlansMock).toHaveBeenCalledWith(filtered, expect.any(AbortSignal), 'token-1');
+    expect(generatePlansMock).toHaveBeenCalledWith(
+      filtered,
+      expect.any(AbortSignal),
+      'token-1',
+      undefined,
+    );
   });
 
   it('shows the generated plans', async () => {
@@ -643,6 +653,193 @@ describe('PlanResultsScreen', () => {
       const [stored] = await getSavedPlans();
       expect(stored.id).toBe('p1');
       expect(stored.synced).toBeUndefined();
+    });
+  });
+
+  describe('plans made again with a tweak (#361)', () => {
+    /** Presses one of the tweak buttons under the plans. */
+    async function pressTweak(user: ReturnType<typeof userEvent.setup>, name: string) {
+      await user.press(await screen.findByRole('button', { name }));
+    }
+    const cheaperPlan: Plan = { ...tapasPlan, id: 'p9', title: 'Budget bites' };
+
+    it('offers less walking, cheaper and something different under the plans', async () => {
+      withParams({ preferences: JSON.stringify(preferences) });
+      generatePlansMock.mockResolvedValue({ plans: [tapasPlan] });
+      await render(<PlanResultsScreen />);
+
+      expect(await screen.findByText('Not quite right?')).toBeOnTheScreen();
+      for (const name of ['Less walking', 'Cheaper', 'Something different']) {
+        expect(screen.getByRole('button', { name }).props.accessibilityHint).toBe(
+          'Makes new plans',
+        );
+      }
+    });
+
+    it('asks for cheaper plans without the venues already shown, then shows the new plans', async () => {
+      withParams({ preferences: JSON.stringify(preferences) });
+      generatePlansMock
+        .mockResolvedValueOnce({ plans: [tapasPlan] })
+        .mockResolvedValueOnce({ plans: [cheaperPlan] });
+      const user = userEvent.setup();
+      await render(<PlanResultsScreen />);
+
+      await pressTweak(user, 'Cheaper');
+
+      expect(generatePlansMock).toHaveBeenCalledTimes(2);
+      expect(generatePlansMock).toHaveBeenLastCalledWith(preferences, expect.anything(), null, {
+        tweak: 'cheaper',
+        avoidVenueIds: ['22', '6'],
+        // What the plans on screen cost and walk, so the new ones have to beat them.
+        shownCostPerPerson: 25.5,
+        shownWalkingKm: 0.91,
+      });
+      expect(await screen.findByText('Budget bites')).toBeOnTheScreen();
+      expect(screen.queryByText('Tapas and drinks')).not.toBeOnTheScreen();
+    });
+
+    it('remembers the venues of every round, not only the plans on screen', async () => {
+      withParams({ preferences: JSON.stringify(preferences) });
+      const second: Plan = {
+        ...cheaperPlan,
+        items: [{ ...tapasPlan.items[0], venue: { ...tapasPlan.items[0].venue, id: '40' } }],
+      };
+      generatePlansMock
+        .mockResolvedValueOnce({ plans: [tapasPlan] })
+        .mockResolvedValueOnce({ plans: [second] })
+        .mockResolvedValueOnce({ plans: [tapasPlan] });
+      const user = userEvent.setup();
+      await render(<PlanResultsScreen />);
+
+      await pressTweak(user, 'Cheaper');
+      await pressTweak(user, 'Cheaper');
+
+      // Tapas's venues from the first round, and the one of the second round.
+      const [, , , avoided] = generatePlansMock.mock.calls[2];
+      expect(avoided?.avoidVenueIds).toEqual(['22', '6', '40']);
+    });
+
+    it('starts fresh for something different: only the plans on screen, none of the numbers or earlier venues', async () => {
+      withParams({ preferences: JSON.stringify(preferences) });
+      const second: Plan = {
+        ...cheaperPlan,
+        items: [{ ...tapasPlan.items[0], venue: { ...tapasPlan.items[0].venue, id: '40' } }],
+      };
+      generatePlansMock
+        .mockResolvedValueOnce({ plans: [tapasPlan] })
+        .mockResolvedValueOnce({ plans: [second] })
+        .mockResolvedValueOnce({ plans: [tapasPlan] });
+      const user = userEvent.setup();
+      await render(<PlanResultsScreen />);
+
+      await pressTweak(user, 'Cheaper');
+      await pressTweak(user, 'Something different');
+
+      expect(generatePlansMock).toHaveBeenLastCalledWith(preferences, expect.anything(), null, {
+        tweak: 'different',
+        // The one plan on screen only, not the venues of the first round too.
+        avoidVenueIds: ['40'],
+      });
+    });
+
+    it('never sends more than 30 venues to avoid, dropping the oldest', async () => {
+      withParams({ preferences: JSON.stringify(preferences) });
+      const manyVenues = (from: number): Plan => ({
+        ...tapasPlan,
+        items: Array.from({ length: 20 }, (_, i) => ({
+          ...tapasPlan.items[0],
+          venue: { ...tapasPlan.items[0].venue, id: String(from + i) },
+        })),
+      });
+      generatePlansMock
+        .mockResolvedValueOnce({ plans: [manyVenues(100)] })
+        .mockResolvedValueOnce({ plans: [manyVenues(200)] })
+        .mockResolvedValueOnce({ plans: [cheaperPlan] });
+      const user = userEvent.setup();
+      await render(<PlanResultsScreen />);
+
+      await pressTweak(user, 'Cheaper');
+      await pressTweak(user, 'Cheaper');
+
+      const [, , , avoided] = generatePlansMock.mock.calls[2];
+      expect(avoided?.avoidVenueIds).toHaveLength(30);
+      expect(avoided?.avoidVenueIds?.at(-1)).toBe('219');
+      expect(avoided?.avoidVenueIds).not.toContain('100');
+    });
+
+    it.each([
+      ['Cheaper', "We couldn't find anything cheaper than these plans."],
+      ['Less walking', "We couldn't find anything with a shorter walk than these plans."],
+      [
+        'Something different',
+        "We couldn't find different plans this time, so these are the plans you had.",
+      ],
+    ])('says so when %s found nothing better', async (name, note) => {
+      withParams({ preferences: JSON.stringify(preferences) });
+      generatePlansMock
+        .mockResolvedValueOnce({ plans: [tapasPlan] })
+        .mockResolvedValueOnce({ plans: [cheaperPlan], nothingBetter: true });
+      const user = userEvent.setup();
+      await render(<PlanResultsScreen />);
+      expect(screen.queryByText(note)).not.toBeOnTheScreen();
+
+      await pressTweak(user, name);
+
+      expect(await screen.findByText(note)).toBeOnTheScreen();
+      // The plans that are no better are not shown: the person keeps the ones they had.
+      expect(screen.getByText('Tapas and drinks')).toBeOnTheScreen();
+      expect(screen.queryByText('Budget bites')).not.toBeOnTheScreen();
+    });
+
+    it.each([
+      ['Cheaper', 'These cost less than before, but walk a bit more.'],
+      ['Less walking', 'These walk less than before, but cost a bit more.'],
+    ])('says what %s costs when the new plans are only better at one thing', async (name, note) => {
+      withParams({ preferences: JSON.stringify(preferences) });
+      generatePlansMock
+        .mockResolvedValueOnce({ plans: [tapasPlan] })
+        .mockResolvedValueOnce({ plans: [cheaperPlan], tradeOff: true });
+      const user = userEvent.setup();
+      await render(<PlanResultsScreen />);
+
+      await pressTweak(user, name);
+
+      // The new plans are shown, with the note: they do beat the ones before at what was asked.
+      expect(await screen.findByText(note)).toBeOnTheScreen();
+      expect(screen.getByText('Budget bites')).toBeOnTheScreen();
+    });
+
+    it('does not say nothing was better when something was', async () => {
+      withParams({ preferences: JSON.stringify(preferences) });
+      generatePlansMock
+        .mockResolvedValueOnce({ plans: [tapasPlan] })
+        .mockResolvedValueOnce({ plans: [cheaperPlan], nothingBetter: null });
+      const user = userEvent.setup();
+      await render(<PlanResultsScreen />);
+
+      await pressTweak(user, 'Cheaper');
+
+      expect(await screen.findByText('Budget bites')).toBeOnTheScreen();
+      expect(screen.queryByText(/couldn't find anything cheaper/)).not.toBeOnTheScreen();
+    });
+
+    it.each([
+      ['Less walking', 'lessWalking'],
+      ['Something different', 'different'],
+    ])('%s asks for the %s tweak', async (name, tweak) => {
+      withParams({ preferences: JSON.stringify(preferences) });
+      generatePlansMock.mockResolvedValue({ plans: [tapasPlan] });
+      const user = userEvent.setup();
+      await render(<PlanResultsScreen />);
+
+      await pressTweak(user, name);
+
+      expect(generatePlansMock).toHaveBeenLastCalledWith(
+        preferences,
+        expect.anything(),
+        null,
+        expect.objectContaining({ tweak }),
+      );
     });
   });
 
