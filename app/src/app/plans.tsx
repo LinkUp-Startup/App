@@ -1,8 +1,9 @@
 import { useI18n } from '@/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import type { PlanTweak } from '@/api/plans';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
@@ -17,6 +18,7 @@ import { PlanCard } from '@/features/plans/plan-card';
 import { SavedPlanLimitNote } from '@/features/plans/saved-plan-limit-note';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
 import { SwapStopSheet, type SwapContext } from '@/features/plans/swap-stop';
+import { TweakButtons } from '@/features/plans/tweak-buttons';
 import { MinGeneratingMs, useGeneratePlans } from '@/features/plans/use-generate-plans';
 import { useTheme } from '@/hooks/use-theme';
 import { getSavedPlans } from '@/storage/saved-plans';
@@ -55,7 +57,11 @@ function Results({ preferences }: { preferences: NightPreferences }) {
   const i18n = useI18n();
   const { accessToken } = useAuth();
   // The animation stays at least 5 s, even when the plans come back sooner (#413).
-  const { state, retry } = useGeneratePlans(preferences, accessToken, MinGeneratingMs);
+  const { state, retry, regenerate } = useGeneratePlans(preferences, accessToken, MinGeneratingMs);
+  // Every venue shown since the first plans, so new plans don't bring back one from an earlier round (#361).
+  // The API takes at most 30, so the oldest go first.
+  const seenVenueIds = useRef<string[]>([]);
+  const [asked, setAsked] = useState<PlanTweak['tweak']>();
 
   switch (state.status) {
     case 'loading':
@@ -79,7 +85,27 @@ function Results({ preferences }: { preferences: NightPreferences }) {
       return state.plans.length === 0 ? (
         <ThemedText themeColor="textSecondary">{i18n.t('results.none')}</ThemedText>
       ) : (
-        <SaveablePlans plans={state.plans} preferences={preferences} />
+        <SaveablePlans
+          plans={state.plans}
+          preferences={preferences}
+          tweakNote={tweakNote(asked, state)}
+          onTweak={(tweak) => {
+            // New plans leave out the venues shown so far and have to beat the ones on screen (#361).
+            const shown = shownPlans(state.plans);
+            setAsked(tweak);
+            if (tweak === 'different') {
+              // A fresh start: only the plans on screen are left out, with nothing carried over from the
+              // cheaper and less walking rounds before, neither their venues nor their numbers.
+              seenVenueIds.current = shown.avoidVenueIds ?? [];
+              regenerate({ tweak, avoidVenueIds: seenVenueIds.current });
+              return;
+            }
+            seenVenueIds.current = [
+              ...new Set([...seenVenueIds.current, ...(shown.avoidVenueIds ?? [])]),
+            ].slice(-MaxAvoidedVenues);
+            regenerate({ tweak, ...shown, avoidVenueIds: seenVenueIds.current });
+          }}
+        />
       );
   }
 }
@@ -88,7 +114,18 @@ function Results({ preferences }: { preferences: NightPreferences }) {
  * The plans, each with a button to keep it: on this device for a guest (#73), and in the account too when
  * signed in (#88).
  */
-function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: NightPreferences }) {
+function SaveablePlans({
+  plans,
+  preferences,
+  onTweak,
+  tweakNote,
+}: {
+  plans: Plan[];
+  preferences: NightPreferences;
+  onTweak: (tweak: NonNullable<PlanTweak['tweak']>) => void;
+  /** What to tell the person about the plans a tweak found, when it is not a plain improvement (#361). */
+  tweakNote?: string;
+}) {
   const i18n = useI18n();
   const { accessToken } = useAuth();
   // Plans with a stop swapped (#229), by id; they replace the generated ones.
@@ -230,6 +267,11 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
             })}
           </ThemedText>
         </View>
+        {tweakNote && (
+          <ThemedText type="small" themeColor="textSecondary" accessibilityLiveRegion="polite">
+            {i18n.t(tweakNote)}
+          </ThemedText>
+        )}
         {currency !== Euro && (
           <ThemedText type="caption" themeColor="textSecondary">
             {i18n.t('results.conversion', {
@@ -240,6 +282,7 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
         )}
       </View>
       {cards}
+      <TweakButtons onTweak={onTweak} />
       {swapping && (
         <SwapStopSheet
           key={`${swapping.plan.id}-${swapping.index}`}
@@ -253,6 +296,35 @@ function SaveablePlans({ plans, preferences }: { plans: Plan[]; preferences: Nig
     </>
   );
 }
+
+/**
+ * What to say about plans a tweak found, as a translation key: that nothing was better than the plans before, or that
+ * they are better at what was asked for but clearly worse at the other (#361). Nothing for an ordinary improvement.
+ */
+function tweakNote(
+  asked: PlanTweak['tweak'],
+  state: { nothingBetter?: boolean | null; tradeOff?: boolean | null },
+) {
+  if (!asked) return undefined;
+  if (state.nothingBetter) return `results.tweak.noBetter.${asked}` as const;
+  if (state.tradeOff && asked !== 'different') return `results.tweak.tradeOff.${asked}` as const;
+  return undefined;
+}
+
+/** What the plans on screen are: their venues, and what they cost and walk on average. */
+function shownPlans(plans: Plan[]): Omit<PlanTweak, 'tweak'> {
+  const costs = plans.flatMap((plan) => plan.estimatedCostPerPerson ?? []);
+  const average = (values: number[]) =>
+    values.reduce((sum, value) => sum + value, 0) / values.length;
+  return {
+    avoidVenueIds: [...new Set(plans.flatMap((plan) => plan.items.map((item) => item.venue.id)))],
+    ...(costs.length > 0 && { shownCostPerPerson: average(costs) }),
+    shownWalkingKm: average(plans.map((plan) => plan.totalDistanceKm)),
+  };
+}
+
+/** The most venues the API takes to avoid. */
+const MaxAvoidedVenues = 30;
 
 function parsePreferences(value: string | undefined): NightPreferences | undefined {
   if (!value) return undefined;

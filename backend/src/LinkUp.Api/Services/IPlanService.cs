@@ -21,4 +21,13 @@ public interface IPlanService
         NightPreferencesDto preferences, IReadOnlyList<Venue> candidates, TasteProfile? taste,
         OutdoorAvailability? outdoor, CancellationToken cancellationToken) =>
         GeneratePlansAsync(preferences, candidates, cancellationToken);
+
+    /// <summary>
+    /// Combine candidates for a person who asked for new plans with a change (#361). A planner that cannot use the
+    /// tweak plans as before: the candidates are already narrowed for it.
+    /// </summary>
+    Task<IReadOnlyList<PlanDto>> GeneratePlansAsync(
+        NightPreferencesDto preferences, IReadOnlyList<Venue> candidates, TasteProfile? taste,
+        OutdoorAvailability? outdoor, PlanTweak? tweak, CancellationToken cancellationToken) =>
+        GeneratePlansAsync(preferences, candidates, taste, outdoor, cancellationToken);
 }

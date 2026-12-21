@@ -4,9 +4,53 @@ using System.Text.Json.Serialization;
 
 namespace LinkUp.Api.Dtos;
 
-public sealed record GeneratePlansRequest(NightPreferencesDto Preferences);
+/// <summary>What a person can ask for when the plans they got are not quite right (#361).</summary>
+public enum PlanTweakKind
+{
+    /// <summary>A shorter walk between the stops.</summary>
+    LessWalking,
 
-public sealed record GeneratePlansResponse(IReadOnlyList<PlanDto> Plans);
+    /// <summary>A lower price: venues that cost clearly less than the budget.</summary>
+    Cheaper,
+
+    /// <summary>Other places than the ones already shown.</summary>
+    Different,
+}
+
+/// <param name="Tweak">
+/// Set when the person asks for new plans with a change (#361): less walking, cheaper, or something different.
+/// A tweak never turns a request that works into an error: when too few venues are left after it is applied,
+/// the request is planned as it was.
+/// </param>
+/// <param name="AvoidVenueIds">
+/// The venues of the plans the person already saw. New plans leave them out when enough other venues remain.
+/// Ids that are not numbers are ignored. Sent without a tweak, it is the same as asking for something different.
+/// </param>
+/// <param name="ShownCostPerPerson">
+/// The average estimated cost per person of the plans the person saw. Cheaper plans must beat it.
+/// </param>
+/// <param name="ShownWalkingKm">
+/// The average walk of the plans the person saw, in km. Plans with less walking must beat it.
+/// </param>
+public sealed record GeneratePlansRequest(
+    NightPreferencesDto Preferences,
+    PlanTweakKind? Tweak = null,
+    [MaxLength(30)] IReadOnlyList<string>? AvoidVenueIds = null,
+    [Range(0, 100000)] decimal? ShownCostPerPerson = null,
+    [Range(0, 1000)] double? ShownWalkingKm = null);
+
+/// <param name="NothingBetter">
+/// True when the person asked for cheaper plans or less walking and no plan beat the plans they saw. The plans are
+/// the best found, or none at all when nothing the AI made fits: the app keeps the plans it has. Left out otherwise.
+/// </param>
+/// <param name="TradeOff">
+/// True when the plans beat the plans the person saw at what they asked for, but the other measure is clearly worse:
+/// less walking at a higher price, or a lower price with more walking. Left out otherwise.
+/// </param>
+public sealed record GeneratePlansResponse(
+    IReadOnlyList<PlanDto> Plans,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? NothingBetter = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? TradeOff = null);
 
 public sealed record PlanDto(
     string Id,

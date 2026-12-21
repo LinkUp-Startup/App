@@ -14,7 +14,7 @@ namespace LinkUp.Api.Planning;
 /// </summary>
 public static class PlanPrompt
 {
-    public const string Version = "plans-v6";
+    public const string Version = "plans-v7";
 
     public const string Instructions = """
         You plan nights out in Lleida, Spain. Combine venues from the input into 2 or 3 complete plans for one group.
@@ -23,7 +23,7 @@ public static class PlanPrompt
         1. Only use venues listed in `venues`, referenced by their `id`. Never invent venues or ids.
         2. Each plan has 1 to 4 stops in chronological order. Stops do not overlap; leave 10 to 20 minutes to move between venues.
         3. Every stop lies within the group's window (`window.start` to `window.end`) and within the venue's opening hours. Opening hours are local time in `timeZone`; a slot like "Fri 20:00-03:00" ends at 03:00 on Saturday.
-        4. Cover the selected `activities` in a natural order (dinner, then drinks, then club). Every stop suits one of the selected activities.
+        4. Cover the selected `activities` in a natural order (dinner, then drinks, then club). Every stop suits one of the selected activities. When more than one activity is selected, a plan has at least 2 stops, so one venue never stands in for the whole night.
         5. Keep the estimated spend per person (entrance fee plus typical spend) within `budgetPerPerson`. A missing price means unknown.
         6. Make the plans clearly different from each other: different venues or a different kind of night.
         7. Write times as ISO 8601 with the offset of `timeZone`, for example 2026-10-30T21:00:00+01:00.
@@ -33,6 +33,8 @@ public static class PlanPrompt
         11. `taste` appears when this person rated earlier nights. Prefer venues in `likedVenueIds` and categories in `likedCategories`. Avoid venues in `dislikedVenueIds` and categories in `dislikedCategories`, unless a selected activity cannot be covered without them. Taste only decides between venues that already follow rules 1 to 7.
         12. Use at most one `isPromoted` venue per plan. Prefer it only to break ties after all group preferences and rules above.
         13. When `dryWindows` is present, schedule each `needsDryWeather` stop entirely inside one such window. Outside these windows use only indoor seating at indoor-capable venues.
+        14. `tweak` appears when the person saw plans and asked for new ones with a change. Every other rule still applies. `targetMaxCostPerPerson` and `targetMaxWalkingKm`, when given, are the most a plan should cost per person and walk in total, in km. For the change asked for they are the aim; for the other one they are a limit to stay under, so a cheaper plan does not walk more and a plan with less walking does not cost more. `lessWalking`: each venue then has `latitude` and `longitude`; choose venues close to each other (a kilometre is about a quarter of an hour on foot), but still make a full night: when more than one activity is selected, make at least 2 stops, close together. Rule 5 still decides how many activities fit the budget. A plan with one venue is not less walking, it is less night. `cheaper`: choose venues with a lower entrance fee and typical spend; without a `targetMaxCostPerPerson` aim for about 70 percent of `budgetPerPerson`. Rule 5 stays the limit. Do not make a plan cheaper by dropping activities; rule 4 still applies. `different`: make plans that feel new, with other venues and a different kind of night.
+        15. `avoidVenueIds` lists venues the person already saw. Use none of them unless the plans cannot be made without.
         """;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -44,7 +46,7 @@ public static class PlanPrompt
     /// <summary>The preferences and candidate venues, as compact JSON. Times are in the venues' time zone.</summary>
     public static string BuildInput(
         NightPreferencesDto preferences, IReadOnlyList<Venue> candidates, TasteProfile? taste = null,
-        OutdoorAvailability? outdoor = null)
+        OutdoorAvailability? outdoor = null, PlanTweak? tweak = null)
     {
         var zone = VenueQueries.VenueTimeZone;
         var input = new
@@ -66,6 +68,25 @@ public static class PlanPrompt
             },
             // What the person's ratings say (#340); left out when there are none or none concern these venues.
             Taste = TasteInput(taste, candidates),
+            // The change the person asked for (#361), and the seen venues that are still among the candidates.
+            Tweak = tweak?.Kind,
+            // What the plans the person saw cost and walked: the new plans must beat it, not just the budget.
+            // The change asked for is the aim; the other measure is a limit, so it does not get worse.
+            TargetMaxCostPerPerson = tweak?.Kind switch
+            {
+                PlanTweakKind.Cheaper => tweak.CostTarget,
+                PlanTweakKind.LessWalking => tweak.CostLimit,
+                _ => null,
+            },
+            TargetMaxWalkingKm = tweak?.Kind switch
+            {
+                PlanTweakKind.LessWalking => tweak.WalkingTarget,
+                PlanTweakKind.Cheaper => tweak.WalkingLimit,
+                _ => null,
+            },
+            AvoidVenueIds = tweak is null
+                ? null
+                : NullIfEmpty(candidates.Where(v => tweak.AvoidVenueIds.Contains(v.Id)).Select(v => v.Id).ToList()),
             Venues = candidates.Select(v => new
             {
                 v.Id,
@@ -75,6 +96,10 @@ public static class PlanPrompt
                 DistanceFromStartKm = preferences.StartLocation is { } start
                     ? Math.Round(GeoDistance.HaversineKm(start.Latitude, start.Longitude, v.Latitude, v.Longitude), 1)
                     : (double?)null,
+                // Only when the person wants less walking: the AI can only keep stops close to each other if it
+                // knows where they are. Four decimals are about 10 m.
+                Latitude = tweak?.Kind == PlanTweakKind.LessWalking ? Math.Round(v.Latitude, 4) : (double?)null,
+                Longitude = tweak?.Kind == PlanTweakKind.LessWalking ? Math.Round(v.Longitude, 4) : (double?)null,
                 v.Name,
                 v.Category,
                 v.PriceLevel,

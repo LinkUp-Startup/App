@@ -3100,9 +3100,17 @@ export interface components {
         };
         GeneratePlansRequest: {
             preferences: components["schemas"]["NightPreferencesDto"];
+            tweak?: null | components["schemas"]["PlanTweakKind"];
+            avoidVenueIds?: null | string[];
+            /** Format: double */
+            shownCostPerPerson?: null | number;
+            /** Format: double */
+            shownWalkingKm?: null | number;
         };
         GeneratePlansResponse: {
             plans: components["schemas"]["PlanDto"][];
+            nothingBetter?: null | boolean;
+            tradeOff?: null | boolean;
         };
         GeoPointDto: {
             /** Format: double */
@@ -3282,6 +3290,8 @@ export interface components {
             userId: string;
             displayName: string;
         };
+        /** @enum {unknown} */
+        PlanTweakKind: "lessWalking" | "cheaper" | "different" | null;
         PlanVotesDto: {
             /** Format: uuid */
             planId: string;
