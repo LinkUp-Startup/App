@@ -30,9 +30,21 @@ describe('describeApiError', () => {
     });
 
     expect(describeApiError(new ApiError(403, body))).toBe(
-      'Changing plans again is part of premium. Go premium on the Account tab.',
+      'You have no changes left. Go premium on the Account tab.',
     );
     expect(describeApiError(new ApiError(401, body))).not.toMatch(/filters/);
+  });
+
+  it('tells a premium account that spent its change tokens they come back next month (#449)', () => {
+    const body = JSON.stringify({
+      status: 403,
+      code: 'change_tokens_used_up',
+      feature: 'plan_tweak',
+    });
+
+    expect(describeApiError(new ApiError(403, body))).toBe(
+      'You used all your changes this month. They come back next month.',
+    );
   });
 
   it('lists validation messages from a 400 response', () => {

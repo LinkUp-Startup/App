@@ -18,7 +18,12 @@ import { PlanCard } from '@/features/plans/plan-card';
 import { SavedPlanLimitNote } from '@/features/plans/saved-plan-limit-note';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
 import { SwapStopSheet, type SwapContext } from '@/features/plans/swap-stop';
-import { FreeTweaks, TweakButtons, TweakLimitNote } from '@/features/plans/tweak-buttons';
+import {
+  FreeChangeTokens,
+  PremiumChangeTokens,
+  TweakButtons,
+  TweakLimitNote,
+} from '@/features/plans/tweak-buttons';
 import { MinGeneratingMs, useGeneratePlans } from '@/features/plans/use-generate-plans';
 import { useTheme } from '@/hooks/use-theme';
 import { getSavedPlans } from '@/storage/saved-plans';
@@ -55,16 +60,37 @@ export default function PlanResultsScreen() {
 
 function Results({ preferences }: { preferences: NightPreferences }) {
   const i18n = useI18n();
-  const { accessToken, user } = useAuth();
+  const { accessToken, user, refreshUser } = useAuth();
   // The animation stays at least 5 s, even when the plans come back sooner (#413).
   const { state, retry, regenerate } = useGeneratePlans(preferences, accessToken, MinGeneratingMs);
   // Every venue shown since the first plans, so new plans don't bring back one from an earlier round (#361).
   // The API takes at most 30, so the oldest go first.
   const seenVenueIds = useRef<string[]>([]);
   const [asked, setAsked] = useState<PlanTweak['tweak']>();
-  // Changing the plans is free once, then premium (#362).
+  // Changing the plans costs a change token (#449). An account keeps its tokens on the server and sends none: they are
+  // counted again from the account after every change. A guest has one free change per set of plans, counted here (#362).
   const [tweaksUsed, setTweaksUsed] = useState(0);
-  const tweaksLocked = user?.isPremium !== true && tweaksUsed >= FreeTweaks;
+  // How many of the changes made here the account's count already includes.
+  const [synced, setSynced] = useState(0);
+  const status = state.status;
+  // Once a change has come back, with plans or with an error that gives the token back, read the account's count.
+  useEffect(() => {
+    if (!accessToken || status === 'loading' || tweaksUsed === 0) return;
+    let stale = false;
+    void refreshUser().then(() => {
+      if (!stale) setSynced(tweaksUsed);
+    });
+    return () => {
+      stale = true;
+    };
+  }, [accessToken, status, tweaksUsed, refreshUser]);
+  // A session saved before change tokens existed has no count until the account is fetched again at launch.
+  const accountTokens =
+    user?.changeTokensLeft ?? (user?.isPremium ? PremiumChangeTokens : FreeChangeTokens);
+  const tokensLeft = user
+    ? Math.max(0, accountTokens - (tweaksUsed - synced))
+    : Math.max(0, FreeChangeTokens - tweaksUsed);
+  const tweaksLocked = tokensLeft === 0;
 
   switch (state.status) {
     case 'loading':
@@ -92,7 +118,9 @@ function Results({ preferences }: { preferences: NightPreferences }) {
           plans={state.plans}
           preferences={preferences}
           tweakNote={tweakNote(asked, state)}
+          tokensLeft={tokensLeft}
           tweaksLocked={tweaksLocked}
+          isPremium={user?.isPremium === true}
           onTweak={(tweak) => {
             // New plans leave out the venues shown so far and have to beat the ones on screen (#361).
             const shown = shownPlans(state.plans);
@@ -124,13 +152,18 @@ function SaveablePlans({
   preferences,
   onTweak,
   tweakNote,
+  tokensLeft,
   tweaksLocked,
+  isPremium,
 }: {
   plans: Plan[];
   preferences: NightPreferences;
   onTweak: (tweak: NonNullable<PlanTweak['tweak']>) => void;
-  /** The one free change is used: changing the plans again is premium (#362). */
+  /** The changes the person can still make (#449). */
+  tokensLeft: number;
+  /** No change is left (#450). */
   tweaksLocked: boolean;
+  isPremium: boolean;
   /** What to tell the person about the plans a tweak found, when it is not a plain improvement (#361). */
   tweakNote?: string;
 }) {
@@ -290,7 +323,11 @@ function SaveablePlans({
         )}
       </View>
       {cards}
-      {tweaksLocked ? <TweakLimitNote /> : <TweakButtons onTweak={onTweak} />}
+      {tweaksLocked ? (
+        <TweakLimitNote isPremium={isPremium} />
+      ) : (
+        <TweakButtons onTweak={onTweak} tokensLeft={tokensLeft} />
+      )}
       {swapping && (
         <SwapStopSheet
           key={`${swapping.plan.id}-${swapping.index}`}

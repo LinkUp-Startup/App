@@ -106,7 +106,8 @@
     "unexpected": "S’ha produït un error inesperat. Torna-ho a provar.",
     "noCandidates": "Cap lloc s’ajusta a les teves preferències. Prova d’augmentar el pressupost o la distància, o afegeix activitats.",
     "insufficient": "Hi ha pocs llocs que hi encaixin. Prova d’augmentar el pressupost o la distància, o afegeix activitats.",
-    "premiumTweak": "Tornar a canviar els plans és premium. Passa't a premium a Compte."
+    "premiumTweak": "No et queden canvis. Passa't a premium a Compte.",
+    "changeTokensUsedUp": "Has fet servir tots els canvis d'aquest mes. Tornen el mes que ve."
   },
   "account": {
     "signedIn": "Has iniciat la sessió com a %{value}",
@@ -344,7 +345,9 @@
         "cheaper": "Aquests costen menys que abans, però caminaràs una mica més.",
         "lessWalking": "Aquests caminen menys que abans, però costen una mica més."
       },
-      "limit": "Ja has canviat aquests plans una vegada. Passa't a premium per seguir canviant-los."
+      "left": "Canvis restants: %{count}",
+      "limit": "No et queden canvis. Passa't a premium per tenir %{count} canvis al mes.",
+      "usedUp": "Has fet servir tots els canvis d'aquest mes. Tornen el mes que ve."
     }
   },
   "received": {

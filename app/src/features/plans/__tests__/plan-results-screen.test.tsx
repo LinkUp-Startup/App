@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent, within } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { ApiError, NetworkError } from '@/api/client';
@@ -21,11 +21,24 @@ jest.mock('@/api/plans', () => ({ generatePlans: jest.fn(), swapOptions: jest.fn
 jest.mock('@/api/saved-plans');
 jest.mock('@/api/currency');
 // Guest by default; the signed-in tests set a token.
-const mockAuth = { accessToken: null as string | null, isPremium: false, currency: 'EUR' };
+const mockAuth = {
+  accessToken: null as string | null,
+  isPremium: false,
+  // A free account, signed in: it has change tokens of its own (#449).
+  freeAccount: false,
+  tokensLeft: 15,
+  currency: 'EUR',
+};
+const mockRefreshUser = jest.fn().mockResolvedValue(undefined);
 jest.mock('@/features/auth/auth-context', () => ({
   useAuth: () => ({
     accessToken: mockAuth.accessToken,
-    user: mockAuth.isPremium ? { isPremium: true, currency: mockAuth.currency } : null,
+    user: mockAuth.isPremium
+      ? { isPremium: true, currency: mockAuth.currency, changeTokensLeft: mockAuth.tokensLeft }
+      : mockAuth.freeAccount
+        ? { isPremium: false, currency: 'EUR', changeTokensLeft: mockAuth.tokensLeft }
+        : null,
+    refreshUser: mockRefreshUser,
   }),
 }));
 
@@ -76,7 +89,11 @@ afterEach(() => {
   jest.clearAllMocks();
   mockAuth.accessToken = null;
   mockAuth.isPremium = false;
+  mockAuth.freeAccount = false;
+  mockAuth.tokensLeft = 15;
   mockAuth.currency = 'EUR';
+  mockRefreshUser.mockReset();
+  mockRefreshUser.mockResolvedValue(undefined);
 });
 
 const ads = () => screen.queryAllByLabelText('Advertisement placeholder: ads go here');
@@ -676,27 +693,39 @@ describe('PlanResultsScreen', () => {
       }
     });
 
-    describe('one free change, then premium (#362)', () => {
-      const limit = 'You changed these plans once. Go premium to keep changing them.';
+    describe('change tokens (#449, #450)', () => {
+      const guestLimit = 'You have no changes left. Go premium for 15 changes a month.';
+      const usedUp = 'You used all your changes this month. They come back next month.';
+      const buttons = ['Less walking', 'Cheaper', 'Something different'];
 
-      it('lets a free person change the plans once, then offers premium instead of the buttons', async () => {
+      /** The account's count after the change, as the API would report it when the app fetches the account again. */
+      function spendOnRefresh() {
+        mockRefreshUser.mockImplementation(async () => {
+          mockAuth.tokensLeft = Math.max(0, mockAuth.tokensLeft - 1);
+        });
+      }
+
+      it('lets a guest change the plans once, then offers premium instead of the buttons', async () => {
         withParams({ preferences: JSON.stringify(preferences) });
         generatePlansMock
           .mockResolvedValueOnce({ plans: [tapasPlan] })
           .mockResolvedValueOnce({ plans: [cheaperPlan] });
         const user = userEvent.setup();
         await render(<PlanResultsScreen />);
-        expect(screen.queryByText(limit)).not.toBeOnTheScreen();
+        expect(await screen.findByText('Changes left: 1')).toBeOnTheScreen();
+        expect(screen.queryByText(guestLimit)).not.toBeOnTheScreen();
 
         await pressTweak(user, 'Cheaper');
 
-        expect(await screen.findByText(limit)).toBeOnTheScreen();
-        for (const name of ['Less walking', 'Cheaper', 'Something different']) {
+        expect(await screen.findByText(guestLimit)).toBeOnTheScreen();
+        expect(screen.getByText('Changes left: 0')).toBeOnTheScreen();
+        for (const name of buttons) {
           expect(screen.queryByRole('button', { name })).not.toBeOnTheScreen();
         }
         await user.press(screen.getByRole('link', { name: 'Go premium' }));
         expect(router.navigate).toHaveBeenCalledWith('/account');
         expect(generatePlansMock).toHaveBeenCalledTimes(2);
+        expect(mockRefreshUser).not.toHaveBeenCalled(); // a guest has no account to read
       });
 
       it('counts a change that found nothing better, since it still asked the AI', async () => {
@@ -709,25 +738,120 @@ describe('PlanResultsScreen', () => {
 
         await pressTweak(user, 'Something different');
 
-        expect(await screen.findByText(limit)).toBeOnTheScreen();
+        expect(await screen.findByText(guestLimit)).toBeOnTheScreen();
       });
 
-      it('lets a premium account keep changing the plans and tells the API how many changes it made', async () => {
+      it('shows a free account the tokens it has and reads them from the account after a change', async () => {
+        mockAuth.accessToken = 'token-1';
+        mockAuth.freeAccount = true;
+        mockAuth.tokensLeft = 1;
+        spendOnRefresh();
+        withParams({ preferences: JSON.stringify(preferences) });
+        generatePlansMock
+          .mockResolvedValueOnce({ plans: [tapasPlan] })
+          .mockResolvedValueOnce({ plans: [cheaperPlan] });
+        const user = userEvent.setup();
+        await render(<PlanResultsScreen />);
+        expect(await screen.findByText('Changes left: 1')).toBeOnTheScreen();
+
+        await pressTweak(user, 'Cheaper');
+
+        expect(await screen.findByText(guestLimit)).toBeOnTheScreen();
+        expect(mockRefreshUser).toHaveBeenCalledTimes(1);
+        await user.press(screen.getByRole('link', { name: 'Go premium' }));
+        expect(router.navigate).toHaveBeenCalledWith('/account');
+      });
+
+      it('goes by the tokens of the account, not by the changes made on this screen', async () => {
+        mockAuth.accessToken = 'token-1';
+        mockAuth.freeAccount = true;
+        mockAuth.tokensLeft = 0; // spent on another set of plans this month
+        withParams({ preferences: JSON.stringify(preferences) });
+        generatePlansMock.mockResolvedValue({ plans: [tapasPlan] });
+        await render(<PlanResultsScreen />);
+
+        expect(await screen.findByText(guestLimit)).toBeOnTheScreen();
+        for (const name of buttons) {
+          expect(screen.queryByRole('button', { name })).not.toBeOnTheScreen();
+        }
+      });
+
+      it('lets a premium account keep changing the plans while it has tokens, counting them down', async () => {
+        mockAuth.accessToken = 'token-1';
         mockAuth.isPremium = true;
+        spendOnRefresh();
         withParams({ preferences: JSON.stringify(preferences) });
         generatePlansMock.mockResolvedValue({ plans: [tapasPlan] });
         const user = userEvent.setup();
         await render(<PlanResultsScreen />);
+        expect(await screen.findByText('Changes left: 15')).toBeOnTheScreen();
 
         await pressTweak(user, 'Cheaper');
+        expect(await screen.findByText('Changes left: 14')).toBeOnTheScreen();
         await pressTweak(user, 'Less walking');
+        expect(await screen.findByText('Changes left: 13')).toBeOnTheScreen();
         await pressTweak(user, 'Something different');
+        expect(await screen.findByText('Changes left: 12')).toBeOnTheScreen();
 
-        expect(screen.queryByText(limit)).not.toBeOnTheScreen();
+        expect(screen.queryByText(guestLimit)).not.toBeOnTheScreen();
         const sent = generatePlansMock.mock.calls
           .slice(1)
           .map(([, , , tweak]) => tweak?.tweaksUsed);
         expect(sent).toEqual([0, 1, 2]);
+      });
+
+      it('tells a premium account with no tokens left that they come back next month, without offering premium', async () => {
+        mockAuth.accessToken = 'token-1';
+        mockAuth.isPremium = true;
+        mockAuth.tokensLeft = 1;
+        spendOnRefresh();
+        withParams({ preferences: JSON.stringify(preferences) });
+        generatePlansMock
+          .mockResolvedValueOnce({ plans: [tapasPlan] })
+          .mockResolvedValueOnce({ plans: [cheaperPlan] });
+        const user = userEvent.setup();
+        await render(<PlanResultsScreen />);
+
+        await pressTweak(user, 'Cheaper');
+
+        expect(await screen.findByText(usedUp)).toBeOnTheScreen();
+        expect(screen.getByText('Changes left: 0')).toBeOnTheScreen();
+        expect(screen.queryByRole('link', { name: 'Go premium' })).not.toBeOnTheScreen();
+        expect(screen.queryByText(guestLimit)).not.toBeOnTheScreen();
+      });
+
+      it('reads the account again when a change fails, since the token goes back', async () => {
+        mockAuth.accessToken = 'token-1';
+        mockAuth.freeAccount = true;
+        mockAuth.tokensLeft = 1;
+        withParams({ preferences: JSON.stringify(preferences) });
+        generatePlansMock
+          .mockResolvedValueOnce({ plans: [tapasPlan] })
+          .mockRejectedValueOnce(new ApiError(502, '{}'));
+        const user = userEvent.setup();
+        await render(<PlanResultsScreen />);
+
+        await pressTweak(user, 'Cheaper');
+
+        expect(await screen.findByText("Couldn't generate plans")).toBeOnTheScreen();
+        await waitFor(() => expect(mockRefreshUser).toHaveBeenCalledTimes(1));
+      });
+
+      it('explains a refusal from the API when the app and the account disagree', async () => {
+        mockAuth.accessToken = 'token-1';
+        mockAuth.isPremium = true;
+        withParams({ preferences: JSON.stringify(preferences) });
+        generatePlansMock
+          .mockResolvedValueOnce({ plans: [tapasPlan] })
+          .mockRejectedValueOnce(
+            new ApiError(403, JSON.stringify({ status: 403, code: 'change_tokens_used_up' })),
+          );
+        const user = userEvent.setup();
+        await render(<PlanResultsScreen />);
+
+        await pressTweak(user, 'Cheaper');
+
+        expect(await screen.findByText(usedUp)).toBeOnTheScreen();
       });
     });
 
