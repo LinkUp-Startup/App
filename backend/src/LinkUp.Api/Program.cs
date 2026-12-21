@@ -146,6 +146,21 @@ builder.Services.AddHttpClient<IRouteSource, GoogleRouteSource>((provider, clien
 builder.Services.AddSingleton<RouteLookupMemory>();
 builder.Services.AddScoped<IRouteService, RouteService>();
 
+// Venue photos (#411) from the Google Places API, never stored (Google's terms): the endpoint looks the venue up and
+// redirects to Google's link. The key (Places__ApiKey) is optional: without it no venue has a photo.
+builder.Services.AddOptions<PlacesOptions>()
+    .Bind(builder.Configuration.GetSection(PlacesOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHttpClient<IPhotoSource, GooglePhotoSource>((provider, client) =>
+{
+    var settings = provider.GetRequiredService<IOptions<PlacesOptions>>().Value;
+    client.BaseAddress = settings.BaseUrl;
+    client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+});
+builder.Services.AddSingleton<PhotoLookupMemory>();
+builder.Services.AddScoped<IVenuePhotoService, VenuePhotoService>();
+
 builder.Services.AddOptions<WeatherOptions>()
     .Bind(builder.Configuration.GetSection(WeatherOptions.SectionName))
     .ValidateDataAnnotations()
