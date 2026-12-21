@@ -746,6 +746,9 @@
     "failed": "Couldn't save your rating. Try again."
   },
   "tonight": {
+    "progressBefore": "Night not started yet, %{total} stops",
+    "progressAt": "At stop %{number} of %{total}",
+    "progressBetween": "On the way to stop %{number} of %{total}",
     "map": {
       "one": "Map of tonight's 1 stop",
       "other": "Map of tonight's %{count} stops"
