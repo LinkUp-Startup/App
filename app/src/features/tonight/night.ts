@@ -58,3 +58,20 @@ export function formatCountdown(ms: number): string {
   if (hours === 0) return `${rest} min`;
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
+
+/**
+ * How far through the night someone is, from 0 to 1, for the progress bar (#414). Every stop gets an equal part of the
+ * bar, so a short stop is as easy to see as a long one. A stop's part fills from its start until the next stop starts
+ * (the last one until it ends), so the bar also moves while walking between stops.
+ */
+export function nightProgress(plan: Plan, now: Date): number {
+  const stops = plan.items;
+  const at = now.getTime();
+  const index = stops.findLastIndex((item) => time(item.startTime) <= at);
+  if (index < 0) return 0;
+  const start = time(stops[index].startTime);
+  const next = stops[index + 1];
+  const end = next ? time(next.startTime) : time(stops[index].endTime);
+  const done = end > start ? Math.min(1, Math.max(0, (at - start) / (end - start))) : 1;
+  return (index + done) / stops.length;
+}

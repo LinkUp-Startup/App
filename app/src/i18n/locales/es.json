@@ -746,6 +746,9 @@
     "failed": "No se ha podido guardar tu valoración. Inténtalo de nuevo."
   },
   "tonight": {
+    "progressBefore": "La noche aún no ha empezado, %{total} paradas",
+    "progressAt": "En la parada %{number} de %{total}",
+    "progressBetween": "De camino a la parada %{number} de %{total}",
     "map": {
       "one": "Mapa de la parada de esta noche",
       "other": "Mapa de las %{count} paradas de esta noche"

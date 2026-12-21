@@ -319,10 +319,63 @@ describe('TonightScreen', () => {
   });
 
   it('explains when the plan cannot be read', async () => {
-    jest.spyOn(storage, 'getSavedPlan').mockRejectedValue(new Error('broken'));
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const read = jest.spyOn(storage, 'getSavedPlan').mockRejectedValue(new Error('broken'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     await render(<TonightScreen />);
 
     expect(await screen.findByText('This plan is no longer saved.')).toBeOnTheScreen();
+    // So the tests after this one read plans again.
+    read.mockRestore();
+    warn.mockRestore();
+  });
+});
+
+describe('TonightScreen photos and progress (#414)', () => {
+  it('shows the photo of the stop you are at and of the next one', async () => {
+    at('2026-10-30T20:00:00Z');
+    await open();
+
+    expect(screen.getByLabelText('Photo of Teresa Carles').props.source).toEqual([
+      { uri: 'http://api.test/api/venues/22/photo' },
+    ]);
+    expect(screen.getByLabelText('Photo of Pub Legend').props.source).toEqual([
+      { uri: 'http://api.test/api/venues/6/photo' },
+    ]);
+  });
+
+  it('shows the photo of the first stop before the night starts', async () => {
+    at('2026-10-30T18:00:00Z');
+    await open();
+
+    expect(screen.getByLabelText('Photo of Teresa Carles')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Photo of Pub Legend')).not.toBeOnTheScreen();
+  });
+
+  it('describes where you are in the night, and fills the bar', async () => {
+    at('2026-10-30T20:22:30Z');
+    await open();
+
+    expect(screen.getByRole('progressbar', { name: 'At stop 1 of 2' })).toBeOnTheScreen();
+    expect(screen.getByTestId('night-progress-fill').props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ width: '25%' })]),
+    );
+  });
+
+  it.each([
+    ['2026-10-30T18:00:00Z', 'Night not started yet, 2 stops'],
+    ['2026-10-30T21:05:00Z', 'On the way to stop 2 of 2'],
+    ['2026-10-30T21:30:00Z', 'At stop 2 of 2'],
+  ])('at %s the bar says "%s"', async (when, label) => {
+    at(when);
+    await open();
+
+    expect(screen.getByRole('progressbar', { name: label })).toBeOnTheScreen();
+  });
+
+  it('has no bar once the night is over', async () => {
+    at('2026-10-31T03:00:00Z');
+    await open();
+
+    expect(screen.queryByTestId('night-progress')).not.toBeOnTheScreen();
   });
 });

@@ -746,6 +746,9 @@
     "failed": "No s’ha pogut desar la valoració. Torna-ho a provar."
   },
   "tonight": {
+    "progressBefore": "La nit encara no ha començat, %{total} parades",
+    "progressAt": "A la parada %{number} de %{total}",
+    "progressBetween": "Camí de la parada %{number} de %{total}",
     "map": {
       "one": "Mapa de la parada d’aquesta nit",
       "other": "Mapa de les %{count} parades d’aquesta nit"

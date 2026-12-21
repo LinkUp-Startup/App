@@ -16,7 +16,9 @@ import {
   type Stop,
 } from '@/features/tonight/night';
 import { NightMap } from '@/features/tonight/night-map';
+import { NightProgress } from '@/features/tonight/night-progress';
 import { ReminderSwitch } from '@/features/tonight/reminder-switch';
+import { VenuePhoto } from '@/features/venues/venue-photo';
 import type { SavedPlan } from '@/storage/saved-plans';
 
 /**
@@ -32,6 +34,7 @@ export function TonightView({ plan, now }: { plan: SavedPlan; now: Date }) {
       </ThemedText>
       <WeatherLine plan={plan} />
       <MomentCard moment={moment} />
+      <NightProgress plan={plan} moment={moment} now={now} />
       {moment.phase !== 'over' && (
         <NightMap
           stops={plan.items}
@@ -135,6 +138,7 @@ function StopTitle({ stop }: { stop: Stop }) {
   const { venue } = stop.item;
   return (
     <View style={styles.stopTitle}>
+      <VenuePhoto venueId={venue.id} name={venue.name} category={venue.category} size="banner" />
       <ThemedText type="subtitle" accessibilityRole="header">
         {venue.name}
       </ThemedText>
