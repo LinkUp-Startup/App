@@ -31,6 +31,51 @@ public sealed class VenuesEndpointTests(AuthApiFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task Catalogue_reads_venue_fields_once_and_loads_all_hours_in_one_more_query()
+    {
+        var start = factory.Logs.Messages.Count;
+
+        await GetJsonAsync("/api/venues");
+
+        var queries = factory.Logs.Messages.Skip(start).Where(m => m.StartsWith("Executed DbCommand", StringComparison.Ordinal));
+        Assert.Collection(queries,
+            venues =>
+            {
+                Assert.Contains("\"Address\"", venues);
+                Assert.DoesNotContain("\"VenueOpeningHours\"", venues);
+            },
+            hours =>
+            {
+                Assert.Contains("\"VenueOpeningHours\"", hours);
+                Assert.DoesNotContain("\"Address\"", hours);
+            });
+    }
+
+    [Fact]
+    public async Task Concurrent_catalogue_reads_keep_every_slot_on_its_venue_in_weekday_order()
+    {
+        var expected = VenueSeedData.Load().OrderBy(v => v.Id).ToList();
+        var responses = await Task.WhenAll(GetJsonAsync("/api/venues"), GetJsonAsync("/api/venues"));
+
+        foreach (var response in responses)
+        {
+            var venues = response.EnumerateArray().ToList();
+            Assert.Equal(expected.Select(v => v.Id), venues.Select(v => v.GetProperty("id").GetInt32()));
+            foreach (var (source, venue) in expected.Zip(venues))
+            {
+                var slots = source.OpeningHours.OrderBy(h => h.Day == DayOfWeek.Sunday ? 7 : (int)h.Day)
+                    .ThenBy(h => h.Opens)
+                    .Select(h => (h.Day, h.Opens, h.Closes));
+                var actual = venue.GetProperty("openingHours").EnumerateArray().Select(h => (
+                    Enum.Parse<DayOfWeek>(h.GetProperty("day").GetString()!, ignoreCase: true),
+                    h.GetProperty("opens").Deserialize<TimeOnly>(),
+                    h.GetProperty("closes").Deserialize<TimeOnly>()));
+                Assert.Equal(slots, actual);
+            }
+        }
+    }
+
+    [Fact]
     public async Task Single_venue_has_all_fields()
     {
         var venue = await GetJsonAsync("/api/venues/6"); // Pub Legend: bar, free, €1–10, Daily 18:00–03:00
