@@ -9,7 +9,8 @@ public sealed class VenueService(AppDbContext db) : IVenueService
 {
     public async Task<IReadOnlyList<VenueDetailsDto>> GetAllAsync(CancellationToken cancellationToken)
     {
-        var venues = await Venues().OrderBy(v => v.Id).ToListAsync(cancellationToken);
+        // Fetch the seeded catalogue once per venue instead of repeating its columns for every opening slot.
+        var venues = await Venues().AsSplitQuery().OrderBy(v => v.Id).ToListAsync(cancellationToken);
         return venues.Select(ToDto).ToList();
     }
 
