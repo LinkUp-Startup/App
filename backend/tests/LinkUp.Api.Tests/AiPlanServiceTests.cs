@@ -1,4 +1,5 @@
 using LinkUp.Api.Ai;
+using LinkUp.Api.Dtos;
 using LinkUp.Api.Options;
 using LinkUp.Api.Planning;
 using LinkUp.Api.Services;
@@ -134,6 +135,55 @@ public sealed class AiPlanServiceTests
         Assert.Equal(PlanSchema.Name, request.SchemaName);
         Assert.Contains("\"id\":1", request.Input);
         Assert.Contains(logs.Messages, m => m.Contains($"({PlanPrompt.Version}) attempt 1/2: 2 of 2 candidates sent, 2 plans from the AI, 2 kept"));
+    }
+
+    [Theory]
+    [InlineData(PlanTweakKind.LessWalking, "lessWalking")]
+    [InlineData(PlanTweakKind.Cheaper, "cheaper")]
+    [InlineData(PlanTweakKind.Different, "different")]
+    public async Task A_tweak_sends_its_own_instructions_and_names_itself_in_the_input(PlanTweakKind kind, string name)
+    {
+        var ai = new FakeAi(Returns(ValidJson));
+        var (service, _) = Create(ai);
+        var tweak = new PlanTweak(kind, new HashSet<int> { 1 });
+
+        await service.GeneratePlansAsync(Preferences(), Two, null, null, tweak, CancellationToken.None);
+
+        var request = Assert.Single(ai.Requests);
+        Assert.Equal(PlanPrompt.InstructionsFor(tweak), request.Instructions);
+        Assert.NotEqual(PlanPrompt.Instructions, request.Instructions);
+        using var input = System.Text.Json.JsonDocument.Parse(request.Input);
+        Assert.Equal(name, input.RootElement.GetProperty("tweak").GetString());
+    }
+
+    [Fact]
+    public async Task The_second_attempt_keeps_the_tweak_instructions_and_input()
+    {
+        var ai = new FakeAi(Returns("{ not json"), Returns(ValidJson));
+        var (service, logs) = Create(ai);
+        var tweak = new PlanTweak(PlanTweakKind.Cheaper, new HashSet<int>(), 20m, 1.5);
+
+        await service.GeneratePlansAsync(Preferences(), Two, null, null, tweak, CancellationToken.None);
+
+        Assert.Equal(2, ai.Requests.Count);
+        Assert.All(ai.Requests, r => Assert.Equal(PlanPrompt.InstructionsFor(tweak), r.Instructions));
+        Assert.Equal(ai.Requests[0].Input, ai.Requests[1].Input);
+        Assert.Contains("\"targetMaxCostPerPerson\"", ai.Requests[0].Input);
+        Assert.Contains(logs.Messages, m => m.Contains($"({PlanPrompt.Version}, Cheaper)") && m.Contains("cost: 2 request(s)"));
+    }
+
+    [Fact]
+    public async Task Without_a_tweak_the_plain_instructions_and_no_tweak_fields_are_sent()
+    {
+        var ai = new FakeAi(Returns(ValidJson));
+        var (service, _) = Create(ai);
+
+        await service.GeneratePlansAsync(Preferences(), Two, null, null, null, CancellationToken.None);
+
+        var request = Assert.Single(ai.Requests);
+        Assert.Equal(PlanPrompt.Instructions, request.Instructions);
+        Assert.DoesNotContain("\"tweak\"", request.Input);
+        Assert.DoesNotContain("avoidVenueIds", request.Input);
     }
 
     [Theory]
