@@ -23,6 +23,16 @@ async function open(props: Partial<Parameters<typeof VenueSheet>[0]> = {}) {
 }
 
 describe('VenueSheet', () => {
+  it('shows the photo of the venue at the top, described by its name', async () => {
+    jest.mocked(getVenue).mockResolvedValue(pubLegend);
+    await open();
+
+    expect(screen.getByTestId('venue-photo-banner')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Photo of Pub Legend').props.source).toEqual([
+      { uri: 'http://api.test/api/venues/6/photo' },
+    ]);
+  });
+
   it('shows the hours with today marked, the price, the map and what is known about the place', async () => {
     jest.mocked(getVenue).mockResolvedValue(pubLegend);
     await open();
