@@ -4123,6 +4123,71 @@
           }
         }
       }
+    },
+    "/api/venues/{id}/photo": {
+      "get": {
+        "tags": [
+          "Venues"
+        ],
+        "summary": "The photo of a venue",
+        "description": "Redirects (302) to a picture of the venue on Google's servers (#411), found with the Google Places API on every request; nothing is stored because Google's terms don't allow it, so the app should use this address as the image source and cache it. The photographer is in the X-Photo-Credit header. 404 when the venue has no photo or does not exist, and the app shows a placeholder. 503 when the daily limit of lookups is used up or Google can't be reached; the next request tries again.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Found"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
