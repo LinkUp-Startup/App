@@ -122,7 +122,7 @@ public sealed class GroupsController(IGroupService groups, PlanGenerator generat
         "Like /api/plans/generate, but the group size is the number of members (the request's groupSize is " +
         "ignored) and the plans are saved to the group. 404 when you are not a member; 400, 422 and 502 as for " +
         "/api/plans/generate, and nothing is saved then. Advanced filters need the member asking to be premium: " +
-        "403 with code \"premium_required\" otherwise.")]
+        "403 with code \"premium_required\" otherwise, and so does changing plans again (tweaksUsed of 1 or more).")]
     [ProducesResponseType<GroupPlanRoundDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -141,6 +141,8 @@ public sealed class GroupsController(IGroupService groups, PlanGenerator generat
         if (await AdvancedFilterAccess.DenyUnlessPremiumAsync(this, request.Preferences, premium, cancellationToken)
             is { } denied)
             return denied;
+        if (await PlanTweakAccess.DenyUnlessPremiumAsync(this, request, premium, cancellationToken) is { } tweakDenied)
+            return tweakDenied;
 
         var result = await generator.GenerateAsync(
             request.Preferences with { GroupSize = groupSize }, null, PlanTweak.From(request), cancellationToken);

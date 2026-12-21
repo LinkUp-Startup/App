@@ -18,7 +18,7 @@ import { PlanCard } from '@/features/plans/plan-card';
 import { SavedPlanLimitNote } from '@/features/plans/saved-plan-limit-note';
 import { savePlanFor } from '@/features/plans/saved-plans-sync';
 import { SwapStopSheet, type SwapContext } from '@/features/plans/swap-stop';
-import { TweakButtons } from '@/features/plans/tweak-buttons';
+import { FreeTweaks, TweakButtons, TweakLimitNote } from '@/features/plans/tweak-buttons';
 import { MinGeneratingMs, useGeneratePlans } from '@/features/plans/use-generate-plans';
 import { useTheme } from '@/hooks/use-theme';
 import { getSavedPlans } from '@/storage/saved-plans';
@@ -55,13 +55,16 @@ export default function PlanResultsScreen() {
 
 function Results({ preferences }: { preferences: NightPreferences }) {
   const i18n = useI18n();
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
   // The animation stays at least 5 s, even when the plans come back sooner (#413).
   const { state, retry, regenerate } = useGeneratePlans(preferences, accessToken, MinGeneratingMs);
   // Every venue shown since the first plans, so new plans don't bring back one from an earlier round (#361).
   // The API takes at most 30, so the oldest go first.
   const seenVenueIds = useRef<string[]>([]);
   const [asked, setAsked] = useState<PlanTweak['tweak']>();
+  // Changing the plans is free once, then premium (#362).
+  const [tweaksUsed, setTweaksUsed] = useState(0);
+  const tweaksLocked = user?.isPremium !== true && tweaksUsed >= FreeTweaks;
 
   switch (state.status) {
     case 'loading':
@@ -89,21 +92,23 @@ function Results({ preferences }: { preferences: NightPreferences }) {
           plans={state.plans}
           preferences={preferences}
           tweakNote={tweakNote(asked, state)}
+          tweaksLocked={tweaksLocked}
           onTweak={(tweak) => {
             // New plans leave out the venues shown so far and have to beat the ones on screen (#361).
             const shown = shownPlans(state.plans);
             setAsked(tweak);
+            setTweaksUsed(tweaksUsed + 1);
             if (tweak === 'different') {
               // A fresh start: only the plans on screen are left out, with nothing carried over from the
               // cheaper and less walking rounds before, neither their venues nor their numbers.
               seenVenueIds.current = shown.avoidVenueIds ?? [];
-              regenerate({ tweak, avoidVenueIds: seenVenueIds.current });
+              regenerate({ tweak, avoidVenueIds: seenVenueIds.current, tweaksUsed });
               return;
             }
             seenVenueIds.current = [
               ...new Set([...seenVenueIds.current, ...(shown.avoidVenueIds ?? [])]),
             ].slice(-MaxAvoidedVenues);
-            regenerate({ tweak, ...shown, avoidVenueIds: seenVenueIds.current });
+            regenerate({ tweak, ...shown, avoidVenueIds: seenVenueIds.current, tweaksUsed });
           }}
         />
       );
@@ -119,10 +124,13 @@ function SaveablePlans({
   preferences,
   onTweak,
   tweakNote,
+  tweaksLocked,
 }: {
   plans: Plan[];
   preferences: NightPreferences;
   onTweak: (tweak: NonNullable<PlanTweak['tweak']>) => void;
+  /** The one free change is used: changing the plans again is premium (#362). */
+  tweaksLocked: boolean;
   /** What to tell the person about the plans a tweak found, when it is not a plain improvement (#361). */
   tweakNote?: string;
 }) {
@@ -282,7 +290,7 @@ function SaveablePlans({
         )}
       </View>
       {cards}
-      <TweakButtons onTweak={onTweak} />
+      {tweaksLocked ? <TweakLimitNote /> : <TweakButtons onTweak={onTweak} />}
       {swapping && (
         <SwapStopSheet
           key={`${swapping.plan.id}-${swapping.index}`}

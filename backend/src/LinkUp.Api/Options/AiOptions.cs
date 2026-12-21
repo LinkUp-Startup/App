@@ -49,4 +49,8 @@ public sealed class AiOptions
 
     [Range(0, 1000)]
     public decimal OutputPricePerMillionTokens { get; init; } = 0.50m;
+
+    /// <summary>What a request of this size costs at the list prices above, in USD.</summary>
+    public decimal EstimateCost(long inputTokens, long outputTokens) =>
+        (inputTokens * InputPricePerMillionTokens + outputTokens * OutputPricePerMillionTokens) / 1_000_000m;
 }

@@ -105,7 +105,8 @@
     "server": "Ha habido un problema en el servidor. Inténtalo de nuevo en unos instantes.",
     "unexpected": "Se ha producido un error inesperado. Inténtalo de nuevo.",
     "noCandidates": "Ningún lugar se ajusta a tus preferencias. Prueba a aumentar el presupuesto o la distancia, o añade actividades.",
-    "insufficient": "Hay pocos lugares que coincidan. Prueba a aumentar el presupuesto o la distancia, o añade actividades."
+    "insufficient": "Hay pocos lugares que coincidan. Prueba a aumentar el presupuesto o la distancia, o añade actividades.",
+    "premiumTweak": "Cambiar los planes otra vez es premium. Pásate a premium en Cuenta."
   },
   "account": {
     "signedIn": "Sesión iniciada como %{value}",
@@ -342,7 +343,8 @@
       "tradeOff": {
         "cheaper": "Estos cuestan menos que antes, pero caminas un poco más.",
         "lessWalking": "Estos caminan menos que antes, pero cuestan un poco más."
-      }
+      },
+      "limit": "Ya has cambiado estos planes una vez. Pásate a premium para seguir cambiándolos."
     }
   },
   "received": {

@@ -15,7 +15,9 @@ export function describeApiError(error: unknown): string {
 
   if (error instanceof ApiError) {
     if ((error.status === 401 || error.status === 403) && isPremiumRequired(error.message)) {
-      return translate('errors.premiumFilters');
+      return translate(
+        isPlanTweakLimit(error.message) ? 'errors.premiumTweak' : 'errors.premiumFilters',
+      );
     }
     if (error.status === 422) {
       const message = candidateAvailabilityMessage(error.message);
@@ -42,6 +44,15 @@ export function describeApiError(error: unknown): string {
 export function isPremiumRequired(body: string): boolean {
   try {
     return (JSON.parse(body) as { code?: unknown } | null)?.code === 'premium_required';
+  } catch {
+    return false;
+  }
+}
+
+/** The premium answer for changing plans a second time (#362), not for the advanced filters. */
+function isPlanTweakLimit(body: string): boolean {
+  try {
+    return (JSON.parse(body) as { feature?: unknown } | null)?.feature === 'plan_tweak';
   } catch {
     return false;
   }

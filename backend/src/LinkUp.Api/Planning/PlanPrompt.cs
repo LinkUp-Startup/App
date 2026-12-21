@@ -14,8 +14,12 @@ namespace LinkUp.Api.Planning;
 /// </summary>
 public static class PlanPrompt
 {
-    public const string Version = "plans-v7";
+    public const string Version = "plans-v8";
 
+    /// <summary>
+    /// Rules 1 to 13, for every request. What a change asked for (#361) is only added when there is one, see
+    /// <see cref="InstructionsFor"/>: a plan that was not tweaked does not pay for the words about tweaks (#362).
+    /// </summary>
     public const string Instructions = """
         You plan nights out in Lleida, Spain. Combine venues from the input into 2 or 3 complete plans for one group.
 
@@ -33,9 +37,40 @@ public static class PlanPrompt
         11. `taste` appears when this person rated earlier nights. Prefer venues in `likedVenueIds` and categories in `likedCategories`. Avoid venues in `dislikedVenueIds` and categories in `dislikedCategories`, unless a selected activity cannot be covered without them. Taste only decides between venues that already follow rules 1 to 7.
         12. Use at most one `isPromoted` venue per plan. Prefer it only to break ties after all group preferences and rules above.
         13. When `dryWindows` is present, schedule each `needsDryWeather` stop entirely inside one such window. Outside these windows use only indoor seating at indoor-capable venues.
-        14. `tweak` appears when the person saw plans and asked for new ones with a change. Every other rule still applies. `targetMaxCostPerPerson` and `targetMaxWalkingKm`, when given, are the most a plan should cost per person and walk in total, in km. For the change asked for they are the aim; for the other one they are a limit to stay under, so a cheaper plan does not walk more and a plan with less walking does not cost more. `lessWalking`: each venue then has `latitude` and `longitude`; choose venues close to each other (a kilometre is about a quarter of an hour on foot), but still make a full night: when more than one activity is selected, make at least 2 stops, close together. Rule 5 still decides how many activities fit the budget. A plan with one venue is not less walking, it is less night. `cheaper`: choose venues with a lower entrance fee and typical spend; without a `targetMaxCostPerPerson` aim for about 70 percent of `budgetPerPerson`. Rule 5 stays the limit. Do not make a plan cheaper by dropping activities; rule 4 still applies. `different`: make plans that feel new, with other venues and a different kind of night.
-        15. `avoidVenueIds` lists venues the person already saw. Use none of them unless the plans cannot be made without.
         """;
+
+    /// <summary>
+    /// The instructions for a request: the rules for every request, and when the person asked for new plans with a
+    /// change, the rules for that change only. The input carries the numbers; these say what to do with them.
+    /// </summary>
+    public static string InstructionsFor(PlanTweak? tweak)
+    {
+        if (tweak is null) return Instructions;
+        var rules = new List<string>
+        {
+            "`tweak` appears when the person saw plans and asked for new ones with a change. Every other rule still applies.",
+        };
+        if (tweak.HasTargets)
+            rules.Add(
+                "`targetMaxCostPerPerson` and `targetMaxWalkingKm`, when given, are the most a plan should cost per person and walk in total, in km. " +
+                "For the change asked for they are the aim; for the other one they are a limit to stay under, so a cheaper plan does not walk more and a plan with less walking does not cost more. " +
+                "When they cannot all be met, return the closest plans you can make. Never return an empty list.");
+        rules.Add(tweak.Kind switch
+        {
+            PlanTweakKind.LessWalking =>
+                "`lessWalking`: each venue then has `latitude` and `longitude`; choose venues close to each other (a kilometre is about a quarter of an hour on foot), " +
+                "but still make a full night: when more than one activity is selected, make at least 2 stops, close together. " +
+                "Rule 5 still decides how many activities fit the budget. A plan with one venue is not less walking, it is less night.",
+            PlanTweakKind.Cheaper =>
+                "`cheaper`: choose venues with a lower entrance fee and typical spend; without a `targetMaxCostPerPerson` aim for about 70 percent of `budgetPerPerson`. " +
+                "Rule 5 stays the limit. Do not make a plan cheaper by dropping activities; rule 4 still applies.",
+            _ => "`different`: make plans that feel new, with other venues and a different kind of night.",
+        });
+        var text = Instructions + "\n14. " + string.Join(' ', rules);
+        return tweak.AvoidVenueIds.Count > 0
+            ? text + "\n15. `avoidVenueIds` lists venues the person already saw. Use none of them unless the plans cannot be made without."
+            : text;
+    }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {

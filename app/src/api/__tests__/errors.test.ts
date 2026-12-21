@@ -21,6 +21,20 @@ describe('describeApiError', () => {
     expect(describeApiError(new ApiError(403, '{}'))).not.toMatch(/premium/);
   });
 
+  it('explains that changing plans again needs premium, not the advanced filters', () => {
+    const body = JSON.stringify({
+      status: 403,
+      title: 'Changing plans again is a premium feature.',
+      code: 'premium_required',
+      feature: 'plan_tweak',
+    });
+
+    expect(describeApiError(new ApiError(403, body))).toBe(
+      'Changing plans again is part of premium. Go premium on the Account tab.',
+    );
+    expect(describeApiError(new ApiError(401, body))).not.toMatch(/filters/);
+  });
+
   it('lists validation messages from a 400 response', () => {
     const body = JSON.stringify({
       title: 'One or more validation errors occurred.',

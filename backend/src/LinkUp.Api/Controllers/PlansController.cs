@@ -20,7 +20,8 @@ public sealed class PlansController(PlanGenerator generator) : ControllerBase
         "combine the remaining venues into plans, and checks every plan against the database before returning " +
         "2 or 3 distinct plans. 502 when the AI is unavailable or returns fewer than 2 usable plans. Advanced " +
         "filters (preferences.filters) are premium only: 401 without a login, 403 for a free account, both with " +
-        "code \"premium_required\".")]
+        "code \"premium_required\". So is changing plans more than once (tweak with tweaksUsed of 1 or more): the " +
+        "same 401 and 403, with feature \"plan_tweak\".")]
     [ProducesResponseType<GeneratePlansResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
@@ -35,6 +36,8 @@ public sealed class PlansController(PlanGenerator generator) : ControllerBase
         if (await AdvancedFilterAccess.DenyUnlessPremiumAsync(this, request.Preferences, premium, cancellationToken)
             is { } denied)
             return denied;
+        if (await PlanTweakAccess.DenyUnlessPremiumAsync(this, request, premium, cancellationToken) is { } tweakDenied)
+            return tweakDenied;
 
         // A logged-in person gets plans that fit what they rated (#340); a guest has no ratings to go on.
         var taste = Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var userId)
