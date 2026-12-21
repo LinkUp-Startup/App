@@ -1,0 +1,74 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: loadtest
+      POSTGRES_USER: loadtest
+      POSTGRES_PASSWORD: ${DB_SECRET:?}
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "loadtest"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  api:
+    build: ../backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: LoadTest
+      ASPNETCORE_URLS: http://127.0.0.1:8080
+      ConnectionStrings__Default: Host=db;Database=loadtest;Username=loadtest;Password=${DB_SECRET:?}
+      Jwt__SigningKey: ${JWT_SECRET:?}
+      Ai__ApiKey: ""
+      Routes__ApiKey: ""
+      Stripe__SecretKey: ""
+      Sentry__Dsn: ""
+      Weather__BaseUrl: https://127.0.0.1:1/
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+
+  k6:
+    image: grafana/k6:1.4.0
+    user: ${REPORT_USER:-12345:12345}
+    network_mode: service:api
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["run", "--quiet", "--no-usage-report", "/tests/load.js"]
+    environment:
+      - API_URL
+      - TARGET
+      - SCENARIO
+      - REVISION
+      - TEST_EMAIL
+      - TEST_PASSWORD
+      - USERS
+      - SECONDS_HOLD
+      - RAMP_UP
+      - RAMP_DOWN
+      - PAUSE_SECONDS
+      - TIMEOUT_SECONDS
+      - MIX
+      - P95_MS
+      - P99_MS
+      - ERROR_PERCENT
+    volumes:
+      - ./:/tests:ro
+      - ${REPORT_DIR:?}:/reports
+    configs:
+      - isolation
+
+configs:
+  isolation:
+    content: linkup-disposable-postgres18
+
+networks:
+  default:
+    internal: true

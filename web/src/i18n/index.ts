@@ -18,12 +18,15 @@ export const displayLocale = (locale: Locale) => (locale === 'en' ? 'en-GB' : lo
 export function browserLocale(header?: string | null): Locale {
   const choices: { locale: Locale; weight: number }[] = [];
   for (const entry of header?.split(',') ?? []) {
-    const match = /^([^;]+?)(?:\s*;\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?$/i.exec(entry.trim());
-    if (!match) continue;
-    const weight = Number(match[2] ?? 1);
+    // "tag" or "tag;q=0.8"; split first so the regex only ever sees the short weight.
+    const [tag, q, ...rest] = entry.split(';').map((part) => part.trim());
+    if (!tag || rest.length > 0) continue;
+    const weightText = q === undefined ? '1' : /^q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/i.exec(q)?.[1];
+    if (weightText === undefined) continue;
+    const weight = Number(weightText);
     if (!weight) continue;
     try {
-      const locale = new Intl.Locale(match[1]).language;
+      const locale = new Intl.Locale(tag).language;
       if (locale === 'en' || locale === 'es' || locale === 'ca') choices.push({ locale, weight });
     } catch {
       // Ignore malformed tags and wildcards without losing later preferences.

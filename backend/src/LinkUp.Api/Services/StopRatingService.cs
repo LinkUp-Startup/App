@@ -33,13 +33,13 @@ public sealed class StopRatingService(AppDbContext db, TimeProvider clock) : ISt
 
         var errors = new Dictionary<string, string[]>();
         var seen = new HashSet<int>();
-        for (var i = 0; i < ratings.Count; i++)
+        foreach (var (rating, i) in ratings.Select((rating, i) => (rating, i)))
         {
-            if (ratings[i] is null)
+            if (rating is null)
                 errors[$"Ratings[{i}]"] = ["The rating is missing."];
-            else if (!stops.ContainsKey(ratings[i].Position))
+            else if (!stops.ContainsKey(rating.Position))
                 errors[$"Ratings[{i}].Position"] = ["The plan has no stop at this position."];
-            else if (!seen.Add(ratings[i].Position))
+            else if (!seen.Add(rating.Position))
                 errors[$"Ratings[{i}].Position"] = ["This stop is rated twice."];
         }
         if (errors.Count > 0) return new RatingsResult.Invalid(errors);
