@@ -14,6 +14,8 @@ export function contentSecurityPolicy(nonce: string, development: boolean) {
     "img-src 'self' blob: data:",
     "font-src 'self'",
     "connect-src 'self'",
+    // Set explicitly so web workers don't fall back to the broader script-src.
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
