@@ -78,6 +78,18 @@ jobs:
         working-directory: web
         run: npm run test:coverage
 
+      # Offline Node tests replace the k6 runtime and child processes. No API or load run.
+      - name: Test performance scripts with coverage
+        run: |
+          node --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 \
+            --test-coverage-exclude='**/*.test.mjs' --test-coverage-exclude='**/__tests__/**' \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=lcov --test-reporter-destination=performance/lcov.info \
+            --test performance/verify.test.mjs
+          for file in performance/{config.mjs,load.js,run.mjs,workload.mjs}; do
+            grep -Fx "SF:$file" performance/lcov.info
+          done
+
       - name: Build website
         working-directory: web
         run: npm run build
@@ -112,7 +124,7 @@ jobs:
           /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,app/coverage/**,app/.expo/**,app/assets/**,web/.next/**,web/coverage/**,backend/src/LinkUp.Api/Data/Migrations/**,shared/**,docs/design/**"
           /d:sonar.coverage.exclusions="app/src/app/**/_layout.tsx,app/src/constants/**,**/__tests__/**,app/*.config.js,app/jest.*.ts,backend/tests/**,web/src/app/layout.tsx,web/*.config.*,web/vitest.setup.ts"
           /d:sonar.cs.opencover.reportsPaths="**/TestResults/**/coverage.opencover.xml"
-          /d:sonar.javascript.lcov.reportPaths="app/coverage/lcov.info,web/coverage/lcov.info"
+          /d:sonar.javascript.lcov.reportPaths="app/coverage/lcov.info,web/coverage/lcov.info,performance/lcov.info"
 
       - name: Build backend
         working-directory: backend
