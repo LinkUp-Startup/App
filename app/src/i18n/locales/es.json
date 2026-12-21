@@ -578,6 +578,7 @@
   "venue": {
     "sponsoredName": "%{name} (Patrocinado)",
     "sponsored": "Patrocinado",
+    "photoAlt": "Foto de %{name}",
     "mixed": "Interior y exterior",
     "vegetarian": "Opciones vegetarianas",
     "vegan": "Opciones veganas",

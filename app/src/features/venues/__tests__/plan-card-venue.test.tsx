@@ -18,6 +18,15 @@ afterEach(() => {
 });
 
 describe('PlanCard venue details', () => {
+  it('shows a small photo of the venue on every stop, not read out because the stop already names it', async () => {
+    await render(<PlanCard plan={tapasPlan} />);
+
+    const photos = screen.getAllByTestId('venue-photo-image', { includeHiddenElements: true });
+    expect(photos).toHaveLength(tapasPlan.items.length);
+    expect(photos[1].props.source).toEqual([{ uri: 'http://api.test/api/venues/6/photo' }]);
+    expect(screen.queryByLabelText('Photo of Pub Legend')).not.toBeOnTheScreen();
+  });
+
   it('opens the venue of a tapped stop and closes it again', async () => {
     const user = userEvent.setup();
     await render(<PlanCard plan={tapasPlan} />);

@@ -14,6 +14,7 @@ import { useMoney } from '@/features/currency/money-context';
 import { activityName, directionsUrl, formatTimeRange, spokenRange } from '@/features/plans/format';
 import { SponsoredLabel } from '@/features/plans/sponsored-label';
 import { VenueMap } from '@/features/venues/venue-map';
+import { VenuePhoto } from '@/features/venues/venue-photo';
 import { openingWeek, priceLevelLabel, venueFacts } from '@/features/venues/venue-info';
 import { useTheme } from '@/hooks/use-theme';
 import type { PlanItem, VenueDetails } from '@/types/api';
@@ -100,6 +101,12 @@ function VenueContent({ stop, onSwap, now }: { stop: PlanItem; onSwap?: () => vo
           })}
         </ThemedText>
       </View>
+      <VenuePhoto
+        venueId={venueId}
+        name={stop.venue.name}
+        category={stop.venue.category}
+        size="banner"
+      />
       <Details
         state={state}
         stop={stop}

@@ -16,6 +16,7 @@ import {
 import { useMoney } from '@/features/currency/money-context';
 import { SponsoredLabel, venueLabel } from '@/features/plans/sponsored-label';
 import { WeatherLine } from '@/features/plans/weather-line';
+import { VenuePhoto } from '@/features/venues/venue-photo';
 import { VenueSheet } from '@/features/venues/venue-sheet';
 import { useTheme } from '@/hooks/use-theme';
 import type { Plan, PlanItem } from '@/types/api';
@@ -255,6 +256,15 @@ function Stop({ item, number, last, onSwap, onOpen }: StopProps) {
               </ThemedText>
             </View>
           )}
+        </View>
+        {/* The label above already names the venue, so the picture is left out for a screen reader (#412). */}
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <VenuePhoto
+            venueId={item.venue.id}
+            name={item.venue.name}
+            category={item.venue.category}
+            size="thumbnail"
+          />
         </View>
       </Pressable>
       {onSwap && (
