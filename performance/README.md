@@ -1,10 +1,12 @@
 # LinkUp API load checks (#365)
 
+See the [Sprint 3 performance report](../docs/load-test-results.md) for before-and-after results and the [run ledger](issue-366.md#run-ledger) for individual measurements.
+
 Run manually from the repository root with Node 22, Git and Docker Compose v2.39+ (Linux containers). No npm install or host k6 required. The stack uses Grafana k6 1.4.0 and the existing backend Dockerfile. No ordinary CI job generates traffic.
 
 ## Safety and execution
 
-Only run a scenario with explicit approval for that target, load and time window. The disposable smoke run is the only run approved for this issue so far. Production Setup still blocks the benchmark. The preview APK points to production. Never use it, a public URL, a proxy or a tunnel.
+Only run a scenario with explicit approval for that target, load and time window. The #365 smoke run and #366 comparisons had separate approval for disposable local stacks. Production Setup still blocks a production-like benchmark. The preview APK points to production. Never use it, a public URL, a proxy or a tunnel.
 
 The launcher uses fixed executable locations to avoid PATH lookup. Windows uses Git in `C:\Program Files\Git\cmd` and Docker Desktop in `C:\Program Files\Docker\Docker\resources\bin`. Linux uses `/usr/bin/git` and `/usr/bin/docker`. macOS uses `/usr/bin/git` and Docker Desktop's `/Applications/Docker.app/Contents/Resources/bin/docker`. Other installations require a reviewed path change. No fallback searches the caller's PATH.
 
