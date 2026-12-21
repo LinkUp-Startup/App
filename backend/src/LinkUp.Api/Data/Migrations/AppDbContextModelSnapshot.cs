@@ -489,6 +489,14 @@ namespace LinkUp.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("ChangeTokensMonth")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ChangeTokensUsed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -538,6 +546,8 @@ namespace LinkUp.Api.Data.Migrations
 
                     b.ToTable("users", null, t =>
                         {
+                            t.HasCheckConstraint("CK_users_ChangeTokensUsed", "\"ChangeTokensUsed\" >= 0");
+
                             t.HasCheckConstraint("CK_users_DefaultBudgetPerPerson", "CAST(\"DefaultBudgetPerPerson\" AS numeric) BETWEEN 0 AND 500");
 
                             t.HasCheckConstraint("CK_users_DefaultGroupSize", "\"DefaultGroupSize\" BETWEEN 1 AND 20");

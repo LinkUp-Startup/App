@@ -33,9 +33,10 @@ public enum PlanTweakKind
 /// The average walk of the plans the person saw, in km. Plans with less walking must beat it.
 /// </param>
 /// <param name="TweaksUsed">
-/// How many times the person already changed these plans (#362). One change is free; changing them again needs a
-/// premium account: 401 without a login and 403 for a free account, with <c>code: "premium_required"</c>. Counted by
-/// the app, so it limits what the app offers, not what someone calling the API directly can do.
+/// How many times a guest already changed these plans (#362). A guest's first change is free and changing them again
+/// needs an account: 401 with <c>code: "premium_required"</c>. Counted by the app, so it limits what the app offers,
+/// not what someone calling the API directly can do. Ignored for a logged in account, whose changes cost the change
+/// tokens it has this month (#449).
 /// </param>
 public sealed record GeneratePlansRequest(
     NightPreferencesDto Preferences,

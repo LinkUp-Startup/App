@@ -111,6 +111,7 @@ builder.Services.AddScoped<IUserPreferencesService, UserPreferencesService>();
 builder.Services.AddScoped<IVenueService, VenueService>();
 builder.Services.AddScoped<IVenueFilteringService, VenueFilteringService>();
 builder.Services.AddScoped<PlanGenerator>();
+builder.Services.AddScoped<IChangeTokenService, ChangeTokenService>();
 builder.Services.AddSingleton<IPlanCostService, PlanCostService>();
 builder.Services.AddScoped<IPlanSwapService, PlanSwapService>();
 builder.Services.AddScoped<IGroupPlanSwapService, GroupPlanSwapService>();

@@ -21,6 +21,7 @@ const free: User = {
   isPremium: false,
   premiumUntil: null,
   currency: 'EUR',
+  changeTokensLeft: 1,
 };
 
 let appStateListener: ((state: string) => void) | undefined;

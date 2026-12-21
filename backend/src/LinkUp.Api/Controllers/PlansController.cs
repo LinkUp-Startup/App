@@ -20,8 +20,10 @@ public sealed class PlansController(PlanGenerator generator) : ControllerBase
         "combine the remaining venues into plans, and checks every plan against the database before returning " +
         "2 or 3 distinct plans. 502 when the AI is unavailable or returns fewer than 2 usable plans. Advanced " +
         "filters (preferences.filters) are premium only: 401 without a login, 403 for a free account, both with " +
-        "code \"premium_required\". So is changing plans more than once (tweak with tweaksUsed of 1 or more): the " +
-        "same 401 and 403, with feature \"plan_tweak\".")]
+        "code \"premium_required\". Changing plans (tweak) costs a change token: a free account gets 1 a month, a " +
+        "premium account 15, and with none left the answer is 403 with feature \"plan_tweak\" and code " +
+        "\"premium_required\" (free) or \"change_tokens_used_up\" (premium). A failed change gives the token back. " +
+        "A guest has no tokens: the app counts the changes in tweaksUsed and from the second one the answer is 401.")]
     [ProducesResponseType<GeneratePlansResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
@@ -31,19 +33,32 @@ public sealed class PlansController(PlanGenerator generator) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
     public async Task<ActionResult<GeneratePlansResponse>> Generate(
         GeneratePlansRequest request, [FromServices] IPremiumService premium, [FromServices] ITasteService tastes,
-        CancellationToken cancellationToken)
+        [FromServices] IChangeTokenService tokens, CancellationToken cancellationToken)
     {
         if (await AdvancedFilterAccess.DenyUnlessPremiumAsync(this, request.Preferences, premium, cancellationToken)
             is { } denied)
             return denied;
-        if (await PlanTweakAccess.DenyUnlessPremiumAsync(this, request, premium, cancellationToken) is { } tweakDenied)
-            return tweakDenied;
+        var tweakAccess = await PlanTweakAccess.AllowAsync(this, request, tokens, cancellationToken);
+        if (tweakAccess.Denied is { } tweakDenied) return tweakDenied;
 
         // A logged-in person gets plans that fit what they rated (#340); a guest has no ratings to go on.
         var taste = Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var userId)
             ? await tastes.GetAsync(userId, cancellationToken)
             : null;
-        var result = await generator.GenerateAsync(request.Preferences, taste, PlanTweak.From(request), cancellationToken);
+        PlanGenerationResult result;
+        try
+        {
+            result = await generator.GenerateAsync(request.Preferences, taste, PlanTweak.From(request), cancellationToken);
+        }
+        catch
+        {
+            await PlanTweakAccess.RefundAsync(tweakAccess, tokens, CancellationToken.None);
+            throw;
+        }
+
+        // A change that found nothing better still cost an AI request, so only a failure gives the token back.
+        if (result is not PlanGenerationResult.Generated)
+            await PlanTweakAccess.RefundAsync(tweakAccess, tokens, CancellationToken.None);
         return result is PlanGenerationResult.Generated generated
             ? Ok(new GeneratePlansResponse(
                 generated.Plans, generated.NothingBetter ? true : null, generated.TradeOff ? true : null))

@@ -38,4 +38,10 @@ public sealed class User
     /// when premium runs out, but the app then shows euros again. Prices themselves are always stored in euros.
     /// </summary>
     public string? Currency { get; set; }
+
+    /// <summary>Change tokens spent in <see cref="ChangeTokensMonth"/> (#449). See ChangeTokens.</summary>
+    public int ChangeTokensUsed { get; set; }
+
+    /// <summary>The first day of the Lleida month <see cref="ChangeTokensUsed"/> counts for; null before the first change.</summary>
+    public DateOnly? ChangeTokensMonth { get; set; }
 }

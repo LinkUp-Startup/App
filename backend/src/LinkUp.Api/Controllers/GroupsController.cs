@@ -122,7 +122,8 @@ public sealed class GroupsController(IGroupService groups, PlanGenerator generat
         "Like /api/plans/generate, but the group size is the number of members (the request's groupSize is " +
         "ignored) and the plans are saved to the group. 404 when you are not a member; 400, 422 and 502 as for " +
         "/api/plans/generate, and nothing is saved then. Advanced filters need the member asking to be premium: " +
-        "403 with code \"premium_required\" otherwise, and so does changing plans again (tweaksUsed of 1 or more).")]
+        "403 with code \"premium_required\" otherwise. Changing plans (tweak) costs a change token as for " +
+        "/api/plans/generate, and a failed change gives it back.")]
     [ProducesResponseType<GroupPlanRoundDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -133,7 +134,7 @@ public sealed class GroupsController(IGroupService groups, PlanGenerator generat
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
     public async Task<ActionResult<GroupPlanRoundDto>> GeneratePlans(
         Guid groupId, GeneratePlansRequest request, [FromServices] IPremiumService premium,
-        CancellationToken cancellationToken)
+        [FromServices] IChangeTokenService tokens, CancellationToken cancellationToken)
     {
         if (CurrentUserId() is not { } userId) return Unauthorized();
         if (await groups.MemberCountAsync(userId, groupId, cancellationToken) is not { } groupSize)
@@ -141,18 +142,36 @@ public sealed class GroupsController(IGroupService groups, PlanGenerator generat
         if (await AdvancedFilterAccess.DenyUnlessPremiumAsync(this, request.Preferences, premium, cancellationToken)
             is { } denied)
             return denied;
-        if (await PlanTweakAccess.DenyUnlessPremiumAsync(this, request, premium, cancellationToken) is { } tweakDenied)
-            return tweakDenied;
+        var tweakAccess = await PlanTweakAccess.AllowAsync(this, request, tokens, cancellationToken);
+        if (tweakAccess.Denied is { } tweakDenied) return tweakDenied;
 
-        var result = await generator.GenerateAsync(
-            request.Preferences with { GroupSize = groupSize }, null, PlanTweak.From(request), cancellationToken);
-        if (result is not PlanGenerationResult.Generated generated) return PlanGenerationResponses.Failure(this, result);
-        // Only a tweak with nothing better has no plans, and a group round needs some.
-        if (generated.Plans.Count == 0) return PlanGenerationResponses.Failure(this, new PlanGenerationResult.Unavailable());
+        // Nothing is saved when the change fails, so the token goes back too.
+        try
+        {
+            var result = await generator.GenerateAsync(
+                request.Preferences with { GroupSize = groupSize }, null, PlanTweak.From(request), cancellationToken);
+            if (result is not PlanGenerationResult.Generated generated)
+            {
+                await PlanTweakAccess.RefundAsync(tweakAccess, tokens, CancellationToken.None);
+                return PlanGenerationResponses.Failure(this, result);
+            }
+            // Only a tweak with nothing better has no plans, and a group round needs some.
+            if (generated.Plans.Count == 0)
+            {
+                await PlanTweakAccess.RefundAsync(tweakAccess, tokens, CancellationToken.None);
+                return PlanGenerationResponses.Failure(this, new PlanGenerationResult.Unavailable());
+            }
 
-        return await groups.AddPlanRoundAsync(userId, groupId, groupSize, generated.Plans, cancellationToken) is { } round
-            ? Ok(round)
-            : GroupNotFound(); // left the group while the plans were being generated
+            if (await groups.AddPlanRoundAsync(userId, groupId, groupSize, generated.Plans, cancellationToken) is { } round)
+                return Ok(round);
+            await PlanTweakAccess.RefundAsync(tweakAccess, tokens, CancellationToken.None);
+            return GroupNotFound(); // left the group while the plans were being generated
+        }
+        catch
+        {
+            await PlanTweakAccess.RefundAsync(tweakAccess, tokens, CancellationToken.None);
+            throw;
+        }
     }
 
     private IActionResult ToResponse(GroupActionResult result) => result switch

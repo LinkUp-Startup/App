@@ -49,14 +49,18 @@ Changed plans (three activities for two people, budget 300, with the plans on sc
 
 Changed plans cost more than the estimate, about 1.1 to 1.7 times per generation. They send targets and coordinates and the model thinks longer, and sometimes the first answer is not usable and the AI is asked again. Before the last prompt line, Cheaper needed two requests in every run (about $0.0014); asking for the closest plans instead of an empty answer brought that down.
 
-To keep this in check, a free person can change one set of plans once. Changing them again needs premium (see below).
+To keep this in check, every change costs a change token (see below).
 
-## Changing plans is free once
+## Change tokens
 
-A person can change a set of plans once (less walking, cheaper or something different). Changing them again needs a premium account.
+Every account gets change tokens each month to change its plans (less walking, cheaper or something different). A free account gets 1 and a premium account gets 15. At about $0.001 per change, the most a premium account can cost in changes is about $0.015 to $0.02 a month.
 
-- The app counts the changes and sends the count as `tweaksUsed`. With one or more changes already made, the API answers 401 without a login and 403 for a free account, both with `code: "premium_required"` and `feature: "plan_tweak"`.
-- The count comes from the app, so it limits what the app offers. Someone calling the API directly can send a lower number. A hard limit would need the API to remember how many changes each account made.
+- A change takes one token. The API refuses a change at zero with 403 and `feature: "plan_tweak"`: `code: "premium_required"` for a free account, `code: "change_tokens_used_up"` for a premium account.
+- Tokens come back at the start of each month, Lleida time. What is stored is how many were spent and in which month, so the balance is the allowance of the account right now minus that. Going premium in the middle of a month adds the difference, and premium running out goes back to the free amount.
+- A token is taken with one database statement that checks the balance, so two requests at the same moment cannot spend the last one twice.
+- A change that fails (no venues, the AI unavailable) gives the token back. A change that found nothing better still cost an AI request, so it keeps the token spent.
+- The balance is `changeTokensLeft` on the user the API returns, and the app shows it under the plans.
+- A guest has no account to keep tokens. The first change of a set of plans is free and the app counts them as `tweaksUsed`. The API answers 401 with `code: "premium_required"` from the second one. That count comes from the app, so it limits what the app offers. Someone calling the API directly can send a lower number.
 
 ## Checking a new prompt
 

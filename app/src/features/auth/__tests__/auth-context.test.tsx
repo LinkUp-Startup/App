@@ -31,6 +31,7 @@ function sessionFor(overrides: Partial<AuthResponse> = {}): AuthResponse {
       isPremium: false,
       premiumUntil: null,
       currency: 'EUR',
+      changeTokensLeft: 1,
     },
     ...overrides,
   };
@@ -311,6 +312,7 @@ describe('signing in and out', () => {
         isPremium: false,
         premiumUntil: null,
         currency: 'EUR',
+        changeTokensLeft: 1,
       },
     });
 

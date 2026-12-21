@@ -23,6 +23,7 @@ const response: AuthResponse = {
     isPremium: false,
     premiumUntil: null,
     currency: 'EUR',
+    changeTokensLeft: 1,
   },
 };
 
