@@ -25,6 +25,18 @@ function integer(value, name, min, max) {
   return Number(value);
 }
 
+function scenarioMix(name, allowed, override) {
+  if (override === undefined) {
+    if (name === 'smoke' || name === 'plans') return allowed;
+    return [...allowed, 'detail', 'saved', 'detail', 'preferences'];
+  }
+  const mix = override.split(',');
+  if (mix.length > 30 || mix.some(key => !allowed.includes(key)) ||
+      (name === 'smoke' && !allowed.every(key => mix.includes(key))))
+    throw new Error('Invalid MIX for scenario');
+  return mix;
+}
+
 export function configure(env, isolation) {
   const target = targets[env.TARGET];
   if (!target?.approved || !env.API_URL || env.API_URL !== target.url ||
@@ -51,12 +63,7 @@ export function configure(env, isolation) {
   const down = ramp ? setting('RAMP_DOWN', 30, 10, 90) : 0;
   if (up + hold + down > 300) throw new Error('Maximum duration is 300 seconds');
 
-  const mix = env.MIX === undefined
-    ? single ? allowed : [...allowed, 'detail', 'saved', 'detail', 'preferences']
-    : env.MIX.split(',');
-  if (mix.length > 30 || mix.some(key => !allowed.includes(key)) ||
-      (name === 'smoke' && !allowed.every(key => mix.includes(key))))
-    throw new Error('Invalid MIX for scenario');
+  const mix = scenarioMix(name, allowed, env.MIX);
   const p95 = setting('P95_MS', 500, 1, 10000);
   const p99 = setting('P99_MS', 1000, p95, 15000);
   const errorPercent = setting('ERROR_PERCENT', 1, 1, 5);

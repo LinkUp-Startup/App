@@ -6,10 +6,12 @@ Run manually from the repository root with Node 22, Git and Docker Compose v2.39
 
 Only run a scenario with explicit approval for that target, load and time window. The disposable smoke run is the only run approved for this issue so far. Production Setup still blocks the benchmark. The preview APK points to production. Never use it, a public URL, a proxy or a tunnel.
 
-Offline verification needs only Node and the checkout.
+The launcher uses fixed executable locations to avoid PATH lookup. Windows uses Git in `C:\Program Files\Git\cmd` and Docker Desktop in `C:\Program Files\Docker\Docker\resources\bin`. Linux uses `/usr/bin/git` and `/usr/bin/docker`. macOS uses `/usr/bin/git` and Docker Desktop's `/Applications/Docker.app/Contents/Resources/bin/docker`. Other installations require a reviewed path change. No fallback searches the caller's PATH.
+
+Offline verification needs only Node 22 and the checkout. The tests mock child processes for the launcher and supply in-memory k6 modules for the script. The syntax check uses the running Node executable. Run from the repository root to produce repository-relative LCOV paths for SonarQube.
 
 ```powershell
-node --test performance/verify.test.mjs
+node --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-exclude='**/*.test.mjs' --test-coverage-exclude='**/__tests__/**' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=performance/lcov.info --test performance/verify.test.mjs
 ```
 
 For an approved disposable smoke run use a clean PowerShell session.
