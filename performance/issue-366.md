@@ -1,6 +1,6 @@
 # Venue catalogue query measurements (#366)
 
-Local engineering evidence for #367, 21 December 2026. Production Setup and a separately approved representative deployment are still required for production-like conclusions.
+Local engineering evidence for the [#367 performance report](../docs/load-test-results.md), 21 December 2026. Production Setup and a separately approved representative deployment are still required for production-like conclusions.
 
 ## Why this query
 
@@ -50,5 +50,5 @@ All times in ms. RPS is the k6 workload counter rate. All eight runs passed thre
 Compare arithmetic means of each pair's run statistics, without pooling percentiles.
 
 - **Catalogue only** (before1/2 vs split1/2). Average latency fell 18.56%, median 18.22%, p90 16.35%, p95 8.67% and p99 24.00%. Tail samples are sparse and p99 ranges overlap. Database output fell 68.9%. k6 RPS fell 0.29%, while requests per scheduled second rose from 2.650 to 2.658. Fixed pacing limits throughput conclusions.
-- **Resources for catalogue runs**. Mean sampled API CPU was 13.19% before and 13.21% after, database CPU 3.15% and 2.58%. Peak API memory was 159.9 and 160.2 MiB, database memory 87.21 and 86.88 MiB. Database commits rose from 419 per run to 572–577. Buffer hits dropped from 19,774–20,048 to 11,630–11,658. Each run read 63 blocks with no additional rollbacks, deadlocks or temporary bytes.
+- **Resources for catalogue runs**. Mean sampled API CPU was 13.19% before and 13.20% after, database CPU 3.15% and 2.58%. Peak API memory was 159.9 and 160.2 MiB, database memory 87.21 and 86.88 MiB. Database commits rose from 419 per run to 572–577. Buffer hits dropped from 19,774–20,048 to 11,630–11,658. Each run read 63 blocks with no additional rollbacks, deadlocks or temporary bytes.
 - **Normal reads** (baseline/2 vs normal-after/2). Mean latency rose 3.81%, median 4.56%, p90 4.14% and p95 8.42%. p99 fell 0.20%. k6 RPS fell 0.27%, with both versions completing 1.50 requests per scheduled second. The nine catalogue requests per run averaged 9.22 vs 11.26 ms in the first pair and 10.16 vs 9.29 ms in reverse order. The other 81 requests also varied (6.30 vs 6.48 ms and 5.84 vs 6.07 ms). There is no demonstrated workload-wide latency win. Retest the extra round trip and mixed traffic on representative infrastructure before extrapolating.
