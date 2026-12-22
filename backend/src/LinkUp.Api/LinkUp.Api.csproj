@@ -32,8 +32,9 @@
     <ItemGroup>
     <!-- The curated venue dataset, read by VenueSeedData. Embedded in the DLL so it is always
          available: when running locally, in tests and in the Docker image -->
-    <EmbeddedResource Include="Data/Seed/lleida_venues.json" LogicalName="LinkUp.Api.Data.Seed.lleida_venues.json" />
+    <EmbeddedResource Include="Data/Seed/lleida_venues_v2.json" LogicalName="LinkUp.Api.Data.Seed.lleida_venues_v2.json" />
     <Content Remove="Data/Seed/lleida_venues.json" />
+    <Content Remove="Data/Seed/lleida_venues_v2.json" />
   </ItemGroup>
 
 </Project>
