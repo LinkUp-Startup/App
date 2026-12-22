@@ -9,7 +9,7 @@ namespace LinkUp.Api.Data.Seed;
 // Anything it can't read throws with the venue's id, so a bad edit to the JSON fails loudly instead of seeding wrong data
 public static partial class VenueSeedData
 {
-    public const string ResourceName = "LinkUp.Api.Data.Seed.lleida_venues.json";
+    public const string ResourceName = "LinkUp.Api.Data.Seed.lleida_venues_v2.json";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

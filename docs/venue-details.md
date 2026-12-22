@@ -24,7 +24,7 @@ than one list, so "no" and "unknown" stay different for each diet.
 
 ## Data
 
-The values live in `lleida_venues.json` next to the other venue data (`setting`, `vegetarian_options`, `vegan_options`,
+The values live in `lleida_venues_v2.json` next to the other venue data (`setting`, `vegetarian_options`, `vegan_options`,
 `gluten_free_options`, `wheelchair_accessible`). Every venue with at least one value lists the pages it came from in
 `details_sources`; a test fails if a venue has details but no source.
 
